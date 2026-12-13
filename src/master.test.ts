@@ -36,3 +36,24 @@ describe('MASTER', () => {
     expect(balanceSeries({ accounts: [], txs: [], pots: [] })).toHaveLength(6)
   })
 })
+
+import { emptyUltragaz, normalizeMaster, ultragazPendingCents, ultragazByDiscountMonth } from './master'
+import { sceneKind } from './ThemeScene'
+describe('ultragaz + cena por tema', () => {
+  it('vale R$30 em 13/12/2026 desconta em jan/2027', () => {
+    expect(emptyUltragaz.vales[0]).toMatchObject({ date: '2026-12-13', amountCents: 3000, discountMonth: '2027-01' })
+    expect(ultragazPendingCents(emptyUltragaz)).toBe(3000)
+    expect(ultragazByDiscountMonth(emptyUltragaz)).toEqual([{ month: '2027-01', cents: 3000 }])
+    expect(normalizeMaster({} as never).ultragaz.vales).toHaveLength(1)
+    expect(normalizeMaster({ ultragaz: { ...emptyUltragaz, vales: [] } } as never).ultragaz.vales).toHaveLength(0)
+  })
+  it('cena muda por tema', () => {
+    expect(sceneKind('ref2-galaxy-carro')).toBe('car')
+    expect(sceneKind('ref-god-war-gelo')).toBe('warrior')
+    expect(sceneKind('jurassic')).toBe('jurassic')
+    expect(sceneKind('super-mario')).toBe('mario')
+    expect(sceneKind('ref-patinhas-verde-ouro')).toBe('coins')
+    expect(sceneKind('ref-finest-laranja')).toBe('finest')
+    expect(sceneKind('spfc')).toBe('spfc')
+  })
+})

@@ -171,3 +171,6 @@ button { font-size: calc(15px * var(--font-scale)); }
 .logo-griffe{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:10px;vertical-align:middle;margin-right:8px}
 .oferta-texto{white-space:pre-wrap;background:rgba(0,0,0,.35);padding:12px;border-radius:12px}
 .btnlink{padding:10px 14px;border:1.5px solid var(--accent);border-radius:12px;color:var(--text);text-decoration:none;font-weight:700}
+
+.theme-scene{width:100%;height:auto;border-radius:16px;display:block;margin-bottom:14px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent)}
+.ultra-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ultra-grid label{font-size:13px}

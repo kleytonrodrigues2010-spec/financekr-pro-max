@@ -10,7 +10,7 @@ import Master from './Master'
 import MediaBar, { Ticker, MELHORIAS_10 } from './Media'
 import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, type MasterData } from './master'
 import MapaMasterGalaxyCover from './Cover'
-import { HERO_IMG } from './images'
+import ThemeScene from './ThemeScene'
 import { WaveChart, FlowBars, DonutChart } from './Charts'
 import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, type Extras } from './improvements'
 import { supabase, supabaseConfigured } from './supabase'
@@ -129,7 +129,7 @@ export default function App() {
       <MediaBar notify={notify} />
 
       <main>
-        {tab === 'painel' && <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} showCover={theme.cover === 'mapa-master-galaxy'} />}
+        {tab === 'painel' && <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
@@ -229,7 +229,7 @@ function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => voi
   )
 }
 
-function Dashboard({ data, extras, setExtras, go, settings, setSettings, showCover }: { data: AppData; extras: Extras; setExtras: (e: Extras) => void; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void; showCover?: boolean }) {
+function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }: { data: AppData; extras: Extras; setExtras: (e: Extras) => void; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void; theme: (typeof THEMES)[number] }) {
   const [search, setSearch] = useState('')
   const hide = Boolean(settings.hideValues)
   const money = (c: number) => hide ? 'R$ ••••' : brl(c)
@@ -256,12 +256,12 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, showCov
   const guardian = purchaseGuardian(data, extras, parseMoney(buyCheck), month)
   return (
     <section>
-      {showCover && <MapaMasterGalaxyCover />}
+      {theme.cover === 'mapa-master-galaxy' && <MapaMasterGalaxyCover />}
       <div className="cover">
-        <img className="hero-img" src={HERO_IMG} alt="Arte FinanceKR PRO: herói estilo anime, carro KR, guerreiro e encanador em cena arcade" />
+        <ThemeScene theme={theme} />
         <h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2>
         <p>Suas finanças, saúde e metas em um só lugar.</p>
-        <small>GALAXY PREMIUM · 2027–2030</small>
+        <small>{theme.emoji} {theme.name.toUpperCase()} · 2027–2030</small>
       </div>
       <p className="hint center">{phraseOfDay()}</p>
       <div className="card">

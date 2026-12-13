@@ -171,6 +171,20 @@ export function deliverySummary(runs: DeliveryRun[], costPerKmCents: number) {
     perHourCents: totals.minutes > 0 ? Math.round(totals.net / (totals.minutes / 60)) : 0 }
 }
 
+export interface UltragazVale { id: string; date: string; amountCents: number; discountMonth: string; notes: string; status: 'a-descontar' | 'descontado' }
+export interface Ultragaz {
+  empresa: string; vales: UltragazVale[]; pix: Rec[]; diarias: Rec[]
+  receivedByMonthCents: number[]; receivedYear: number
+  lastPixDate: string; lastPixCents: number; lastPixFrom: string; lastPixNotes: string
+}
+export const emptyUltragaz: Ultragaz = {
+  empresa: 'Ultragaz',
+  vales: [{ id: 'vale-2026-12-13-30', date: '2026-12-13', amountCents: 3000, discountMonth: '2027-01', notes: 'Vale de domingo, registrado por ele em 13/12/2026 — descontar no pagamento de janeiro/2027.', status: 'a-descontar' }],
+  pix: [], diarias: [], receivedByMonthCents: Array(12).fill(0), receivedYear: 2026,
+  lastPixDate: '', lastPixCents: 0, lastPixFrom: '', lastPixNotes: '',
+}
+export const ultragazPendingCents = (u: Ultragaz) => u.vales.filter(v=>v.status==='a-descontar').reduce((s,v)=>s+v.amountCents,0)
+export const ultragazByDiscountMonth = (u: Ultragaz) => { const m=new Map<string,number>(); for(const v of u.vales) if(v.status==='a-descontar') m.set(v.discountMonth,(m.get(v.discountMonth)||0)+v.amountCents); return [...m.entries()].sort().map(([month,cents])=>({month,cents})) }
 export interface CourseProgress { doneModules: number[] }
 export interface MasterData {
   condoFeeCents: number; condoOccupied: boolean; condo: Rec[]
@@ -182,7 +196,7 @@ export interface MasterData {
   tickerManual: string; tickerSource: string; tickerAt: string
   ideasDone: string[]; diary: Rec[]; travel: Rec[]
   family: FamilyMember[]
-  financing: Financing; consorcio: Consorcio
+  financing: Financing; consorcio: Consorcio; ultragaz: Ultragaz
   deliveryRuns: DeliveryRun[]; deliveryCostPerKmCents: number
 }
 export const emptyMaster: MasterData = {
@@ -192,6 +206,7 @@ export const emptyMaster: MasterData = {
   ideasDone: [], diary: [], travel: [], family: [],
   financing: { ...emptyFinancing, jurosObraHistorico: emptyFinancing.jurosObraHistorico.map((r) => ({ ...r })) },
   consorcio: { ...emptyConsorcio }, deliveryRuns: [], deliveryCostPerKmCents: 40,
+  ultragaz: { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents] },
 }
 
 /** Completa dados antigos/importados com os padrões novos (financiamento, consórcio, entregas). */
@@ -204,6 +219,12 @@ export function normalizeMaster(raw: Partial<MasterData> | undefined | null): Ma
     deliveryRuns: Array.isArray(raw?.deliveryRuns) ? raw.deliveryRuns : [],
     deliveryCostPerKmCents: raw?.deliveryCostPerKmCents ?? 40,
     family: Array.isArray(raw?.family) ? raw.family : [],
+    ultragaz: raw?.ultragaz ? { ...emptyUltragaz, ...raw.ultragaz,
+      vales: Array.isArray(raw.ultragaz.vales) ? raw.ultragaz.vales : [],
+      pix: Array.isArray(raw.ultragaz.pix) ? raw.ultragaz.pix : [],
+      diarias: Array.isArray(raw.ultragaz.diarias) ? raw.ultragaz.diarias : [],
+      receivedByMonthCents: Array.from({length:12},(_,i)=>raw.ultragaz?.receivedByMonthCents?.[i]||0) }
+      : { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents] },
   }
 }
 

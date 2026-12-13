@@ -6,7 +6,8 @@ import {
   CONDO_TYPES, COURSES, EVOLUTION_ROADMAP, EVOLUTION_VERSIONS, FAMILY_RELATIONS, KM_BANDS,
   LIBRARY_LINKS, NEW_IDEAS, assetValue, balanceSeries, deliveryProfit,
   dividendsTotal, marketByStore, marketTotal, monthlyFlow, portfolioTotal,
-  type Asset, type FamilyMember, type MarketItem, type MasterData, type Rec,
+  ultragazByDiscountMonth, ultragazPendingCents,
+  type Asset, type FamilyMember, type MarketItem, type MasterData, type Rec, type Ultragaz,
 } from './master'
 import { DonutChart, FlowBars, WaveChart } from './Charts'
 import { ConsorcioCard, Financiamento } from './Financiamento'
@@ -304,13 +305,74 @@ function Investimentos({ master, set, notify }: { master: MasterData; set: (p: P
   )
 }
 
+const MONTHS_PT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
+function UltragazCard({ master, set, notify }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
+  const u = master.ultragaz
+  const upd = (patch: Partial<Ultragaz>) => set({ ultragaz: { ...u, ...patch } })
+  const [vDate, setVDate] = useState(todayISO()); const [vVal, setVVal] = useState('')
+  const [vMonth, setVMonth] = useState('2027-01'); const [vNotes, setVNotes] = useState('')
+  const pending = ultragazPendingCents(u); const byMonth = ultragazByDiscountMonth(u)
+  const receivedTotal = u.receivedByMonthCents.reduce((a,b)=>a+b,0)
+  const addVale = () => {
+    if (parseMoney(vVal) <= 0) { notify('Informe o valor do vale.'); return }
+    upd({ vales: [{ id: uid(), date: vDate, amountCents: parseMoney(vVal), discountMonth: vMonth, notes: vNotes, status: 'a-descontar' }, ...u.vales] })
+    setVVal(''); setVNotes(''); notify('✅ Vale registrado!')
+  }
+  return (
+    <div className="card">
+      <h3>🔵 Empresa — {u.empresa}</h3>
+      <p className="hint">Vales marcados aqui são descontados no pagamento do mês escolhido. Pix e diárias ficam separados dos gastos comuns. Valores recebidos e último Pix: preencha dos seus comprovantes — nada inventado.</p>
+      <p>A descontar: <b>{brl(pending)}</b>{byMonth.length>0 && <> · {byMonth.map(x=>`${x.month.split('-').reverse().join('/')} ${brl(x.cents)}`).join(' · ')}</>}</p>
+      <h4>🎟️ Vales</h4>
+      {u.vales.length===0 && <p className="empty">Nenhum vale registrado.</p>}
+      {u.vales.map(v=>(
+        <div key={v.id} className="txrow recrow">
+          <div className="txmain"><strong>Vale {brl(v.amountCents)}</strong>
+            <small>{v.date.split('-').reverse().join('/')} · desconta em {v.discountMonth.split('-').reverse().join('/')} · {v.status==='a-descontar'?'🟠 a descontar':'✅ descontado'}{v.notes?` · ${v.notes}`:''}</small></div>
+          <div className="txside"><div className="row small">
+            <button onClick={()=>upd({vales:u.vales.map(x=>x.id===v.id?{...x,status:x.status==='a-descontar'?'descontado':'a-descontar'}:x)})}>{v.status==='a-descontar'?'Marcar descontado':'Reabrir'}</button>
+            <button onClick={()=>upd({vales:u.vales.filter(x=>x.id!==v.id)})}>Excluir</button>
+          </div></div>
+        </div>))}
+      <div className="grid2">
+        <label>Data do vale<input type="date" value={vDate} onChange={e=>setVDate(e.target.value)} /></label>
+        <label>Valor (R$)<input inputMode="decimal" value={vVal} onChange={e=>setVVal(e.target.value)} placeholder="30,00" /></label>
+        <label>Desconta no pagamento de<input type="month" value={vMonth} onChange={e=>setVMonth(e.target.value)} /></label>
+        <label>Observação<input value={vNotes} onChange={e=>setVNotes(e.target.value)} placeholder="Ex.: vale de domingo" /></label>
+      </div>
+      <button className="primary big" onClick={addVale}>Registrar vale</button>
+      <h4>📅 Valores recebidos da empresa (jan–dez)</h4>
+      <label>Ano<input inputMode="numeric" defaultValue={u.receivedYear} onChange={e=>upd({receivedYear:parseInt(e.target.value)||u.receivedYear})} /></label>
+      <div className="ultra-grid">
+        {MONTHS_PT.map((m,i)=>(
+          <label key={m}>{m} (R$)<input inputMode="decimal" defaultValue={u.receivedByMonthCents[i]?(u.receivedByMonthCents[i]/100).toFixed(2).replace('.',','):''} placeholder="0,00"
+            onChange={e=>{const arr=[...u.receivedByMonthCents];arr[i]=parseMoney(e.target.value);upd({receivedByMonthCents:arr})}} /></label>))}
+      </div>
+      <p>Total recebido em {u.receivedYear}: <b>{brl(receivedTotal)}</b></p>
+      <h4>🧾 Último comprovante Pix da empresa</h4>
+      <div className="grid2">
+        <label>Data<input type="date" value={u.lastPixDate} onChange={e=>upd({lastPixDate:e.target.value})} /></label>
+        <label>Valor (R$)<input inputMode="decimal" defaultValue={u.lastPixCents?(u.lastPixCents/100).toFixed(2).replace('.',','):''} placeholder="0,00" onChange={e=>upd({lastPixCents:parseMoney(e.target.value)})} /></label>
+        <label>Quem enviou<input value={u.lastPixFrom} onChange={e=>upd({lastPixFrom:e.target.value})} placeholder="Nome no comprovante" /></label>
+        <label>Observação<input value={u.lastPixNotes} onChange={e=>upd({lastPixNotes:e.target.value})} placeholder="Opcional" /></label>
+      </div>
+      {(u.lastPixCents>0||u.lastPixDate) && <p>Último Pix: <b>{brl(u.lastPixCents)}</b>{u.lastPixDate?` em ${u.lastPixDate.split('-').reverse().join('/')}`:''}{u.lastPixFrom?` de ${u.lastPixFrom}`:''}</p>}
+    </div>
+  )
+}
+
 function Empresa({ master, set, notify }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
   const [km, setKm] = useState('16'); const [gross, setGross] = useState('')
   const profit = deliveryProfit(parseMoney(gross), parseFloat(km.replace(',', '.')) || 0)
   return (
     <>
-      <RecList title="🏢 Empresa — vales e Pix" hint="Vales separados dos gastos comuns, Pix da empresa, diárias. Desconto em folha só se aplicável; não presumo CLT."
-        items={master.empresa} onChange={(empresa) => set({ empresa })} notify={notify} />
+      <UltragazCard master={master} set={set} notify={notify} />
+      <RecList title="💸 Pix recebidos da Ultragaz" hint="Cada Pix da empresa, com data e valor do comprovante."
+        items={master.ultragaz.pix} onChange={(pix) => set({ ultragaz: { ...master.ultragaz, pix } })} notify={notify} />
+      <RecList title="📆 Diárias da Ultragaz" hint="Diárias recebidas, separadas dos vales."
+        items={master.ultragaz.diarias} onChange={(diarias) => set({ ultragaz: { ...master.ultragaz, diarias } })} notify={notify} />
+      {master.empresa.length > 0 && <RecList title="🏢 Empresa — registros antigos" hint="Registros anteriores à tela Ultragaz — mantidos, sem duplicar."
+        items={master.empresa} onChange={(empresa) => set({ empresa })} notify={notify} />}
       <div className="card"><h3>🏍️ Delivery e Moto SH 150i — calculadora</h3>
         <p className="hint">Custos editáveis do MASTER: combustível R$ 0,20/km + manutenção R$ 0,20/km. Faixas: baixo R$ 1,10 · médio R$ 1,50 · cheio R$ 1,90 por km.</p>
         <div className="grid2"><label>Km total (retirada + entrega)<input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} /></label>
