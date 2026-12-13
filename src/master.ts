@@ -10,6 +10,167 @@ export const CONDO_TYPES = [
 ]
 export interface MarketItem { id: string; name: string; qty: number; priceCents: number; store: string; bought: boolean }
 export interface Asset { id: string; ticker: string; kind: string; qty: number; avgCents: number; priceCents: number; dividendCents: number }
+
+// ── Financiamento do apartamento + consórcio + entregas (2026-12-13) ──────────
+// Fontes dos valores pré-preenchidos (todos editáveis na tela):
+//  • FinanceKR-backup_3.json → settings.propertyStatement: financed, monthly,
+//    annual, term 420, installments "11 parcelas de entrada pagas · 40 em aberto",
+//    next (evolução de obra 13/12/2026) e caixaRows (histórico jul–nov/2026).
+//  • FinanceKR-backup_3.json → home: progress 19,98%, paid, remaining, caixa.
+//  • FinanceKR-backup_3.json → items "Apartamento": entrada parcelada R$460,39
+//    (12/36 em 25/12/2026), entrada anual R$4.266,57 e evolução de obra mensal.
+//  • FinanceKR-Super-Master-6.2.0.txt: Griffe Club Sapopemba, Torre B, unidade 712.
+//  • MASTER-2027-2030.md: 38,2m², CAIXA PRICE 420 meses (referência a confirmar),
+//    INCC e consórcio de 180 meses. Consórcio: NENHUM outro dado consta nos
+//    arquivos/backups (sem administradora, grupo/cota, carta ou taxas) — campos
+//    vazios/editáveis, sem inventar. Taxa de juros, valor do imóvel, FGTS e
+//    ITBI/cartório também não constam: vazios até ele conferir no contrato.
+export interface JurosObraRow { date: string; dueCents: number; paidCents: number }
+export interface Financing {
+  empreendimento: string; torreUnidade: string; areaM2: string
+  valorImovelCents: number; entradaTotalCents: number
+  entradaParcelaCents: number; entradaParcelasTotal: number; entradaParcelasPagas: number
+  entradaDiaVencimento: number; entradaAnualCents: number; entradaAnualData: string
+  intermediariaCents: number; intermediariasQtd: number; intermediariaObs: string
+  banco: string; sistema: string; financiadoCents: number; prazoMeses: number
+  taxaJurosAnualPct: number; prestacaoReferenciaCents: number; saldoDevedorCents: number
+  parcelasPagasPosChaves: number; posChavesInicio: string
+  obraProgressoPct: number; obraPagoCents: number; obraRestanteCents: number; caixaBackupCents: number
+  jurosObraAtualCents: number; jurosObraData: string; jurosObraHistorico: JurosObraRow[]
+  inccPct: number; trPct: number
+  fgtsSaldoCents: number; fgtsUsoCents: number; fgtsObs: string
+  itbiCents: number; cartorioCents: number; itbiPct: number
+  amortizacaoExtraCents: number; amortizacaoModo: 'prazo' | 'prestacao'
+  fonte: string; obs: string
+}
+export const emptyFinancing: Financing = {
+  empreendimento: 'Griffe Club Sapopemba', torreUnidade: 'Torre B · unidade 712', areaM2: '38,2',
+  valorImovelCents: 0, entradaTotalCents: 0,
+  entradaParcelaCents: 46039, entradaParcelasTotal: 36, entradaParcelasPagas: 11,
+  entradaDiaVencimento: 25, entradaAnualCents: 426657, entradaAnualData: '2026-12-25',
+  intermediariaCents: 0, intermediariasQtd: 0, intermediariaObs: '',
+  banco: 'CAIXA', sistema: 'PRICE', financiadoCents: 23799838, prazoMeses: 420,
+  taxaJurosAnualPct: 0, prestacaoReferenciaCents: 178000, saldoDevedorCents: 0,
+  parcelasPagasPosChaves: 0, posChavesInicio: '',
+  obraProgressoPct: 19.98, obraPagoCents: 456292, obraRestanteCents: 3056324, caixaBackupCents: 232850,
+  jurosObraAtualCents: 62319, jurosObraData: '2026-12-13',
+  jurosObraHistorico: [
+    { date: '2026-07-13', dueCents: 28454, paidCents: 31119 },
+    { date: '2026-08-13', dueCents: 44910, paidCents: 44247 },
+    { date: '2026-09-13', dueCents: 47619, paidCents: 47602 },
+    { date: '2026-10-13', dueCents: 51593, paidCents: 52275 },
+    { date: '2026-11-13', dueCents: 59105, paidCents: 57607 },
+  ],
+  inccPct: 0, trPct: 0,
+  fgtsSaldoCents: 0, fgtsUsoCents: 0, fgtsObs: '',
+  itbiCents: 0, cartorioCents: 0, itbiPct: 0,
+  amortizacaoExtraCents: 0, amortizacaoModo: 'prazo',
+  fonte: 'Backup FinanceKR-backup_3.json (propertyStatement, home e itens do apartamento) + Super Master 6.2.0 (Torre B, unidade 712) + MASTER (38,2m², PRICE 420 a confirmar). Confira no contrato.',
+  obs: '',
+}
+export interface Consorcio {
+  administradora: string; grupo: string; cota: string; bem: string
+  cartaCents: number; prazoMeses: number; parcelasPagas: number; parcelaAtualCents: number
+  taxaAdmPct: number; fundoReservaPct: number; seguroCents: number
+  lanceProprioCents: number; lanceEmbutidoPct: number
+  assembleiaDia: string; assembleiaObs: string
+  contemplado: boolean; contemplacaoData: string; contemplacaoObs: string
+  reajusteObs: string; fonte: string; obs: string
+}
+export const emptyConsorcio: Consorcio = {
+  administradora: '', grupo: '', cota: '', bem: '',
+  cartaCents: 0, prazoMeses: 180, parcelasPagas: 0, parcelaAtualCents: 0,
+  taxaAdmPct: 0, fundoReservaPct: 0, seguroCents: 0,
+  lanceProprioCents: 0, lanceEmbutidoPct: 0,
+  assembleiaDia: '', assembleiaObs: '',
+  contemplado: false, contemplacaoData: '', contemplacaoObs: '',
+  reajusteObs: '', fonte: 'Só o prazo de 180 meses consta no MASTER-2027-2030.md. Administradora, grupo/cota, carta e taxas não constam nos arquivos/backups — preencha do seu contrato, sem inventar.',
+  obs: '',
+}
+/** Prestação PRICE: P = PV·i / (1 − (1+i)^−n), i mensal da taxa anual efetiva. */
+export function pricePayment(principalCents: number, annualRatePct: number, months: number): number {
+  if (principalCents <= 0 || months <= 0) return 0
+  const i = Math.pow(1 + annualRatePct / 100, 1 / 12) - 1
+  if (i <= 0) return Math.round(principalCents / months)
+  return Math.round((principalCents * i) / (1 - Math.pow(1 + i, -months)))
+}
+/** Amortização extra: economia de juros reduzindo prazo (mantém prestação) ou prestação (mantém prazo). */
+export function simulateAmortization(balanceCents: number, annualRatePct: number, monthsLeft: number, extraCents: number, mode: 'prazo' | 'prestacao') {
+  const payment = pricePayment(balanceCents, annualRatePct, monthsLeft)
+  const i = Math.pow(1 + annualRatePct / 100, 1 / 12) - 1
+  const totalInterest = (principal: number, pay: number, maxMonths: number) => {
+    let bal = principal, interest = 0, n = 0
+    while (bal > 0 && n < maxMonths + 1200) { const j = bal * i; interest += j; bal -= Math.min(bal, pay - j); n++ }
+    return { interest: Math.round(interest), months: n }
+  }
+  const before = totalInterest(balanceCents, payment, monthsLeft)
+  const newBalance = Math.max(0, balanceCents - extraCents)
+  const newPayment = mode === 'prestacao' ? pricePayment(newBalance, annualRatePct, monthsLeft) : payment
+  const after = totalInterest(newBalance, newPayment, monthsLeft)
+  return {
+    paymentCents: payment, newPaymentCents: newPayment,
+    interestBeforeCents: before.interest, interestAfterCents: after.interest,
+    interestSavedCents: Math.max(0, before.interest - after.interest),
+    monthsBefore: before.months, monthsAfter: after.months,
+    monthsSaved: Math.max(0, before.months - after.months), newBalanceCents: newBalance,
+  }
+}
+/** Projeção do consórcio: parcela = carta·(1+adm+fundo)/prazo + seguro (estimativa, conferir contrato). */
+export function consorcioProjection(c: Consorcio) {
+  const totalFeesPct = c.taxaAdmPct + c.fundoReservaPct
+  const monthly = c.cartaCents > 0 && c.prazoMeses > 0
+    ? Math.round((c.cartaCents * (1 + totalFeesPct / 100)) / c.prazoMeses) + c.seguroCents : 0
+  const lanceEmbutidoCents = Math.round(c.cartaCents * (c.lanceEmbutidoPct / 100))
+  const totalBid = c.lanceProprioCents + lanceEmbutidoCents
+  return {
+    monthlyCents: monthly,
+    totalPaidCents: monthly * c.prazoMeses,
+    feesCents: Math.round(c.cartaCents * (totalFeesPct / 100)),
+    paidSoFarCents: monthly * Math.min(c.parcelasPagas, c.prazoMeses),
+    remainingMonths: Math.max(0, c.prazoMeses - c.parcelasPagas),
+    lanceEmbutidoCents, totalBidCents: totalBid,
+    bidPct: c.cartaCents > 0 ? (totalBid / c.cartaCents) * 100 : 0,
+    netCreditCents: Math.max(0, c.cartaCents - lanceEmbutidoCents),
+  }
+}
+export const DELIVERY_PLATFORMS = [
+  '99', 'iFood', 'Uber Envios/Motoboy', 'Rappi', 'Lalamove', 'Mercado Envios',
+  'Shopee', 'Loggi', 'Keeta', 'Farmácia', 'Documentos', 'Particulares',
+] as const
+export interface DeliveryRun {
+  id: string; platform: string; date: string
+  kmPickup: number; kmDelivery: number
+  grossCents: number; tipCents: number; bonusCents: number; repasseCents: number
+  minutes: number; notes: string
+}
+export function deliveryRunTotals(r: DeliveryRun, costPerKmCents: number) {
+  const km = r.kmPickup + r.kmDelivery
+  const earned = r.grossCents + r.tipCents + r.bonusCents
+  const cost = Math.round(km * costPerKmCents)
+  const net = earned - cost
+  return { km, earnedCents: earned, costCents: cost, netCents: net,
+    perKmCents: km > 0 ? Math.round(net / km) : 0,
+    perHourCents: r.minutes > 0 ? Math.round(net / (r.minutes / 60)) : 0 }
+}
+export function deliverySummary(runs: DeliveryRun[], costPerKmCents: number) {
+  const byPlatform = DELIVERY_PLATFORMS.map((platform) => {
+    const list = runs.filter((r) => r.platform === platform)
+    const t = list.reduce((acc, r) => {
+      const x = deliveryRunTotals(r, costPerKmCents)
+      return { km: acc.km + x.km, earned: acc.earned + x.earnedCents, net: acc.net + x.netCents,
+        repasse: acc.repasse + r.repasseCents, minutes: acc.minutes + r.minutes, count: acc.count + 1 }
+    }, { km: 0, earned: 0, net: 0, repasse: 0, minutes: 0, count: 0 })
+    return { platform, ...t, perKmCents: t.km > 0 ? Math.round(t.net / t.km) : 0,
+      perHourCents: t.minutes > 0 ? Math.round(t.net / (t.minutes / 60)) : 0 }
+  }).filter((p) => p.count > 0)
+  const totals = byPlatform.reduce((acc, p) => ({ km: acc.km + p.km, earned: acc.earned + p.earned,
+    net: acc.net + p.net, repasse: acc.repasse + p.repasse, minutes: acc.minutes + p.minutes, count: acc.count + p.count }),
+    { km: 0, earned: 0, net: 0, repasse: 0, minutes: 0, count: 0 })
+  return { byPlatform, totals,
+    perKmCents: totals.km > 0 ? Math.round(totals.net / totals.km) : 0,
+    perHourCents: totals.minutes > 0 ? Math.round(totals.net / (totals.minutes / 60)) : 0 }
+}
+
 export interface CourseProgress { doneModules: number[] }
 export interface MasterData {
   condoFeeCents: number; condoOccupied: boolean; condo: Rec[]
@@ -21,12 +182,29 @@ export interface MasterData {
   tickerManual: string; tickerSource: string; tickerAt: string
   ideasDone: string[]; diary: Rec[]; travel: Rec[]
   family: FamilyMember[]
+  financing: Financing; consorcio: Consorcio
+  deliveryRuns: DeliveryRun[]; deliveryCostPerKmCents: number
 }
 export const emptyMaster: MasterData = {
   condoFeeCents: 32000, condoOccupied: false, condo: [], apartment: [], market: [], assets: [],
   empresa: [], delivery: [], achadinhos: [], health: [], workouts: [], agenda: [], fiscal: [],
   courses: {}, waterMl: 0, bottleMl: 710, tickerManual: '', tickerSource: '', tickerAt: '',
   ideasDone: [], diary: [], travel: [], family: [],
+  financing: { ...emptyFinancing, jurosObraHistorico: emptyFinancing.jurosObraHistorico.map((r) => ({ ...r })) },
+  consorcio: { ...emptyConsorcio }, deliveryRuns: [], deliveryCostPerKmCents: 40,
+}
+
+/** Completa dados antigos/importados com os padrões novos (financiamento, consórcio, entregas). */
+export function normalizeMaster(raw: Partial<MasterData> | undefined | null): MasterData {
+  const base = { ...emptyMaster, ...(raw || {}) }
+  return {
+    ...base,
+    financing: { ...emptyFinancing, ...(raw?.financing || {}) },
+    consorcio: { ...emptyConsorcio, ...(raw?.consorcio || {}) },
+    deliveryRuns: Array.isArray(raw?.deliveryRuns) ? raw.deliveryRuns : [],
+    deliveryCostPerKmCents: raw?.deliveryCostPerKmCents ?? 40,
+    family: Array.isArray(raw?.family) ? raw.family : [],
+  }
 }
 
 export const EVOLUTION_VERSIONS: [string, string, string][] = [

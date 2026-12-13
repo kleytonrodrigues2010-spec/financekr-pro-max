@@ -8,6 +8,8 @@ import {
   type Asset, type FamilyMember, type MarketItem, type MasterData, type Rec,
 } from './master'
 import { DonutChart, FlowBars, WaveChart } from './Charts'
+import { ConsorcioCard, Financiamento } from './Financiamento'
+import Entregas from './Entregas'
 
 type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution'
 const SECTIONS: [Section, string, string][] = [
@@ -151,7 +153,9 @@ function Apartamento({ data, setData, master, set, notify }: { data: AppData; se
   return (
     <>
       <div className="card hero"><small>🏠 Griffe Club Sapopemba · 38,2 m²</small><h2>Apartamento</h2>
-        <p>CAIXA PRICE 420 meses e INCC são referências do MASTER a confirmar no contrato. Valores privados só entram se você cadastrar.</p></div>
+        <p>CAIXA PRICE 420 meses e INCC são referências do MASTER a confirmar no contrato. Valores do seu backup já vêm preenchidos e editáveis abaixo.</p></div>
+      <Financiamento master={master} set={set} notify={notify} />
+      <ConsorcioCard master={master} set={set} notify={notify} />
       <RecList title="🧱 Obra, entrada e parcelas" hint="Entrada, parcelas, juros de obra separados dos pós-chaves, documentação, reforma por cômodo."
         items={master.apartment} onChange={(apartment) => set({ apartment })} notify={notify} />
       <div className="card">
@@ -300,8 +304,9 @@ function Empresa({ master, set, notify }: { master: MasterData; set: (p: Partial
         <p>Faixas para esse km: {KM_BANDS.map((b, i) => `${['baixo','médio','cheio'][i]} ${brl(Math.round(b * (parseFloat(km.replace(',', '.')) || 0)))}`).join(' · ')}</p>
         {parseMoney(gross) > 0 && <p>Custo estimado {brl(profit.costCents)} · <b>lucro {brl(profit.netCents)}</b> ({brl(profit.perKmCents)}/km)</p>}
         <p className="hint">GPS ao vivo e jornada com mapa: pendente de autorização de localização. Moto nunca conta como passos.</p></div>
-      <RecList title="🛵 Corridas e bicos" hint="iFood, 99, Lalamove, Uber Envios, Rappi, Mercado Envios, Shopee, Loggi, Keeta e particulares. Repasse não duplica receita: lance a receita uma vez em Lançar."
-        items={master.delivery} onChange={(delivery) => set({ delivery })} notify={notify} amountLabel="Ganho bruto (R$)" />
+      <Entregas master={master} set={set} notify={notify} />
+      {master.delivery.length > 0 && <RecList title="🛵 Corridas antigas (registro simples)" hint="Registros anteriores à tela por plataforma — mantidos, sem duplicar."
+        items={master.delivery} onChange={(delivery) => set({ delivery })} notify={notify} amountLabel="Ganho bruto (R$)" />}
       <RecList title="🛍️ KR Achadinhos PRO" hint="Comissões Shopee, Mercado Livre e TikTok Shop registradas por você. Links e catálogo ficam no site Achadinhos."
         items={master.achadinhos} onChange={(achadinhos) => set({ achadinhos })} notify={notify} amountLabel="Comissão (R$)" />
     </>

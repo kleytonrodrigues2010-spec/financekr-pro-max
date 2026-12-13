@@ -1,4 +1,4 @@
-export interface Theme { id: string; name: string; emoji: string; bg: string; surface: string; text: string; muted: string; accent: string; accent2: string; coverImage?: string; group?: 'principal' | 'sazonal'; description?: string }
+export interface Theme { id: string; name: string; emoji: string; bg: string; surface: string; text: string; muted: string; accent: string; accent2: string; cover?: 'mapa-master-galaxy'; group?: 'principal' | 'sazonal'; description?: string }
 export const THEMES: Theme[] = [
   { id: 'galaxy', name: 'Galaxy OS', emoji: '🌌', bg: '#0b1026', surface: '#161d42', text: '#f2f4ff', muted: '#9aa6d8', accent: '#7c5cff', accent2: '#22d3ee' },
   { id: 'rosa', name: 'Rosa Fantasminha', emoji: '👻', bg: '#fff0f6', surface: '#ffffff', text: '#4a1030', muted: '#a05a7d', accent: '#ec4899', accent2: '#f9a8d4' },
@@ -46,8 +46,10 @@ THEMES.push(
   { id: 'arctic-silver', name: 'Arctic Silver', emoji: '🥈', bg: '#eef2f6', surface: '#ffffff', text: '#1e293b', muted: '#64748b', accent: '#475569', accent2: '#cbd5e1' },
 )
 
-// Interface com imagem gerada (2026-12-13): capa selecionável, salva ao escolher
-THEMES.push({ id: 'mapa-master-galaxy', name: 'Mapa Master Galaxy 💙👻', emoji: '💙', bg: '#04122e', surface: '#0a2150', text: '#eaf2ff', muted: '#93b4e8', accent: '#2563eb', accent2: '#22d3ee', coverImage: 'mapa-master-galaxy.webp' })
+// Interface Mapa Master Galaxy (2026-12-13): capa em SVG inline no código
+// (src/Cover.tsx), sem binário no snapshot — o .webp antigo dava 404 e a
+// imagem sumia. A capa aparece no painel, na tela de abertura e em Ajustes.
+THEMES.push({ id: 'mapa-master-galaxy', name: 'Mapa Master Galaxy 💙👻', emoji: '💙', bg: '#04122e', surface: '#0a2150', text: '#eaf2ff', muted: '#93b4e8', accent: '#2563eb', accent2: '#22d3ee', cover: 'mapa-master-galaxy' })
 
 // Pacote FinanceKR-Pacote.zip (2026-12-13): Galaxy Edition + temas sazonais selecionáveis
 THEMES.push(

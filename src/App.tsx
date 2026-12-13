@@ -8,7 +8,8 @@ import { THEMES } from './themes'
 import Melhorias from './Melhorias'
 import Master from './Master'
 import MediaBar, { Ticker, MELHORIAS_10 } from './Media'
-import { emptyMaster, phraseOfDay, balanceSeries, monthlyFlow, type MasterData } from './master'
+import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, type MasterData } from './master'
+import MapaMasterGalaxyCover from './Cover'
 import { WaveChart, FlowBars, DonutChart } from './Charts'
 import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, type Extras } from './improvements'
 import { supabase, supabaseConfigured } from './supabase'
@@ -36,7 +37,7 @@ export default function App() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [toast, setToast] = useState('')
   const [extras, setExtras] = useState<Extras>(() => ({ ...emptyExtras, ...load(EXTRAS_KEY, emptyExtras) }))
-  const [master, setMaster] = useState<MasterData>(() => ({ ...emptyMaster, ...load(MASTER_KEY, emptyMaster) }))
+  const [master, setMaster] = useState<MasterData>(() => normalizeMaster(load(MASTER_KEY, emptyMaster)))
   const [calc, setCalc] = useState(false)
   const [drawer, setDrawer] = useState(false)
   const [gaspar, setGaspar] = useState(false)
@@ -91,7 +92,7 @@ export default function App() {
       <MediaBar notify={notify} />
 
       <main>
-        {tab === 'painel' && <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} coverImage={theme.coverImage} />}
+        {tab === 'painel' && <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} showCover={theme.cover === 'mapa-master-galaxy'} />}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
@@ -163,6 +164,7 @@ function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => voi
   return (
     <div className="lock">
       <div className="lockcard">
+        <MapaMasterGalaxyCover />
         <div className="ghost">👻</div>
         <h1>FINANCEKR PRO MAX</h1>
         <p>Galaxy OS · tema {themeName}</p>
@@ -188,7 +190,7 @@ function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => voi
   )
 }
 
-function Dashboard({ data, extras, setExtras, go, settings, setSettings, coverImage }: { data: AppData; extras: Extras; setExtras: (e: Extras) => void; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void; coverImage?: string }) {
+function Dashboard({ data, extras, setExtras, go, settings, setSettings, showCover }: { data: AppData; extras: Extras; setExtras: (e: Extras) => void; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void; showCover?: boolean }) {
   const [search, setSearch] = useState('')
   const hide = Boolean(settings.hideValues)
   const money = (c: number) => hide ? 'R$ ••••' : brl(c)
@@ -215,7 +217,7 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, coverIm
   const guardian = purchaseGuardian(data, extras, parseMoney(buyCheck), month)
   return (
     <section>
-      {coverImage && <img className="cover-img" src={`${import.meta.env.BASE_URL}${coverImage}`} alt="Mapa Master Galaxy — interface do app" onError={(e) => { e.currentTarget.style.display = 'none' }} />}
+      {showCover && <MapaMasterGalaxyCover />}
       <div className="cover">
         <h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2>
         <p>Suas finanças, saúde e metas em um só lugar.</p>
@@ -579,7 +581,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 3, exportedAt: new Date().toISOString(), data, extras, master, settings }, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 4, exportedAt: new Date().toISOString(), data, extras, master, settings }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob); a.download = `financekr-backup-${todayISO()}.json`; a.click()
     URL.revokeObjectURL(a.href); notify('💾 Backup baixado. Guarde esse arquivo!')
@@ -590,7 +592,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
       const d = parsed.data
       if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.txs) || !Array.isArray(d.pots)) throw new Error('formato')
       if (!confirm('Importar esse backup? Ele substitui os dados atuais deste aparelho.')) return
-      setData(d); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster({ ...emptyMaster, ...parsed.master }); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); notify('✅ Backup restaurado!')
+      setData(d); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); notify('✅ Backup restaurado!')
     } catch { notify('Esse arquivo não é um backup válido do FinanceKR.') }
   }
   const changePin = async () => {
@@ -602,6 +604,12 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
 
   return (
     <section>
+      <div className="card">
+        <h3>🖼️ Imagem do app — Mapa Master Galaxy</h3>
+        <MapaMasterGalaxyCover />
+        <p className="hint">Capa desenhada em SVG dentro do código (galáxia, Gasparzinho, departamentos e gráficos) — aparece no painel com o tema Mapa Master Galaxy e na tela de abertura, sem depender de arquivo de imagem. Ícone do app: <code>icon.svg</code>.</p>
+        <button className="primary" onClick={() => setSettings({ ...settings, themeId: 'mapa-master-galaxy' })}>Usar tema Mapa Master Galaxy 💙👻</button>
+      </div>
       <div className="card">
         <h3>🎨 Temas</h3>
         <p className="hint">Inclui 🚀 Galaxy Edition (azul-marinho, preto, dourado e rosa, estrelas e nebulosa) e os temas sazonais do pacote.</p>
@@ -648,7 +656,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
       </div>
       <div className="card">
         <h3>💾 Backup</h3>
-        <p className="hint">Salvamento automático neste aparelho. Baixe o backup de vez em quando e guarde no seu e-mail ou nuvem.</p>
+        <p className="hint">Salvamento automático neste aparelho. O backup JSON (versão 4) inclui financiamento do apartamento, consórcio e entregas por plataforma. Baixe de vez em quando e guarde no seu e-mail ou nuvem.</p>
         <div className="row">
           <button className="primary" onClick={exportBackup}>Exportar backup</button>
           <button onClick={() => fileRef.current?.click()}>Importar backup</button>

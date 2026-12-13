@@ -103,7 +103,8 @@ button.big { width:100%; padding:15px; font-size:17px; margin-top:8px; }
 .course-head{width:100%;display:flex;justify-content:space-between;gap:10px;text-align:left}
 .linkbtn{padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);color:var(--text);text-decoration:none}
 .calc-fab{position:fixed;right:88px;bottom:96px;z-index:15;width:52px;height:52px;border-radius:50%;font-size:24px;background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent)}
-.cover-img{width:100%;border-radius:22px;margin:12px 0 0;display:block;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:0 0 26px color-mix(in srgb,var(--accent) 40%,transparent)}
+.cover-svg{width:100%;height:auto;border-radius:22px;margin:12px 0 0;display:block;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:0 0 26px color-mix(in srgb,var(--accent) 40%,transparent)}
+.lockcard .cover-svg{margin:0 0 10px}
 
 /* Pacote ZIP: Galaxy Edition, sazonais, fonte e família */
 :root { --font-scale: 1; }

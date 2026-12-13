@@ -1,0 +1,232 @@
+import { brl, parseMoney, todayISO } from './lib'
+import {
+  consorcioProjection, pricePayment, simulateAmortization,
+  type Consorcio, type Financing, type MasterData,
+} from './master'
+
+type Set = (p: Partial<MasterData>) => void
+const fmt = (cents: number) => (cents ? (cents / 100).toFixed(2).replace('.', ',') : '')
+const pct = (v: number) => (v ? String(v).replace('.', ',') : '')
+const parsePct = (s: string) => parseFloat(s.replace(',', '.')) || 0
+const parseIntSafe = (s: string) => parseInt(s.replace(/\D/g, '')) || 0
+
+function Money({ label, value, onChange, hint }: { label: string; value: number; onChange: (c: number) => void; hint?: string }) {
+  return <label>{label}<input inputMode="decimal" defaultValue={fmt(value)} placeholder="0,00"
+    onChange={(e) => onChange(parseMoney(e.target.value))} />{hint && <small className="hint">{hint}</small>}</label>
+}
+function Num({ label, value, onChange, decimal }: { label: string; value: number; onChange: (n: number) => void; decimal?: boolean }) {
+  return <label>{label}<input inputMode="decimal" defaultValue={decimal ? pct(value) : (value || '')} placeholder="0"
+    onChange={(e) => onChange(decimal ? parsePct(e.target.value) : parseIntSafe(e.target.value))} /></label>
+}
+function Text({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (s: string) => void; placeholder?: string }) {
+  return <label>{label}<input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} /></label>
+}
+
+export function Financiamento({ master, set, notify }: { master: MasterData; set: Set; notify: (m: string) => void }) {
+  const f = master.financing
+  const up = (patch: Partial<Financing>) => set({ financing: { ...f, ...patch } })
+  const saldo = f.saldoDevedorCents || f.financiadoCents
+  const mesesRestantes = Math.max(0, f.prazoMeses - f.parcelasPagasPosChaves)
+  const prestacaoPrice = pricePayment(saldo, f.taxaJurosAnualPct, mesesRestantes || f.prazoMeses)
+  const amort = simulateAmortization(saldo, f.taxaJurosAnualPct, mesesRestantes || f.prazoMeses, f.amortizacaoExtraCents, f.amortizacaoModo)
+  const entradaRestante = Math.max(0, f.entradaParcelasTotal - f.entradaParcelasPagas) * f.entradaParcelaCents
+  const inccSobreRestante = Math.round(entradaRestante * (f.inccPct / 100))
+  const trSobreSaldo = Math.round(saldo * (f.trPct / 100))
+  const itbiEstimado = f.itbiCents || Math.round(f.valorImovelCents * (f.itbiPct / 100))
+  const historicoPago = f.jurosObraHistorico.reduce((s, r) => s + r.paidCents, 0)
+
+  return (
+    <>
+      <div className="card">
+        <h3>🏠 Imóvel e entrada</h3>
+        <p className="hint">Fonte: {f.fonte} Tudo editável e salvo neste aparelho + no backup JSON.</p>
+        <div className="grid2">
+          <Text label="Empreendimento" value={f.empreendimento} onChange={(v) => up({ empreendimento: v })} />
+          <Text label="Torre / unidade" value={f.torreUnidade} onChange={(v) => up({ torreUnidade: v })} />
+        </div>
+        <div className="grid2">
+          <Text label="Área (m²)" value={f.areaM2} onChange={(v) => up({ areaM2: v })} />
+          <Money label="Valor total do imóvel (R$)" value={f.valorImovelCents} onChange={(v) => up({ valorImovelCents: v })} hint="Não consta nos arquivos — confira no contrato." />
+        </div>
+        <div className="grid2">
+          <Money label="Entrada total (R$)" value={f.entradaTotalCents} onChange={(v) => up({ entradaTotalCents: v })} />
+          <Money label="Parcela mensal da entrada (R$)" value={f.entradaParcelaCents} onChange={(v) => up({ entradaParcelaCents: v })} />
+        </div>
+        <div className="grid2">
+          <Num label="Parcelas da entrada (total)" value={f.entradaParcelasTotal} onChange={(v) => up({ entradaParcelasTotal: v })} />
+          <Num label="Parcelas da entrada pagas" value={f.entradaParcelasPagas} onChange={(v) => up({ entradaParcelasPagas: v })} />
+        </div>
+        <div className="grid2">
+          <Num label="Dia do vencimento da entrada" value={f.entradaDiaVencimento} onChange={(v) => up({ entradaDiaVencimento: v })} />
+          <Money label="Entrada anual / balão (R$)" value={f.entradaAnualCents} onChange={(v) => up({ entradaAnualCents: v })} />
+        </div>
+        <label>Data da próxima entrada anual<input type="date" value={f.entradaAnualData}
+          onChange={(e) => up({ entradaAnualData: e.target.value })} /></label>
+        <div className="grid2">
+          <Money label="Parcela intermediária (R$)" value={f.intermediariaCents} onChange={(v) => up({ intermediariaCents: v })} />
+          <Num label="Qtd. de intermediárias" value={f.intermediariasQtd} onChange={(v) => up({ intermediariasQtd: v })} />
+        </div>
+        <Text label="Observação das intermediárias" value={f.intermediariaObs} onChange={(v) => up({ intermediariaObs: v })} placeholder="Ex.: semestral, na entrega das chaves…" />
+        <p>Entrada mensal restante estimada: <b>{brl(entradaRestante)}</b>
+          ({Math.max(0, f.entradaParcelasTotal - f.entradaParcelasPagas)} × {brl(f.entradaParcelaCents)})
+          {f.intermediariasQtd > 0 && <> · intermediárias: <b>{brl(f.intermediariaCents * f.intermediariasQtd)}</b></>}</p>
+      </div>
+
+      <div className="card">
+        <h3>🏦 Financiamento {f.banco} {f.sistema} — pós-chaves</h3>
+        <p className="hint">PRICE {f.prazoMeses} meses é referência do MASTER a confirmar no contrato. Juros de obra (fase construção) ficam separados da prestação pós-chaves — nunca somados como simultâneos.</p>
+        <div className="grid2">
+          <Text label="Banco" value={f.banco} onChange={(v) => up({ banco: v })} />
+          <Text label="Sistema (PRICE/SAC)" value={f.sistema} onChange={(v) => up({ sistema: v })} />
+        </div>
+        <div className="grid2">
+          <Money label="Valor financiado (R$)" value={f.financiadoCents} onChange={(v) => up({ financiadoCents: v })} />
+          <Num label="Prazo (meses)" value={f.prazoMeses} onChange={(v) => up({ prazoMeses: v })} />
+        </div>
+        <div className="grid2">
+          <Num decimal label="Taxa de juros (% ao ano)" value={f.taxaJurosAnualPct} onChange={(v) => up({ taxaJurosAnualPct: v })} />
+          <Money label="Prestação de referência do backup (R$/mês)" value={f.prestacaoReferenciaCents} onChange={(v) => up({ prestacaoReferenciaCents: v })} hint="Campo “monthly” do backup — confirmar se é a prestação pós-chaves." />
+        </div>
+        <div className="grid2">
+          <Money label="Saldo devedor atual (R$)" value={f.saldoDevedorCents} onChange={(v) => up({ saldoDevedorCents: v })} hint="Vazio = usa o valor financiado nos cálculos." />
+          <Num label="Parcelas pós-chaves pagas" value={f.parcelasPagasPosChaves} onChange={(v) => up({ parcelasPagasPosChaves: v })} />
+        </div>
+        <label>Início previsto do pós-chaves<input type="date" value={f.posChavesInicio}
+          onChange={(e) => up({ posChavesInicio: e.target.value })} /></label>
+        {f.taxaJurosAnualPct > 0
+          ? <p>Prestação PRICE calculada: <b>{brl(prestacaoPrice)}/mês</b> sobre saldo de {brl(saldo)} em {mesesRestantes} meses
+              {f.prestacaoReferenciaCents > 0 && <> · referência do backup: {brl(f.prestacaoReferenciaCents)}</>}</p>
+          : <p className="hint">Informe a taxa de juros do contrato para calcular a prestação PRICE e a amortização. Sem taxa, não invento prestação.</p>}
+      </div>
+
+      <div className="card">
+        <h3>🧱 Juros de obra × pós-chaves</h3>
+        <div className="grid2">
+          <Num decimal label="Progresso da obra (%)" value={f.obraProgressoPct} onChange={(v) => up({ obraProgressoPct: v })} />
+          <Money label="Evolução/juros de obra atual (R$)" value={f.jurosObraAtualCents} onChange={(v) => up({ jurosObraAtualCents: v })} />
+        </div>
+        <div className="bar"><span style={{ width: `${Math.min(100, f.obraProgressoPct)}%` }} /></div>
+        <div className="grid2">
+          <Money label="Pago registrado no backup — home.paid (R$)" value={f.obraPagoCents} onChange={(v) => up({ obraPagoCents: v })} />
+          <Money label="Restante no backup — home.remaining (R$)" value={f.obraRestanteCents} onChange={(v) => up({ obraRestanteCents: v })} />
+        </div>
+        <Money label="Campo “caixa” do backup (R$)" value={f.caixaBackupCents} onChange={(v) => up({ caixaBackupCents: v })} hint="Significado a confirmar no seu controle original." />
+        <label>Data da evolução atual<input type="date" value={f.jurosObraData}
+          onChange={(e) => up({ jurosObraData: e.target.value })} /></label>
+        <p><b>Histórico CAIXA (backup, jul–nov/2026)</b> · pago no período: {brl(historicoPago)}</p>
+        {f.jurosObraHistorico.map((r, i) => (
+          <div key={i} className="txrow recrow">
+            <div className="txmain"><strong>{r.date.split('-').reverse().join('/')}</strong>
+              <small>devido {brl(r.dueCents)} · pago {brl(r.paidCents)}</small></div>
+            <button onClick={() => up({ jurosObraHistorico: f.jurosObraHistorico.filter((_, x) => x !== i) })}>Excluir</button>
+          </div>
+        ))}
+        <button onClick={() => up({ jurosObraHistorico: [...f.jurosObraHistorico, { date: todayISO(), dueCents: f.jurosObraAtualCents, paidCents: 0 }] })}>
+          ➕ Adicionar mês ao histórico</button>
+        <p className="hint">Fase obra: entrada + evolução/juros de obra. Fase pós-chaves: prestação {f.sistema} + condomínio. As fases não se somam.</p>
+      </div>
+
+      <div className="card">
+        <h3>📐 INCC / TR e amortização</h3>
+        <div className="grid2">
+          <Num decimal label="INCC acumulado no período (%)" value={f.inccPct} onChange={(v) => up({ inccPct: v })} />
+          <Num decimal label="TR acumulada no período (%)" value={f.trPct} onChange={(v) => up({ trPct: v })} />
+        </div>
+        <p>Correção estimada: INCC sobre a entrada restante <b>{brl(inccSobreRestante)}</b> · TR sobre o saldo <b>{brl(trSobreSaldo)}</b>.
+          <span className="hint"> Estimativa simples com os índices que você informar — o contrato manda.</span></p>
+        <div className="grid2">
+          <Money label="Amortização extra simulada (R$)" value={f.amortizacaoExtraCents} onChange={(v) => up({ amortizacaoExtraCents: v })} />
+          <label>Reduzir<select value={f.amortizacaoModo} onChange={(e) => up({ amortizacaoModo: e.target.value as Financing['amortizacaoModo'] })}>
+            <option value="prazo">Prazo (mantém prestação)</option>
+            <option value="prestacao">Prestação (mantém prazo)</option>
+          </select></label>
+        </div>
+        {f.taxaJurosAnualPct > 0 && f.amortizacaoExtraCents > 0
+          ? <p>Amortizando <b>{brl(f.amortizacaoExtraCents)}</b>: novo saldo {brl(amort.newBalanceCents)} ·
+              {f.amortizacaoModo === 'prazo'
+                ? <> termina <b>{amort.monthsSaved} meses antes</b> ({amort.monthsAfter} de {amort.monthsBefore})</>
+                : <> prestação cai para <b>{brl(amort.newPaymentCents)}/mês</b></>} ·
+              <b className="green"> economia de juros {brl(amort.interestSavedCents)}</b></p>
+          : <p className="hint">Preencha taxa de juros + valor extra para ver a economia de juros por prazo ou por prestação.</p>}
+      </div>
+
+      <div className="card">
+        <h3>🧾 FGTS, ITBI e cartório</h3>
+        <p className="hint">Não constam nos arquivos — preencha do seu extrato/contrato.</p>
+        <div className="grid2">
+          <Money label="Saldo FGTS (R$)" value={f.fgtsSaldoCents} onChange={(v) => up({ fgtsSaldoCents: v })} />
+          <Money label="FGTS que pretende usar (R$)" value={f.fgtsUsoCents} onChange={(v) => up({ fgtsUsoCents: v })} />
+        </div>
+        <Text label="Observação do FGTS" value={f.fgtsObs} onChange={(v) => up({ fgtsObs: v })} placeholder="Ex.: usar na entrada / amortizar a cada 2 anos" />
+        <div className="grid2">
+          <Num decimal label="ITBI (%)" value={f.itbiPct} onChange={(v) => up({ itbiPct: v })} />
+          <Money label="ITBI valor fechado (R$)" value={f.itbiCents} onChange={(v) => up({ itbiCents: v })} />
+        </div>
+        <Money label="Cartório / registro / escritura (R$)" value={f.cartorioCents} onChange={(v) => up({ cartorioCents: v })} />
+        <p>ITBI estimado: <b>{brl(itbiEstimado)}</b> · cartório: <b>{brl(f.cartorioCents)}</b> · total documentação: <b>{brl(itbiEstimado + f.cartorioCents)}</b></p>
+        <Text label="Observações do financiamento" value={f.obs} onChange={(v) => up({ obs: v })} placeholder="Opcional" />
+        <button className="primary big" onClick={() => notify('✅ Financiamento salvo neste aparelho e no backup JSON.')}>Salvar financiamento</button>
+      </div>
+    </>
+  )
+}
+
+export function ConsorcioCard({ master, set, notify }: { master: MasterData; set: Set; notify: (m: string) => void }) {
+  const c = master.consorcio
+  const up = (patch: Partial<Consorcio>) => set({ consorcio: { ...c, ...patch } })
+  const p = consorcioProjection(c)
+  return (
+    <div className="card">
+      <h3>🤝 Consórcio — {c.prazoMeses} meses</h3>
+      <p className="hint">Fonte: {c.fonte}</p>
+      <div className="grid2">
+        <Text label="Administradora" value={c.administradora} onChange={(v) => up({ administradora: v })} placeholder="Do seu contrato" />
+        <Text label="Bem / objetivo" value={c.bem} onChange={(v) => up({ bem: v })} placeholder="Ex.: imóvel, moto…" />
+      </div>
+      <div className="grid2">
+        <Text label="Grupo" value={c.grupo} onChange={(v) => up({ grupo: v })} />
+        <Text label="Cota" value={c.cota} onChange={(v) => up({ cota: v })} />
+      </div>
+      <div className="grid2">
+        <Money label="Carta de crédito (R$)" value={c.cartaCents} onChange={(v) => up({ cartaCents: v })} />
+        <Num label="Prazo (meses)" value={c.prazoMeses} onChange={(v) => up({ prazoMeses: v })} />
+      </div>
+      <div className="grid2">
+        <Num label="Parcelas pagas" value={c.parcelasPagas} onChange={(v) => up({ parcelasPagas: v })} />
+        <Money label="Parcela atual do boleto (R$)" value={c.parcelaAtualCents} onChange={(v) => up({ parcelaAtualCents: v })} />
+      </div>
+      <div className="grid2">
+        <Num decimal label="Taxa de administração total (%)" value={c.taxaAdmPct} onChange={(v) => up({ taxaAdmPct: v })} />
+        <Num decimal label="Fundo de reserva (%)" value={c.fundoReservaPct} onChange={(v) => up({ fundoReservaPct: v })} />
+      </div>
+      <Money label="Seguro mensal (R$)" value={c.seguroCents} onChange={(v) => up({ seguroCents: v })} />
+      {c.cartaCents > 0
+        ? <p>Projeção {c.prazoMeses} meses: parcela estimada <b>{brl(p.monthlyCents)}/mês</b> ·
+            total {brl(p.totalPaidCents)} (taxas+fundo {brl(p.feesCents)}) ·
+            já pago ≈ {brl(p.paidSoFarCents)} · faltam {p.remainingMonths} meses
+            {c.parcelaAtualCents > 0 && <> · boleto atual {brl(c.parcelaAtualCents)}</>}</p>
+        : <p className="hint">Informe a carta de crédito para projetar os {c.prazoMeses} meses. Estimativa simples — o contrato da administradora manda.</p>}
+      <div className="grid2">
+        <Money label="Lance com recursos próprios (R$)" value={c.lanceProprioCents} onChange={(v) => up({ lanceProprioCents: v })} />
+        <Num decimal label="Lance embutido (% da carta)" value={c.lanceEmbutidoPct} onChange={(v) => up({ lanceEmbutidoPct: v })} />
+      </div>
+      {c.cartaCents > 0 && (c.lanceProprioCents > 0 || c.lanceEmbutidoPct > 0) &&
+        <p>Lance total <b>{brl(p.totalBidCents)}</b> ({p.bidPct.toFixed(1).replace('.', ',')}% da carta;
+          embutido {brl(p.lanceEmbutidoCents)}) · crédito líquido após embutido: <b>{brl(p.netCreditCents)}</b></p>}
+      <div className="grid2">
+        <Text label="Dia da assembleia" value={c.assembleiaDia} onChange={(v) => up({ assembleiaDia: v })} placeholder="Ex.: dia 15 de cada mês" />
+        <Text label="Observação das assembleias" value={c.assembleiaObs} onChange={(v) => up({ assembleiaObs: v })} placeholder="Sorteio, lance fixo/livre…" />
+      </div>
+      <label className="check"><input type="checkbox" checked={c.contemplado}
+        onChange={(e) => up({ contemplado: e.target.checked })} /> Já fui contemplado</label>
+      {c.contemplado && <>
+        <label>Data da contemplação<input type="date" value={c.contemplacaoData}
+          onChange={(e) => up({ contemplacaoData: e.target.value })} /></label>
+        <Text label="Como foi contemplado" value={c.contemplacaoObs} onChange={(v) => up({ contemplacaoObs: v })} placeholder="Sorteio ou lance de quanto" />
+      </>}
+      <Text label="Reajuste da carta/parcela" value={c.reajusteObs} onChange={(v) => up({ reajusteObs: v })} placeholder="Ex.: INCC anual, conforme contrato" />
+      <Text label="Observações do consórcio" value={c.obs} onChange={(v) => up({ obs: v })} placeholder="Opcional" />
+      <button className="primary big" onClick={() => notify('✅ Consórcio salvo neste aparelho e no backup JSON.')}>Salvar consórcio</button>
+    </div>
+  )
+}

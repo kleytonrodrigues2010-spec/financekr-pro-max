@@ -17,7 +17,7 @@ describe('MASTER', () => {
     expect(NEW_IDEAS).toHaveLength(10)
     const t = THEMES.find((x) => x.id === 'mapa-master-galaxy')
     expect(t?.name).toContain('Mapa Master Galaxy')
-    expect(t?.coverImage).toBe('mapa-master-galaxy.webp')
+    expect(t?.cover).toBe('mapa-master-galaxy') // capa SVG inline, sem binário .webp
   })
   it('pacote ZIP: Galaxy Edition, 6 sazonais, família vazia e Evolution', () => {
     const galaxy = THEMES.find((x) => x.id === 'galaxy-edition')
