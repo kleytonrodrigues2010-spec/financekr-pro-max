@@ -589,7 +589,7 @@ function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: 
   const [whats, setWhats] = useState('')
   const whatsParsed = whats.trim() ? parseWhatsAppMessage(whats) : null
   const saveWhats = () => {
-    if (!whatsParsed) { if (sound) playSound('erro'); notify('Não achei o valor na mensagem. Ex.: @FinanceKRPRO gastei 23,50 no Uber'); return }
+    if (!whatsParsed) { if (sound) playSound('erro'); notify('Não achei o valor na mensagem. Ex.: @KR gasolina 40 ou @FinanceKRPRO gastei 23,50 no Uber'); return }
     const tx: Tx = {
       id: uid(), type: whatsParsed.type, description: whatsParsed.description, category: whatsParsed.category,
       amountCents: whatsParsed.amountCents, date: todayISO(), paid: true,
@@ -676,7 +676,7 @@ function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: 
         <h3>💬 Lançar pelo WhatsApp</h3>
         <p className="hint">Cole aqui a mensagem do WhatsApp — o app entende valor e categoria, você confere e confirma:</p>
         <label>Mensagem<textarea value={whats} onChange={(e) => setWhats(e.target.value)} rows={2}
-          placeholder="@FinanceKRPRO gastei 23,50 no Uber" aria-label="Colar mensagem do WhatsApp" /></label>
+          placeholder="@KR gasolina 40  ou  @FinanceKRPRO gastei 23,50 no Uber" aria-label="Colar mensagem do WhatsApp" /></label>
         {whats.trim() && (whatsParsed
           ? <p className="whats-preview">✅ Entendi: <b>{whatsParsed.type === 'receita' ? 'Recebi' : 'Gastei'} {brl(whatsParsed.amountCents)}</b> · {whatsParsed.description} · categoria <b>{whatsParsed.category}</b> · hoje{accountId ? '' : ' · sem conta (escolha acima se quiser)'}</p>
           : <p className="whats-preview">⚠️ Não achei o valor. Escreve assim: <b>@FinanceKRPRO gastei 23,50 no Uber</b></p>)}
@@ -1089,7 +1089,7 @@ function Gasparzinho({ data, setData, extras, sound, notify, close, go }: {
     <div className="gaspar-panel card">
       <div className="txrow"><strong>👻 Gasparzinho IA</strong><button onClick={close}>Fechar</button></div>
       <p className="hint">KR Score <b>{score}/1000</b> · pode gastar <b>{brl(salary.perDayCents)}/dia</b> até o salário.</p>
-      <label>Lançamento rápido<input value={text} onChange={(e) => setText(e.target.value)} placeholder="@FinanceKRPRO gastei 23,50 no Uber" /></label>
+      <label>Lançamento rápido<input value={text} onChange={(e) => setText(e.target.value)} placeholder="@KR gasolina 40  ou  @FinanceKRPRO gastei 23,50 no Uber" /></label>
       <div className="row"><button className="primary" onClick={launch}>Salvar 🔊</button>
         <button onClick={() => { go('melhorias'); close() }}>✨ 20 Melhorias</button></div>
     </div>

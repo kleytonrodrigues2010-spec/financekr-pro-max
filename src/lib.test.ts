@@ -87,5 +87,7 @@ describe('Lançar pelo WhatsApp', () => {
     expect(parseWhatsAppMessage('@FinanceKRPRO recebi 135 de diária')).toMatchObject({ type: 'receita', amountCents: 13500, category: 'Trabalho' })
     expect(parseWhatsAppMessage('gastei 40 de gasolina')).toMatchObject({ type: 'despesa', amountCents: 4000, category: 'Transporte' })
     expect(parseWhatsAppMessage('oi tudo bem')).toBeNull()
+    expect(parseWhatsAppMessage('@KR gasolina 40')).toMatchObject({ type: 'despesa', amountCents: 4000, category: 'Transporte', description: 'Gasolina' })
+    expect(parseWhatsAppMessage('@KR uber 23,50')).toMatchObject({ type: 'despesa', amountCents: 2350, category: 'Transporte' })
   })
 })

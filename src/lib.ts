@@ -185,7 +185,7 @@ const WHATS_CATEGORIES: [RegExp, string][] = [
   [/cinema|lazer|jogo|futebol/, 'Lazer'],
 ]
 export function parseWhatsAppMessage(text: string): WhatsParsed | null {
-  const clean = text.replace(/@financekrpro/gi, '').trim()
+  const clean = text.replace(/@financekrpro/gi, '').replace(/@kr\b/gi, '').trim() // formato curto: "@KR gasolina 40"
   const amountMatch = clean.match(/(?:r\$\s*)?(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i)
   if (!amountMatch) return null
   const amountCents = parseMoney(amountMatch[1])
