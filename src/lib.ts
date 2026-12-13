@@ -81,20 +81,31 @@ export async function hashPin(pin: string): Promise<string> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-/** Som de dinheiro caindo (moedas) via WebAudio, sem arquivo externo. */
-export function playMoneySound() {
+/** Sons arcade originais via WebAudio (sem amostras protegidas), um por ação. */
+export type SoundKind = 'moedas' | 'depositar' | 'divida' | 'pagamento' | 'botao' | 'retirar' | 'erro'
+const SOUND_NOTES: Record<SoundKind, { notes: number[]; type: OscillatorType; step: number }> = {
+  moedas: { notes: [1568, 2093, 2637, 3136], type: 'triangle', step: 0.07 },
+  depositar: { notes: [880, 1175, 1568, 2093, 2637], type: 'square', step: 0.06 },
+  divida: { notes: [392, 330, 262], type: 'sawtooth', step: 0.13 },
+  pagamento: { notes: [1047, 1319, 1568, 2093], type: 'triangle', step: 0.09 },
+  botao: { notes: [1320], type: 'square', step: 0.05 },
+  retirar: { notes: [2093, 1568, 1175, 880], type: 'triangle', step: 0.06 },
+  erro: { notes: [220, 185], type: 'sawtooth', step: 0.12 },
+}
+export function playSound(kind: SoundKind = 'moedas') {
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
     const ctx = new Ctx()
-    const notes = [1568, 2093, 2637, 3136]
+    const { notes, type, step } = SOUND_NOTES[kind]
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator(); const gain = ctx.createGain()
-      osc.type = 'triangle'; osc.frequency.value = freq
-      const t = ctx.currentTime + i * 0.07
+      osc.type = type; osc.frequency.value = freq
+      const t = ctx.currentTime + i * step
       gain.gain.setValueAtTime(0.0001, t)
-      gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35)
-      osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.4)
+      gain.gain.exponentialRampToValueAtTime(kind === 'botao' ? 0.06 : 0.15, t + 0.015)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.32)
+      osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.36)
     })
   } catch { /* som é opcional */ }
 }
+export function playMoneySound() { playSound('moedas') }

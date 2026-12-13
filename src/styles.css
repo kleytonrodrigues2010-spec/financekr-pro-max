@@ -133,7 +133,7 @@ button { font-size: calc(15px * var(--font-scale)); }
 .theme-sazonal { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, var(--bg)), var(--bg) 340px); }
 .theme-sazonal .topbar { background: transparent; }
 .family-row { margin-left: 10px; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); padding-left: 12px; }
-.ticker{position:relative;overflow:hidden;background:#000;border-block:2px solid #00ff9d;padding:6px 34px 6px 0}
+.ticker{position:sticky;top:0;z-index:55;overflow:hidden;background:#000;border-block:2px solid #00ff9d;padding:6px 0}
 .ticker-track{display:flex;gap:36px;width:max-content;animation:ticker-move 22s linear infinite;font-weight:900;font-size:17px;letter-spacing:.5px;white-space:nowrap}
 @keyframes ticker-move{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .tick-usd{color:#00ff41;text-shadow:0 0 8px #00ff41}.tick-eur{color:#00e5ff;text-shadow:0 0 8px #00e5ff}.tick-btc{color:#ffea00;text-shadow:0 0 8px #ffea00}.tick-real{color:#ff2e9a;text-shadow:0 0 8px #ff2e9a}.tick-hora{color:#ff6d00;text-shadow:0 0 8px #ff6d00}.tick-fonte{color:#e879f9;text-shadow:0 0 8px #e879f9;font-size:13px}
@@ -146,3 +146,8 @@ button { font-size: calc(15px * var(--font-scale)); }
 .media-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .media-tabs{display:flex;gap:8px;margin:10px 0}.media-tabs button{flex:1;padding:10px;border-radius:12px}.media-tabs .active{background:var(--accent);color:#fff;font-weight:800}
 .media-body{display:grid;gap:10px}.media-body iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+
+.fachada-img{width:100%;height:220px;object-fit:cover;border-radius:16px;display:block}
+.fachada-placa{margin:-34px 12px 10px;position:relative;background:rgba(5,8,22,.88);color:#ffea00;border:2px solid #00ff9d;border-radius:12px;padding:8px 12px;font-weight:900;letter-spacing:.08em;text-align:center;text-shadow:0 0 10px #ffea00}
+.hero-img{width:100%;max-height:300px;object-fit:cover;object-position:top;border-radius:16px;display:block;margin-bottom:14px}
+.radio-next{position:fixed;left:14px;bottom:96px;z-index:60;border-radius:999px;padding:8px 12px;font-size:17px;background:rgba(5,8,22,.82);border:1.5px solid #00ff9d;box-shadow:0 6px 18px rgba(0,0,0,.45)}

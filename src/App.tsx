@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BANK_KINDS, CATEGORIES, applyTxToAccounts, brl, categoryTotals, hashPin, monthKey, monthTotals,
-  parseMoney, playMoneySound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
+  parseMoney, playMoneySound, playSound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
   type Account, type AppData, type Pot, type Tx, type TxType,
 } from './lib'
 import { THEMES } from './themes'
@@ -10,6 +10,7 @@ import Master from './Master'
 import MediaBar, { Ticker, MELHORIAS_10 } from './Media'
 import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, type MasterData } from './master'
 import MapaMasterGalaxyCover from './Cover'
+import { HERO_IMG } from './images'
 import { WaveChart, FlowBars, DonutChart } from './Charts'
 import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, type Extras } from './improvements'
 import { supabase, supabaseConfigured } from './supabase'
@@ -70,6 +71,12 @@ export default function App() {
     })
   }, [])
 
+  useEffect(() => {
+    if (!settings.sound || !unlocked) return
+    const onClick = (e: MouseEvent) => { if ((e.target as HTMLElement).closest('button')) playSound('botao') }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [settings.sound, unlocked])
   const notify = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3200) }
   const go = (t: Tab) => { setHistory((h) => [...h, tab]); setTab(t); window.scrollTo(0, 0) }
   const back = () => { const prev = history[history.length - 1]; if (prev) { setHistory(history.slice(0, -1)); setTab(prev) } }
@@ -94,7 +101,7 @@ export default function App() {
       <main>
         {tab === 'painel' && <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} showCover={theme.cover === 'mapa-master-galaxy'} />}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} />}
-        {tab === 'despesas' && <Expenses data={data} setData={setData} notify={notify} />}
+        {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
         {tab === 'caixinhas' && <Pots data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id })} notify={notify} />}
@@ -219,6 +226,7 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, showCov
     <section>
       {showCover && <MapaMasterGalaxyCover />}
       <div className="cover">
+        <img className="hero-img" src={HERO_IMG} alt="Arte FinanceKR PRO: herói estilo anime, carro KR, guerreiro e encanador em cena arcade" />
         <h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2>
         <p>Suas finanças, saúde e metas em um só lugar.</p>
         <small>GALAXY PREMIUM · 2027–2030</small>
@@ -348,7 +356,7 @@ function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: 
       createdAt: new Date().toISOString(),
     }
     setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
-    if (sound) playMoneySound()
+    if (sound) playSound(type === 'receita' ? 'depositar' : type === 'despesa' && !paid ? 'divida' : type === 'despesa' ? 'pagamento' : 'moedas')
     setDescription(''); setAmount('')
     notify(type === 'receita' ? `💰 Recebeu ${brl(cents)} — salvo!` : type === 'transferencia' ? '🔁 Transferência salva!' : `🧾 Gasto de ${brl(cents)} salvo!`)
   }
@@ -397,7 +405,7 @@ function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: 
   )
 }
 
-function Expenses({ data, setData, notify }: { data: AppData; setData: (d: AppData) => void; notify: (m: string) => void }) {
+function Expenses({ data, setData, sound, notify }: { data: AppData; setData: (d: AppData) => void; sound: boolean; notify: (m: string) => void }) {
   const [filter, setFilter] = useState<'todas' | 'despesa' | 'receita' | 'a_pagar'>('todas')
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<Tx | null>(null)
@@ -421,6 +429,8 @@ function Expenses({ data, setData, notify }: { data: AppData; setData: (d: AppDa
     let accounts = applyTxToAccounts(data.accounts, tx, -1)
     accounts = applyTxToAccounts(accounts, updated, 1)
     setData({ ...data, txs: data.txs.map((t) => (t.id === tx.id ? updated : t)), accounts })
+    if (sound) playSound(updated.paid ? 'pagamento' : 'divida')
+    if (updated.paid) notify('✅ Pagamento concluído!')
   }
   const saveEdit = () => {
     if (!editing) return
@@ -544,7 +554,7 @@ function Pots({ data, setData, sound, notify }: { data: AppData; setData: (d: Ap
     if (cents <= 0) return
     const saved = Math.max(0, pot.savedCents + dir * cents)
     setData({ ...data, pots: data.pots.map((p) => (p.id === pot.id ? { ...p, savedCents: saved } : p)) })
-    if (sound && dir === 1) playMoneySound()
+    if (sound) playSound(dir === 1 ? 'depositar' : 'retirar')
     notify(dir === 1 ? `💰 Guardou ${brl(cents)} em ${pot.name}!` : `Retirou ${brl(cents)} de ${pot.name}.`)
   }
   const remove = (pot: Pot) => { if (confirm(`Excluir a caixinha ${pot.name}?`)) setData({ ...data, pots: data.pots.filter((p) => p.id !== pot.id) }) }
@@ -651,8 +661,8 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
       </div>
       <div className="card">
         <h3>🔊 Som de dinheiro</h3>
-        <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => setSettings({ ...settings, sound: e.target.checked })} /> Tocar som de moedas ao lançar</label>
-        <button onClick={() => playMoneySound()}>Testar som 🔊</button>
+        <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => setSettings({ ...settings, sound: e.target.checked })} /> Sons arcade diferenciados (depositar, dívida, pagamento, botão)</label>
+        {(['depositar','divida','pagamento','botao','moedas'] as const).map((k) => <button key={k} onClick={() => playSound(k)}>🔊 {k}</button>)}
       </div>
       <div className="card">
         <h3>💾 Backup</h3>

@@ -23,9 +23,8 @@ export function brasiliaNow(d = new Date()) {
 }
 
 export function Ticker() {
-  const [fx, setFx] = useState<Fx>({}); const [now, setNow] = useState(brasiliaNow()); const [show, setShow] = useState(true)
+  const [fx, setFx] = useState<Fx>({}); const [now, setNow] = useState(brasiliaNow())
   useEffect(() => { fetchFx().then(setFx); const a = setInterval(() => fetchFx().then(setFx), 5 * 60 * 1000); const b = setInterval(() => setNow(brasiliaNow()), 1000); return () => { clearInterval(a); clearInterval(b) } }, [])
-  if (!show) return <button className="ticker-show" onClick={() => setShow(true)}>💱 mostrar letreiro</button>
   const items = [
     <span key="usd" className="tick tick-usd">💵 DÓLAR {brlFx(fx.usd)}</span>,
     <span key="eur" className="tick tick-eur">💶 EURO {brlFx(fx.eur)}</span>,
@@ -37,61 +36,61 @@ export function Ticker() {
   return (
     <div className="ticker" aria-label="Letreiro de câmbio e hora de Brasília">
       <div className="ticker-track">{items}{items}</div>
-      <button className="ticker-x" onClick={() => setShow(false)} aria-label="Ocultar letreiro">✕</button>
     </div>
   )
 }
 
 export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   const audio = useRef<HTMLAudioElement>(null)
-  const [station, setStation] = useState(0); const [playing, setPlaying] = useState(false); const [open, setOpen] = useState(false); const [mini, setMini] = useState(false)
-  const [yt, setYt] = useState(() => localStorage.getItem('kr-yt') || 'https://youtu.be/pyq80Q6uziQ')
-  const [sp, setSp] = useState(() => localStorage.getItem('kr-sp') || '')
-  const [tab, setTab] = useState<'radio' | 'youtube' | 'spotify'>('radio')
-  const toggle = async () => {
-    const a = audio.current; if (!a) return
-    if (playing) { a.pause(); setPlaying(false); return }
-    a.src = STATIONS[station].url
-    try { await a.play(); setPlaying(true); notify('📻 Rádio tocando!') } catch { notify('⚠️ Não consegui tocar essa estação agora. Tente outra.') }
-    if ('mediaSession' in navigator) { navigator.mediaSession.metadata = new MediaMetadata({ title: STATIONS[station].name, artist: 'FinanceKR PRO MAX' }) }
+  const [station, setStation] = useState(0)
+  const started = useRef(false)
+  const playStation = async (idx: number) => {
+    const a = audio.current; if (!a) return false
+    a.src = STATIONS[idx].url
+    try { await a.play(); started.current = true
+      if ('mediaSession' in navigator) { navigator.mediaSession.metadata = new MediaMetadata({ title: STATIONS[idx].name, artist: 'FinanceKR PRO MAX' }) }
+      return true } catch { return false }
+  }
+  useEffect(() => {
+    // Rádio em segundo plano ao entrar: tenta autoplay; se o navegador bloquear, começa no primeiro toque em qualquer lugar.
+    let cancelled = false
+    const firstTouch = () => { if (!started.current && !cancelled) void playStation(0) }
+    void playStation(0).then((ok) => {
+      if (!ok && !cancelled) {
+        window.addEventListener('pointerdown', firstTouch, { once: true })
+        window.addEventListener('keydown', firstTouch, { once: true })
+      }
+    })
+    return () => { cancelled = true; window.removeEventListener('pointerdown', firstTouch); window.removeEventListener('keydown', firstTouch) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const next = async () => {
+    const idx = (station + 1) % STATIONS.length
+    setStation(idx)
+    const ok = await playStation(idx)
+    notify(ok ? `📻 ${STATIONS[idx].name}` : '⚠️ Essa estação não tocou agora, toque de novo para a próxima.')
   }
   return (
     <>
-      <audio ref={audio} preload="none" onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} />
-      {!open && <button className="media-fab" onClick={() => setOpen(true)} aria-label="Rádio, YouTube e Spotify">{playing ? '📻▶️' : '📻'}</button>}
-      {open && (
-        <section className={mini ? 'media-bar mini' : 'media-bar'} aria-label="Player de mídia">
-          <div className="media-head">
-            <strong>{tab === 'radio' ? STATIONS[station].name : tab === 'youtube' ? '▶️ YouTube' : '🎧 Spotify'}</strong>
-            <span>
-              <button onClick={() => setMini(!mini)} aria-label="Minimizar player">{mini ? '⬆️' : '⬇️'}</button>
-              <button onClick={() => setOpen(false)} aria-label="Fechar player (rádio continua)">✕</button>
-            </span>
-          </div>
-          {!mini && <>
-            <div className="media-tabs">
-              {(['radio', 'youtube', 'spotify'] as const).map((t) => <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t === 'radio' ? '📻 Rádio' : t === 'youtube' ? '▶️ YouTube' : '🎧 Spotify'}</button>)}
-            </div>
-            {tab === 'radio' && <div className="media-body">
-              <select value={station} onChange={(e) => { setStation(+e.target.value); setPlaying(false); audio.current?.pause() }} aria-label="Estação de rádio">
-                {STATIONS.map((s, i) => <option key={s.url} value={i}>{s.name}</option>)}
-              </select>
-              <button className="primary" onClick={toggle}>{playing ? '⏸️ Pausar' : '▶️ Tocar rádio'}</button>
-              <p className="hint">Fecha a janelinha que a rádio continua tocando enquanto o app estiver aberto. No iPhone, com a tela bloqueada o navegador pode pausar — limitação do iOS, não do app.</p>
-            </div>}
-            {tab === 'youtube' && <div className="media-body">
-              {ytId(yt) ? <iframe title="YouTube" src={`https://www.youtube-nocookie.com/embed/${ytId(yt)}`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /> : <p className="hint">Cole o link de um vídeo do YouTube.</p>}
-              <input value={yt} onChange={(e) => { setYt(e.target.value); localStorage.setItem('kr-yt', e.target.value) }} placeholder="Link do YouTube" aria-label="Link do YouTube" />
-            </div>}
-            {tab === 'spotify' && <div className="media-body">
-              {spotifyEmbed(sp) ? <iframe title="Spotify" src={spotifyEmbed(sp)} allow="autoplay; encrypted-media" /> : <p className="hint">Cole o link de uma música, playlist ou podcast do Spotify.</p>}
-              <input value={sp} onChange={(e) => { setSp(e.target.value); localStorage.setItem('kr-sp', e.target.value) }} placeholder="Link do Spotify" aria-label="Link do Spotify" />
-            </div>}
-          </>}
-          {mini && tab === 'radio' && <button className="primary" onClick={toggle}>{playing ? '⏸️' : '▶️'}</button>}
-        </section>
-      )}
+      <audio ref={audio} preload="auto" />
+      <button className="radio-next" onClick={next} aria-label={`Próxima sintonia de rádio (atual: ${STATIONS[station].name})`} title={STATIONS[station].name}>📻⏭️</button>
     </>
+  )
+}
+
+export function YoutubeSpotify() {
+  const [yt, setYt] = useState(() => localStorage.getItem('kr-yt') || 'https://youtu.be/pyq80Q6uziQ')
+  const [sp, setSp] = useState(() => localStorage.getItem('kr-sp') || '')
+  return (
+    <div className="card">
+      <h3>▶️ YouTube e 🎧 Spotify</h3>
+      <div className="media-body">
+        {ytId(yt) ? <iframe title="YouTube" src={`https://www.youtube-nocookie.com/embed/${ytId(yt)}`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /> : <p className="hint">Cole o link de um vídeo do YouTube.</p>}
+        <input value={yt} onChange={(e) => { setYt(e.target.value); localStorage.setItem('kr-yt', e.target.value) }} placeholder="Link do YouTube" aria-label="Link do YouTube" />
+        {spotifyEmbed(sp) ? <iframe title="Spotify" src={spotifyEmbed(sp)} allow="autoplay; encrypted-media" /> : <p className="hint">Cole o link de uma música, playlist ou podcast do Spotify.</p>}
+        <input value={sp} onChange={(e) => { setSp(e.target.value); localStorage.setItem('kr-sp', e.target.value) }} placeholder="Link do Spotify" aria-label="Link do Spotify" />
+      </div>
+    </div>
   )
 }
 

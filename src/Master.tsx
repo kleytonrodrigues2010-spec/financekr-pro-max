@@ -1,6 +1,7 @@
-import { MELHORIAS_10 } from './Media'
+import { MELHORIAS_10, YoutubeSpotify } from './Media'
+import { FACHADA_IMG } from './images'
 import { useMemo, useState } from 'react'
-import { applyTxToAccounts, brl, parseMoney, playMoneySound, todayISO, totalBalance, uid, type AppData, type Tx } from './lib'
+import { applyTxToAccounts, brl, parseMoney, playMoneySound, playSound, todayISO, totalBalance, uid, type AppData, type Tx } from './lib'
 import {
   CONDO_TYPES, COURSES, EVOLUTION_ROADMAP, EVOLUTION_VERSIONS, FAMILY_RELATIONS, KM_BANDS,
   LIBRARY_LINKS, NEW_IDEAS, assetValue, balanceSeries, deliveryProfit,
@@ -43,7 +44,7 @@ export default function Master({ data, setData, master, setMaster, sound, notify
         {section === 'graficos' && <Graficos data={data} master={master} />}
         {section === 'familia' && <Familia master={master} set={set} notify={notify} />}
         {section === 'evolution' && <Evolution />}
-        {section === 'ideias' && <><Ideias10 /><Ideias data={data} master={master} set={set} notify={notify} /></>}
+        {section === 'ideias' && <><YoutubeSpotify /><Ideias10 /><Ideias data={data} master={master} set={set} notify={notify} /></>}
       </section>
     )
   }
@@ -126,7 +127,7 @@ function Apartamento({ data, setData, master, set, notify }: { data: AppData; se
     const tx: Tx = { id: uid(), type: 'despesa', description: `Condomínio: ${rec.kind || rec.title}`, category: 'Apartamento', amountCents: rec.amountCents, date: todayISO(), paid: true, createdAt: new Date().toISOString() }
     setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
     set({ condo: master.condo.map((x) => x.id === rec.id ? { ...x, status: 'pago', txId: tx.id } : x) })
-    notify('✅ Pago e lançado uma única vez em Minhas Despesas.')
+    playSound('pagamento'); notify('✅ Pago e lançado uma única vez em Minhas Despesas.')
   }
   const removeCondo = (rec: Rec) => {
     reverseTx(rec)
@@ -152,7 +153,10 @@ function Apartamento({ data, setData, master, set, notify }: { data: AppData; se
   }
   return (
     <>
-      <div className="card hero"><small>🏠 Griffe Club Sapopemba · 38,2 m²</small><h2>Apartamento</h2>
+      <div className="card hero apto-hero">
+        <img className="fachada-img" src={FACHADA_IMG} alt="Fachada do condomínio Griffe Club Sapopemba" />
+        <div className="fachada-placa">🏢 GRIFFE CLUB SAPOPEMBA</div>
+        <small>🏠 Griffe Club Sapopemba · 38,2 m²</small><h2>Apartamento</h2>
         <p>CAIXA PRICE 420 meses e INCC são referências do MASTER a confirmar no contrato. Valores do seu backup já vêm preenchidos e editáveis abaixo.</p></div>
       <Financiamento master={master} set={set} notify={notify} />
       <ConsorcioCard master={master} set={set} notify={notify} />
