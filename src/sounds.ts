@@ -1,4 +1,4 @@
-/** Super Mario Sound Engine 2027 — 20 eventos, 5 pacotes, WebAudio original offline.
+/** Super Mario Sound Engine 2027 — 28 eventos, 5 pacotes, WebAudio original offline.
  * Sem amostras/trilhas protegidas: tudo sintetizado. Contexto único retomado a
  * cada toque (iPhone/Safari nasce suspenso). Preferências salvas no aparelho. */
 
@@ -7,6 +7,8 @@ export type SoundEvent =
   | 'credito' | 'debito' | 'conta-paga' | 'a-vencer' | 'vencida'
   | 'aporte' | 'retirada' | 'renda-extra' | 'entrega' | 'meta'
   | 'dividendo' | 'salvo' | 'erro' | 'licao' | 'treino'
+  | 'divida-quitada' | 'parcela-paga' | 'saldo-atualizado' | 'transferencia-bancos'
+  | 'amortizacao-apartamento' | 'desafio-52' | 'backup' | 'botao-interface'
 /** Nomes antigos usados no app, mapeados para os eventos novos. */
 export type LegacySound = 'moedas' | 'depositar' | 'divida' | 'pagamento' | 'botao' | 'retirar' | 'sininho' | 'concluir'
 export type AnySound = SoundEvent | LegacySound
@@ -33,6 +35,14 @@ export const SOUND_EVENTS: { id: SoundEvent; label: string; desc: string }[] = [
   { id: 'erro', label: '❌ Erro', desc: 'Alerta de falha' },
   { id: 'licao', label: '🎓 Lição concluída', desc: 'Subida de nível' },
   { id: 'treino', label: '💪 Treino concluído', desc: 'Conquista esportiva' },
+  { id: 'divida-quitada', label: '⚪ Dívida quitada', desc: 'Grande vitória' },
+  { id: 'parcela-paga', label: '🧩 Parcela paga', desc: 'Avanço de fase' },
+  { id: 'saldo-atualizado', label: '💼 Saldo atualizado', desc: 'Confirmação financeira' },
+  { id: 'transferencia-bancos', label: '🔁 Transferência entre bancos', desc: 'Movimento de moedas' },
+  { id: 'amortizacao-apartamento', label: '🏢 Amortização do apartamento', desc: 'Conquista patrimonial' },
+  { id: 'desafio-52', label: '🏆 Desafio 52 semanas concluído', desc: 'Troféu especial' },
+  { id: 'backup', label: '🛡️ Backup concluído', desc: 'Confirmação de segurança' },
+  { id: 'botao-interface', label: '🔘 Botões da interface', desc: 'Toque curto e discreto' },
 ]
 export const SOUND_PACKS: { id: SoundPack; label: string; desc: string }[] = [
   { id: 'mario', label: '🍄 Super Mario Style', desc: 'Efeitos retrô de videogame' },
@@ -87,10 +97,18 @@ const PATTERNS: Record<SoundEvent, Pattern> = {
   erro: { notes: [233, 220, 185, 147], type: 'sawtooth', step: 0.14, gain: 0.45 },
   licao: { notes: [659, 784, 988, 1175, 1568, 2093], type: 'square', step: 0.08, gain: 0.5 },
   treino: { notes: [523, 523, 659, 784, 1047], type: 'square', step: 0.1, gain: 0.55 },
+  'divida-quitada': { notes: [784, 1047, 1319, 1568, 2093, 1568, 2093, 2637, 3136, 4186], type: 'square', step: 0.1, gain: 0.6, noise: 2 },
+  'parcela-paga': { notes: [659, 880, 1109, 1319], type: 'triangle', step: 0.09, gain: 0.5, slide: 1.2 },
+  'saldo-atualizado': { notes: [1319, 1760, 1319, 2093], type: 'sine', step: 0.08, gain: 0.45 },
+  'transferencia-bancos': { notes: [2093, 1568, 2093, 1568, 2637], type: 'triangle', step: 0.06, gain: 0.45, slide: 0.9 },
+  'amortizacao-apartamento': { notes: [523, 659, 784, 1047, 784, 1047, 1319, 1568], type: 'triangle', step: 0.12, gain: 0.55 },
+  'desafio-52': { notes: [1047, 1047, 1047, 1568, 1319, 1568, 2093, 2637], type: 'square', step: 0.09, gain: 0.6, noise: 1 },
+  backup: { notes: [880, 1175, 880, 1175, 1760], type: 'sine', step: 0.1, gain: 0.45 },
+  'botao-interface': { notes: [1568], type: 'sine', step: 0.03, gain: 0.3 },
 }
 const LEGACY: Record<LegacySound, SoundEvent> = {
   moedas: 'pix-recebido', depositar: 'receita', divida: 'vencida', pagamento: 'conta-paga',
-  botao: 'salvo', retirar: 'retirada', sininho: 'a-vencer', concluir: 'licao',
+  botao: 'botao-interface', retirar: 'retirada', sininho: 'a-vencer', concluir: 'licao',
 }
 /** Pacote muda timbre, altura, ritmo e caixa registradora — independente do tema visual. */
 const PACK_FX: Record<SoundPack, { type?: OscillatorType; pitch: number; tempo: number; noise: number; gain: number }> = {

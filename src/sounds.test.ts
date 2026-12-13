@@ -14,9 +14,9 @@ vi.stubGlobal('window', { AudioContext: FakeCtx })
 vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) })
 
 describe('Super Mario Sound Engine 2027', () => {
-  it('20 eventos disparam, volume inicial 25%, 5 pacotes', async () => {
+  it('28 eventos disparam, volume inicial 25%, 5 pacotes', async () => {
     const m = await import('./sounds')
-    expect(m.SOUND_EVENTS).toHaveLength(20)
+    expect(m.SOUND_EVENTS).toHaveLength(28)
     expect(m.SOUND_PACKS).toHaveLength(5)
     expect(m.DEFAULT_PREFS.volume).toBe(0.25)
     m.setSoundPrefs({ enabled: true, silent: false, volume: 0.25, disabled: {} })

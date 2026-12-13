@@ -54,6 +54,13 @@ export interface Financing {
   itbiCents: number; cartorioCents: number; itbiPct: number
   amortizacaoExtraCents: number; amortizacaoModo: 'prazo' | 'prestacao'
   fonte: string; obs: string
+  // Financial Intelligence 2027–2030 (contrato CAIXA, editável)
+  aquisicaoContratoCents?: number; garantiaCents?: number; recursosPropriosDeclaradosCents?: number
+  comercialCents?: number; prazoConstrucaoMeses?: number; jurosNominalPct?: number; jurosEfetivoPct?: number; taxaMensalPct?: number
+  subsidioCents?: number; fgtsContratoCents?: number; primeiroVencimento?: string; diaVencimento?: number
+  pagoIncorporadoraCents?: number; saldoIncorporadoraCents?: number; totalPagoCaixaCents?: number; saldoDevedorCaixaCents?: number; saldoDevedorData?: string
+  posChavesAmortJurosCents?: number; posChavesTarifaCents?: number; posChavesSegurosCents?: number; condominioEstimadoCents?: number
+  documentos?: string[]
 }
 export const emptyFinancing: Financing = {
   empreendimento: 'Griffe Club Sapopemba', torreUnidade: 'Torre B · unidade 712', areaM2: '38,2',
@@ -77,7 +84,14 @@ export const emptyFinancing: Financing = {
   fgtsSaldoCents: 0, fgtsUsoCents: 0, fgtsObs: '',
   itbiCents: 0, cartorioCents: 0, itbiPct: 0,
   amortizacaoExtraCents: 0, amortizacaoModo: 'prazo',
-  fonte: 'Backup FinanceKR-backup_3.json (propertyStatement, home e itens do apartamento) + Super Master 6.2.0 (Torre B, unidade 712) + MASTER (38,2m², PRICE 420 a confirmar). Confira no contrato.',
+  aquisicaoContratoCents: 35000000, garantiaCents: 30000000, recursosPropriosDeclaradosCents: 11200162,
+  comercialCents: 26400000, prazoConstrucaoMeses: 36, jurosNominalPct: 7.66, jurosEfetivoPct: 7.9347, taxaMensalPct: 0.6383,
+  subsidioCents: 0, fgtsContratoCents: 0, primeiroVencimento: '2026-07-13', diaVencimento: 13,
+  pagoIncorporadoraCents: 456292, saldoIncorporadoraCents: 3056324, totalPagoCaixaCents: 232850,
+  saldoDevedorCaixaCents: 7353779, saldoDevedorData: '2026-12-02',
+  posChavesAmortJurosCents: 163195, posChavesTarifaCents: 2500, posChavesSegurosCents: 4700, condominioEstimadoCents: 32000,
+  documentos: ['Contrato de financiamento CAIXA','Contrato de ressalva','Planilha de financiamento','Contrato comercial da incorporadora','Boletos','Comprovantes','Fotografias','Planta do apartamento','ITBI e cartório'],
+  fonte: 'Contrato CAIXA (Financial Intelligence 13/12/2026) + backup FinanceKR-backup_3.json (propertyStatement, home e itens do apartamento) + Super Master 6.2.0 (Torre B, unidade 712) + MASTER (38,2m², PRICE 420 a confirmar). Confira no contrato.',
   obs: '',
 }
 export interface Consorcio {

@@ -9,6 +9,8 @@ import { SOUND_EVENTS, SOUND_PACKS, getSoundPrefs, setSoundPrefs, type SoundPref
 import Melhorias from './Melhorias'
 import Master from './Master'
 import Planning2027 from './Planning2027'
+import Carteira from './Carteira'
+import { normalizeCarteira, seedCarteira, type Carteira as CarteiraData } from './carteira'
 import { seedPlanning, type Planning2027 as Planning } from './planning2027'
 import MediaBar, { Ticker, MELHORIAS_10 } from './Media'
 import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, type MasterData } from './master'
@@ -54,7 +56,8 @@ export async function passkeyUnlock(): Promise<boolean> {
 const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 const PLANNING_KEY = 'financekr-max-planning2027-v1'
-type Tab = 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
+const CARTEIRA_KEY = 'financekr-carteira-v1'
+type Tab = 'carteira' | 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
 
 interface Settings { themeId: string; sound: boolean; generalTheme?: 'classico' | 'galaxy-os2'; hideValues?: boolean; cleanMode?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro' }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
@@ -73,6 +76,7 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [extras, setExtras] = useState<Extras>(() => ({ ...emptyExtras, ...load(EXTRAS_KEY, emptyExtras) }))
   const [master, setMaster] = useState<MasterData>(() => normalizeMaster(load(MASTER_KEY, emptyMaster)))
+  const [carteira, setCarteira] = useState<CarteiraData>(() => normalizeCarteira(load(CARTEIRA_KEY, null)))
   const [planning, setPlanning] = useState<Planning>(() => seedPlanning(load(PLANNING_KEY, null)))
   const [calc, setCalc] = useState(false)
   const [drawer, setDrawer] = useState(false)
@@ -84,6 +88,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) }, [settings])
   useEffect(() => { localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras)) }, [extras])
   useEffect(() => { localStorage.setItem(MASTER_KEY, JSON.stringify(master)) }, [master])
+  useEffect(() => { localStorage.setItem(CARTEIRA_KEY, JSON.stringify(carteira)) }, [carteira])
   useEffect(() => { localStorage.setItem(PLANNING_KEY, JSON.stringify(planning)) }, [planning])
   useEffect(() => {
     const r = document.documentElement.style
@@ -144,6 +149,7 @@ export default function App() {
         {tab === 'painel' && (settings.generalTheme === 'galaxy-os2'
           ? <GalaxyOsHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
           : <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />)}
+        {tab === 'carteira' && <Carteira carteira={carteira} setCarteira={setCarteira} notify={notify} />}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
@@ -152,7 +158,7 @@ export default function App() {
         {tab === 'master' && <Master data={data} setData={setData} master={master} setMaster={setMaster} sound={settings.sound} notify={notify} />}
         {tab === 'planejamento2027' && <Planning2027 data={data} setData={setData} master={master} planning={planning} setPlanning={setPlanning} sound={settings.sound} notify={notify} />}
         {tab === 'ajustes' && (
-          <SettingsScreen data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} planning={planning} setPlanning={setPlanning} settings={settings} setSettings={setSettings}
+          <SettingsScreen data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} planning={planning} setPlanning={setPlanning} carteira={carteira} setCarteira={setCarteira} settings={settings} setSettings={setSettings}
             userEmail={userEmail} notify={notify}
             onLock={() => { setUnlocked(false); setHistory([]); setTab('painel') }} />
         )}
@@ -165,7 +171,7 @@ export default function App() {
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
-            {([['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
+            {([['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
             ))}
             <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>
@@ -746,24 +752,24 @@ function SoundSettings({ settings, setSettings }: { settings: Settings; setSetti
   )
 }
 
-function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, planning, setPlanning, settings, setSettings, userEmail, notify, onLock }: {
-  data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; master: MasterData; setMaster: (m: MasterData) => void; planning: Planning; setPlanning: (p: Planning) => void; settings: Settings; setSettings: (s: Settings) => void
+function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, planning, setPlanning, carteira, setCarteira, settings, setSettings, userEmail, notify, onLock }: {
+  data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; master: MasterData; setMaster: (m: MasterData) => void; planning: Planning; setPlanning: (p: Planning) => void; carteira: CarteiraData; setCarteira: (c: CarteiraData) => void; settings: Settings; setSettings: (s: Settings) => void
   userEmail: string | null; notify: (m: string) => void; onLock: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 5, exportedAt: new Date().toISOString(), data, extras, master, planning2027: planning, settings }, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 6, exportedAt: new Date().toISOString(), data, extras, master, planning2027: planning, carteira, settings }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob); a.download = `financekr-backup-${todayISO()}.json`; a.click()
     URL.revokeObjectURL(a.href); notify('💾 Backup baixado. Guarde esse arquivo!')
   }
   const importBackup = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData; planning2027?: Planning; settings?: Settings }
+      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData; planning2027?: Planning; carteira?: CarteiraData; settings?: Settings }
       const d = parsed.data
       if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.txs) || !Array.isArray(d.pots)) throw new Error('formato')
       if (!confirm('Importar esse backup? Ele substitui os dados atuais deste aparelho.')) return
-      setData(mergeSeedData(d)); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.planning2027) setPlanning(seedPlanning(parsed.planning2027)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); notify('✅ Backup restaurado!')
+      setData(mergeSeedData(d)); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.planning2027) setPlanning(seedPlanning(parsed.planning2027)); if (parsed.carteira) setCarteira(normalizeCarteira(parsed.carteira)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); notify('✅ Backup restaurado!')
     } catch { notify('Esse arquivo não é um backup válido do FinanceKR.') }
   }
   const changePin = async () => {

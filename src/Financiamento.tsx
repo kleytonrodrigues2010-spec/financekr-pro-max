@@ -99,6 +99,55 @@ export function Financiamento({ master, set, notify }: { master: MasterData; set
           : <p className="hint">Informe a taxa de juros do contrato para calcular a prestação PRICE e a amortização. Sem taxa, não invento prestação.</p>}
       </div>
 
+
+      <div className="card">
+        <h3>📜 Contrato CAIXA — Financial Intelligence</h3>
+        <p className="hint">Valores do contrato, editáveis. Preço comercial, aquisição declarada e garantia são coisas diferentes. Recursos próprios declarados não são valores pagos. Documentos ficam privados, fora do código.</p>
+        <div className="grid2">
+          <Money label="Aquisição declarada no contrato (R$)" value={f.aquisicaoContratoCents||0} onChange={(v)=>up({aquisicaoContratoCents:v})} />
+          <Money label="Garantia fiduciária (R$)" value={f.garantiaCents||0} onChange={(v)=>up({garantiaCents:v})} />
+        </div>
+        <div className="grid2">
+          <Money label="Recursos próprios declarados (R$)" value={f.recursosPropriosDeclaradosCents||0} onChange={(v)=>up({recursosPropriosDeclaradosCents:v})} hint="Declarado no contrato — não significa pago." />
+          <Money label="Preço comercial aprox. (R$)" value={f.comercialCents||0} onChange={(v)=>up({comercialCents:v})} hint="Conferir no contrato comercial." />
+        </div>
+        <div className="grid2">
+          <Num label="Prazo construção (meses)" value={f.prazoConstrucaoMeses||0} onChange={(v)=>up({prazoConstrucaoMeses:v})} />
+          <Num label="Prazo amortização (meses)" value={f.prazoMeses} onChange={(v)=>up({prazoMeses:v})} />
+        </div>
+        <div className="grid2">
+          <Num decimal label="Juros nominais (% a.a.)" value={f.jurosNominalPct||0} onChange={(v)=>up({jurosNominalPct:v})} />
+          <Num decimal label="Juros efetivos (% a.a.)" value={f.jurosEfetivoPct||0} onChange={(v)=>up({jurosEfetivoPct:v})} />
+        </div>
+        <div className="grid2">
+          <Num decimal label="Taxa mensal do contrato (%)" value={f.taxaMensalPct||0} onChange={(v)=>up({taxaMensalPct:v})} />
+          <Num label="Dia do vencimento" value={f.diaVencimento||13} onChange={(v)=>up({diaVencimento:v})} />
+        </div>
+        <label>Primeiro vencimento<input type="date" value={f.primeiroVencimento||''} onChange={(e)=>up({primeiroVencimento:e.target.value})} /></label>
+        <p>Subsídio {brl(f.subsidioCents||0)} · FGTS no contrato {brl(f.fgtsContratoCents||0)} · sistema {f.sistema} · indexador TR conforme planilha.</p>
+        <h4>Histórico (a confirmar)</h4>
+        <div className="grid2">
+          <Money label="Pago à incorporadora (R$)" value={f.pagoIncorporadoraCents||0} onChange={(v)=>up({pagoIncorporadoraCents:v})} />
+          <Money label="Saldo com incorporadora (R$)" value={f.saldoIncorporadoraCents||0} onChange={(v)=>up({saldoIncorporadoraCents:v})} />
+        </div>
+        <div className="grid2">
+          <Money label="Total pago à Caixa (R$)" value={f.totalPagoCaixaCents||0} onChange={(v)=>up({totalPagoCaixaCents:v})} />
+          <Money label="Saldo devedor Caixa (R$)" value={f.saldoDevedorCaixaCents||0} onChange={(v)=>up({saldoDevedorCaixaCents:v})} hint="Histórico 02/12/2026 — não substitui o financiado contratado." />
+        </div>
+        <p>Total histórico pago incorporadora + Caixa: <b>{brl((f.pagoIncorporadoraCents||0)+(f.totalPagoCaixaCents||0))}</b></p>
+        <h4>🔑 Pós-chaves (referência, sem cobrança na obra)</h4>
+        <div className="grid2">
+          <Money label="Amortização + juros (R$)" value={f.posChavesAmortJurosCents||0} onChange={(v)=>up({posChavesAmortJurosCents:v})} />
+          <Money label="Tarifa administrativa (R$)" value={f.posChavesTarifaCents||0} onChange={(v)=>up({posChavesTarifaCents:v})} />
+        </div>
+        <div className="grid2">
+          <Money label="Seguros MIP/DFI (R$)" value={f.posChavesSegurosCents||0} onChange={(v)=>up({posChavesSegurosCents:v})} />
+          <Money label="Condomínio estimado (R$)" value={f.condominioEstimadoCents||0} onChange={(v)=>up({condominioEstimadoCents:v})} />
+        </div>
+        <p>Prestação inicial: <b>{brl((f.posChavesAmortJurosCents||0)+(f.posChavesTarifaCents||0)+(f.posChavesSegurosCents||0))}</b> · com condomínio: <b>{brl((f.posChavesAmortJurosCents||0)+(f.posChavesTarifaCents||0)+(f.posChavesSegurosCents||0)+(f.condominioEstimadoCents||0))}</b></p>
+        <h4>🗂️ Documentos do apartamento</h4>
+        {(f.documentos||[]).map((d,i)=><p key={i}>📄 {d} <small className="hint">privado — anexe no seu backup, não no código público</small></p>)}
+      </div>
       <div className="card">
         <h3>🧱 Juros de obra × pós-chaves</h3>
         <div className="grid2">
