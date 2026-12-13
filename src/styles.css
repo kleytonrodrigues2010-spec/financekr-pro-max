@@ -391,3 +391,19 @@ textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:12px;font:i
 .cover-master{text-align:center;letter-spacing:.02em}
 .cover-master-sub{text-align:center;font-weight:800;letter-spacing:.28em;text-transform:uppercase}
 .gt-galaxy-premium .cover,.gt-azul-neon .cover,.gt-academy-roxo .cover,.gt-master .cover,.gt-90-vermelho .cover{display:grid;justify-items:center;text-align:center}
+.master-home{display:grid;gap:14px}
+.master-top{text-align:center;display:grid;justify-items:center;gap:2px;padding:18px 10px 6px}
+.master-top small{letter-spacing:.3em;font-weight:800;opacity:.85}
+.master-top h2{font-size:2.6rem;margin:0;letter-spacing:.14em;text-shadow:0 0 26px rgba(0,229,255,.65)}
+.master-top p{margin:0;font-weight:700;letter-spacing:.22em;text-transform:uppercase;opacity:.9}
+.master-top span{margin-top:8px;font-size:.9rem;opacity:.9}
+.master-balance{text-align:center}
+.master-balance h2{font-size:2rem;margin:4px 0}
+.master-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.master-tiles .card{display:grid;gap:4px;align-content:start;padding:12px}
+.master-tiles strong{font-size:1rem;word-break:break-word}
+.master-deptos{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+/* Barra inferior central nos 5 layouts novos: pílula centralizada + botão do meio elevado */
+.gt-galaxy-premium .bottomnav,.gt-azul-neon .bottomnav,.gt-academy-roxo .bottomnav,.gt-master .bottomnav,.gt-90-vermelho .bottomnav{left:50%;right:auto;transform:translateX(-50%);width:min(460px,94vw);bottom:12px;border-radius:999px}
+.gt-galaxy-premium .bottomnav button:nth-child(3),.gt-azul-neon .bottomnav button:nth-child(3),.gt-academy-roxo .bottomnav button:nth-child(3),.gt-master .bottomnav button:nth-child(3),.gt-90-vermelho .bottomnav button:nth-child(3){transform:translateY(-16px);border-radius:50%;width:58px;height:58px;justify-self:center;background:linear-gradient(160deg,#00e5ff,#7c3aed);color:#fff;box-shadow:0 10px 26px rgba(0,229,255,.55)}
+.gt-galaxy-premium main,.gt-azul-neon main,.gt-master main,.gt-90-vermelho main{padding-bottom:110px}

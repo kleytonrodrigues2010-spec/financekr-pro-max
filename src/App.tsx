@@ -159,7 +159,9 @@ export default function App() {
       <main>
         {tab === 'painel' && (settings.generalTheme === 'galaxy-os2'
           ? <GalaxyOsHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
-          : <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />)}
+          : ['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
+            ? <MasterHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
+            : <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />)}
         {tab === 'carteira' && <Carteira carteira={carteira} setCarteira={setCarteira} notify={notify} />}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
@@ -339,6 +341,82 @@ function GalaxyOsHome({ data, master, go, settings, setSettings }: { data: AppDa
       <div className="card"><DonutChart title="🍩 Gastos por categoria (rosca)" items={cats.map((c) => ({ label: c.category, cents: c.cents }))} /></div>
       <div className="card"><FlowBars rows={monthlyFlow(data)} /></div>
       <p className="hint center">Galaxy OS · De moeda em moeda, construindo patrimônio. 👻💎</p>
+    </section>
+  )
+}
+
+/** Layout MASTER Galaxy OS (imagem de referência do Kleyton): estrutura replicada
+ * no app inteiro — topo centralizado, saldo com gráfico, receitas/despesas/investido,
+ * gráficos, mapa de departamentos em grade e barra inferior com botão central.
+ * Todos os valores são os dados reais dele; os da imagem eram só exemplo. */
+function MasterHome({ data, master, go, settings, setSettings }: { data: AppData; master: MasterData; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void }) {
+  const [search, setSearch] = useState('')
+  const hide = Boolean(settings.hideValues)
+  const money = (c: number) => hide ? 'R$ ••••' : brl(c)
+  const month = monthKey(todayISO())
+  const totals = useMemo(() => monthTotals(data.txs, month), [data.txs, month])
+  const cats = useMemo(() => categoryTotals(data.txs, month).slice(0, 6), [data.txs, month])
+  const investido = reserveTotal(data.pots)
+  const deptos: [string, string, Tab][] = [
+    ['💰','Financeiro','despesas'],['🏦','Bancos','contas'],['🏢','Apartamento','master'],['🎯','Caixinhas','caixinhas'],
+    ['📈','Investimentos','master'],['🔵','Empresa','master'],['🏍️','Delivery','master'],['🛍️','Achadinhos','master'],
+    ['💪','Saúde','master'],['🎓','Academy','master'],['📚','Biblioteca','master'],['🧾','Fiscal','master'],
+    ['👻','Gasparzinho','master'],['🗓️','Organização','planejamento2027'],['🎨','Temas','ajustes'],['💾','Backup','ajustes'],
+  ]
+  return (
+    <section className="master-home">
+      <div className="master-top">
+        <small>👑 FINANCEKR PRO MAX</small>
+        <h2>MASTER</h2>
+        <p>Galaxy OS · 2027–2030</p>
+        <span>👻 Olá, Kleyton! {phraseOfDay()}</span>
+      </div>
+      <div className="card master-balance">
+        <small>Saldo total nas contas</small>
+        <h2>{money(totalBalance(data.accounts))}</h2>
+        <WaveChart title="📈 Evolução do saldo" points={balanceSeries(data)} />
+        <div className="row">
+          <button className="primary" onClick={() => go('lancar')}>➕ Lançar</button>
+          <button onClick={() => go('contas')}>🏦 Contas</button>
+          <button onClick={() => go('caixinhas')}>😎 Caixinhas</button>
+        </div>
+      </div>
+      <div className="master-tiles">
+        <div className="card"><small>🟢 Receitas do mês</small><strong className="green">{money(totals.receitas)}</strong></div>
+        <div className="card"><small>🔴 Despesas do mês</small><strong className="red">{money(totals.despesas)}</strong>
+          <small>falta pagar {money(totals.aPagar)}</small></div>
+        <div className="card"><small>💎 Investido / guardado</small><strong>{money(investido)}</strong>
+          <small>nas Caixinhas do Kreito</small></div>
+      </div>
+      {settings.homeToolsHidden ? (
+        <div className="card home-tools-mini"><span>🔎 Busca · 🙈 valores · 🧹 Clean · 💎 Departamentos</span>
+          <button onClick={() => setSettings({ ...settings, homeToolsHidden: false })}>👁️ Mostrar</button></div>
+      ) : (
+        <div className="card home-tools">
+          <div className="home-tools-head"><strong>🧰 Ferramentas da tela inicial</strong>
+            <button onClick={() => setSettings({ ...settings, homeToolsHidden: true })} aria-label="Ocultar ferramentas da tela inicial">➖ Ocultar</button></div>
+          <input placeholder="🔎 Busca universal: lançamento, conta, categoria…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          {search.trim() && <div>{data.txs.filter((t) => (t.description + t.category).toLowerCase().includes(search.toLowerCase())).slice(0, 5).map((t) => <p key={t.id}>{t.description} · {t.category} · <b>{money(t.amountCents)}</b></p>)}
+            {data.accounts.filter((a) => a.name.toLowerCase().includes(search.toLowerCase())).map((a) => <p key={a.id}>🏦 {a.name} · <b>{money(a.balanceCents)}</b></p>)}</div>}
+          <div className="row">
+            <button onClick={() => setSettings({ ...settings, hideValues: !hide })}>{hide ? '👁️ Mostrar valores' : '🙈 Ocultar valores'}</button>
+            <button onClick={() => setSettings({ ...settings, cleanMode: !settings.cleanMode })}>{settings.cleanMode ? '✨ Sair do modo Clean' : '🧹 Modo Clean'}</button>
+            <button onClick={() => go('master')}>💎 Departamentos</button>
+          </div>
+        </div>
+      )}
+      {!settings.cleanMode && <>
+        <div className="card"><DonutChart title="🍩 Gastos por categoria" items={cats.map((c) => ({ label: c.category, cents: c.cents }))} /></div>
+        <div className="card"><FlowBars rows={monthlyFlow(data)} /></div>
+        <div className="card"><DonutChart title="🏦 Saldo por banco" items={data.accounts.map((a) => ({ label: a.name, cents: a.balanceCents }))} /></div>
+      </>}
+      <div className="card"><h3>🗺️ Mapa de Departamentos</h3>
+        <div className="gos-deptos master-deptos">
+          {deptos.map(([icon, label, t]) => <button key={label} onClick={() => go(t)}><span>{icon}</span><small>{label}</small></button>)}
+        </div>
+        <p className="hint">Empresa: {master.ultragaz.razaoSocial} · recebido em {master.ultragaz.receivedYear}: {money(master.ultragaz.receivedByMonthCents.reduce((a, b) => a + b, 0))}</p>
+      </div>
+      <p className="hint center">MASTER Galaxy OS · valores reais dos seus lançamentos — os da imagem eram exemplo. 👻💎</p>
     </section>
   )
 }
