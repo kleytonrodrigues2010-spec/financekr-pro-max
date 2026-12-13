@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BANK_KINDS, CATEGORIES, applyTxToAccounts, brl, categoryTotals, hashPin, monthKey, monthTotals,
-  mergeSeedData, parseMoney, cofrinho2027Totals, playMoneySound, playSound, unlockSound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
+  mergeSeedData, parseMoney, parseWhatsAppMessage, cofrinho2027Totals, playMoneySound, playSound, unlockSound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
   type Account, type AppData, type Pot, type Tx, type TxType,
 } from './lib'
 import { THEMES } from './themes'
@@ -586,6 +586,27 @@ function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: 
   const [paid, setPaid] = useState(true)
   const [accountId, setAccountId] = useState('')
   const [toAccountId, setToAccountId] = useState('')
+  const [whats, setWhats] = useState('')
+  const whatsParsed = whats.trim() ? parseWhatsAppMessage(whats) : null
+  const saveWhats = () => {
+    if (!whatsParsed) { if (sound) playSound('erro'); notify('Não achei o valor na mensagem. Ex.: @FinanceKRPRO gastei 23,50 no Uber'); return }
+    const tx: Tx = {
+      id: uid(), type: whatsParsed.type, description: whatsParsed.description, category: whatsParsed.category,
+      amountCents: whatsParsed.amountCents, date: todayISO(), paid: true,
+      accountId: accountId || undefined, createdAt: new Date().toISOString(),
+    }
+    setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
+    if (sound) playSound(whatsParsed.type === 'receita' ? 'receita' : 'conta-paga')
+    setWhats('')
+    notify(`💬 Salvo pelo WhatsApp: ${whatsParsed.description} · ${brl(whatsParsed.amountCents)} · ${whatsParsed.category}`)
+  }
+  const shareWhatsText = async () => {
+    const text = whats.trim() || '@FinanceKRPRO gastei 23,50 no Uber'
+    try {
+      if (navigator.share) await navigator.share({ text })
+      else { await navigator.clipboard.writeText(text); notify('📋 Texto copiado — cole no WhatsApp para a Pipa ou aqui em cima.') }
+    } catch { /* usuário cancelou */ }
+  }
 
   const save = () => {
     const cents = parseMoney(amount)
@@ -651,6 +672,20 @@ function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: 
         <label className="check"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> Já paguei</label>
       )}
       <button className="primary big" onClick={save}>Salvar lançamento 🔊</button>
+      <div className="whats-card">
+        <h3>💬 Lançar pelo WhatsApp</h3>
+        <p className="hint">Cole aqui a mensagem do WhatsApp — o app entende valor e categoria, você confere e confirma:</p>
+        <label>Mensagem<textarea value={whats} onChange={(e) => setWhats(e.target.value)} rows={2}
+          placeholder="@FinanceKRPRO gastei 23,50 no Uber" aria-label="Colar mensagem do WhatsApp" /></label>
+        {whats.trim() && (whatsParsed
+          ? <p className="whats-preview">✅ Entendi: <b>{whatsParsed.type === 'receita' ? 'Recebi' : 'Gastei'} {brl(whatsParsed.amountCents)}</b> · {whatsParsed.description} · categoria <b>{whatsParsed.category}</b> · hoje{accountId ? '' : ' · sem conta (escolha acima se quiser)'}</p>
+          : <p className="whats-preview">⚠️ Não achei o valor. Escreve assim: <b>@FinanceKRPRO gastei 23,50 no Uber</b></p>)}
+        <div className="row">
+          <button className="primary" onClick={saveWhats} disabled={!whatsParsed}>✅ Confirmar e salvar</button>
+          <button onClick={() => void shareWhatsText()}>↗️ Compartilhar texto</button>
+        </div>
+        <p className="hint">Como funciona de verdade: mandando a mensagem <b>para a Pipa no WhatsApp</b>, ela registra aqui para você. Envio direto e automático do seu WhatsApp para o app, sem a Pipa no meio, só com a <b>API oficial do WhatsApp</b> (conta comercial aprovada) — por isso não tem botão com número inventado aqui dentro.</p>
+      </div>
       <p className="hint">Salvamento automático: tudo fica guardado na hora, mesmo sem internet.</p>
     </section>
   )

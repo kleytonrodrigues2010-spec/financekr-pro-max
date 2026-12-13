@@ -163,3 +163,41 @@ export async function hashPin(pin: string): Promise<string> {
 }
 
 export { playSound, playMoneySound, unlockSound, getSoundVolume, setSoundVolume, SOUND_LABELS, type AnySound as SoundKind } from './sounds'
+
+/** Lançar pelo WhatsApp: interpreta "@FinanceKRPRO gastei 23,50 no Uber".
+ * Não envia nada sozinho — o app lê a mensagem colada, mostra a revisão e
+ * só salva quando o Kleyton confirma. Envio direto automático exigiria a
+ * API oficial do WhatsApp (ou mandar para a Pipa, que registra por ele). */
+export interface WhatsParsed { type: 'despesa' | 'receita'; description: string; category: string; amountCents: number }
+const WHATS_CATEGORIES: [RegExp, string][] = [
+  [/uber|99|ônibus|onibus|metrô|metro|gasolina|combust|transporte|pedágio|pedagio|estacion/, 'Transporte'],
+  [/mercado|feira|açougue|acougue|padaria/, 'Mercado'],
+  [/ifood|restaurante|lanche|pizza|comida|almoço|almoco|janta|café|cafe/, 'Alimentação'],
+  [/farmácia|farmacia|remédio|remedio|médico|medico|saúde|saude/, 'Saúde'],
+  [/aluguel/, 'Aluguel'], [/apartamento|obra|condomínio|condominio/, 'Apartamento'],
+  [/netflix|assinatura|spotify|claro|internet|fibra|celular/, 'Assinaturas'],
+  [/luz|água|agua|enel|conta/, 'Contas'],
+  [/diária|diaria|vale|empresa|ultragaz|trabalho/, 'Trabalho'],
+  [/salário|salario|pagamento da empresa/, 'Salário'],
+  [/shopee|venda|achadinho|comissão|comissao/, 'Vendas'],
+  [/moto|óleo|oleo|pneu/, 'Moto'],
+  [/curso|livro|estudo|escola/, 'Estudo'],
+  [/cinema|lazer|jogo|futebol/, 'Lazer'],
+]
+export function parseWhatsAppMessage(text: string): WhatsParsed | null {
+  const clean = text.replace(/@financekrpro/gi, '').trim()
+  const amountMatch = clean.match(/(?:r\$\s*)?(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i)
+  if (!amountMatch) return null
+  const amountCents = parseMoney(amountMatch[1])
+  if (amountCents <= 0) return null
+  const receita = /\b(recebi|ganhei|entrou|caiu|vendi)\b/i.test(clean)
+  let description = clean
+    .replace(amountMatch[0], ' ')
+    .replace(/\b(gastei|paguei|comprei|recebi|ganhei|entrou|caiu|vendi|reais|real|de|do|da|no|na|com|em|para|por|hoje|ontem)\b/gi, ' ')
+    .replace(/\s+/g, ' ').trim()
+  if (!description) description = receita ? 'Recebido pelo WhatsApp' : 'Gasto pelo WhatsApp'
+  description = description.charAt(0).toUpperCase() + description.slice(1)
+  const lower = clean.toLowerCase()
+  const category = WHATS_CATEGORIES.find(([re]) => re.test(lower))?.[1] || (receita ? 'Outros' : 'Outros')
+  return { type: receita ? 'receita' : 'despesa', description, category, amountCents }
+}

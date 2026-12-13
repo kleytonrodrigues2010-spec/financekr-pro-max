@@ -75,3 +75,17 @@ describe('parseMoney milhar + Cofrinho 2027', () => {
     expect(once.txs.some(t=>t.id==='seed-diaria-2026-12-13' && t.amountCents===13500)).toBe(true)
   })
 })
+
+import { parseWhatsAppMessage } from './lib'
+describe('Lançar pelo WhatsApp', () => {
+  it('entende @FinanceKRPRO gastei 23,50 no Uber', () => {
+    const p = parseWhatsAppMessage('@FinanceKRPRO gastei 23,50 no Uber')
+    expect(p).toMatchObject({ type: 'despesa', amountCents: 2350, category: 'Transporte' })
+    expect(p?.description.toLowerCase()).toContain('uber')
+  })
+  it('receita e gasolina', () => {
+    expect(parseWhatsAppMessage('@FinanceKRPRO recebi 135 de diária')).toMatchObject({ type: 'receita', amountCents: 13500, category: 'Trabalho' })
+    expect(parseWhatsAppMessage('gastei 40 de gasolina')).toMatchObject({ type: 'despesa', amountCents: 4000, category: 'Transporte' })
+    expect(parseWhatsAppMessage('oi tudo bem')).toBeNull()
+  })
+})

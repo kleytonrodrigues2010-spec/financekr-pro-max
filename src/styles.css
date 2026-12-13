@@ -407,3 +407,6 @@ textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:12px;font:i
 .gt-galaxy-premium .bottomnav,.gt-azul-neon .bottomnav,.gt-academy-roxo .bottomnav,.gt-master .bottomnav,.gt-90-vermelho .bottomnav{left:50%;right:auto;transform:translateX(-50%);width:min(460px,94vw);bottom:12px;border-radius:999px}
 .gt-galaxy-premium .bottomnav button:nth-child(3),.gt-azul-neon .bottomnav button:nth-child(3),.gt-academy-roxo .bottomnav button:nth-child(3),.gt-master .bottomnav button:nth-child(3),.gt-90-vermelho .bottomnav button:nth-child(3){transform:translateY(-16px);border-radius:50%;width:58px;height:58px;justify-self:center;background:linear-gradient(160deg,#00e5ff,#7c3aed);color:#fff;box-shadow:0 10px 26px rgba(0,229,255,.55)}
 .gt-galaxy-premium main,.gt-azul-neon main,.gt-master main,.gt-90-vermelho main{padding-bottom:110px}
+.whats-card{margin-top:18px;border:1.5px solid #22c55e;border-radius:20px;padding:14px;background:linear-gradient(160deg,rgba(34,197,94,.14),rgba(7,94,84,.18));display:grid;gap:10px}
+.whats-card textarea{width:100%;box-sizing:border-box}
+.whats-preview{background:rgba(0,0,0,.28);border-radius:14px;padding:10px;margin:0}
