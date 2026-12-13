@@ -6,7 +6,7 @@ import {
   CONDO_TYPES, COURSES, COURSE_CATEGORIES, EVOLUTION_ROADMAP, EVOLUTION_VERSIONS, FAMILY_RELATIONS, KM_BANDS,
   LIBRARY_LINKS, NEW_IDEAS, NOTE_COLORS, NOTE_EMOJIS, SHOPPING_EXAMPLE, assetValue, balanceSeries, deliveryProfit, dueNotes, noteStatus, shoppingExampleByCategory,
   dividendsTotal, marketByStore, marketTotal, monthlyFlow, portfolioTotal,
-  ultragazByDiscountMonth, ultragazPendingCents,
+  ultragazByDiscountMonth, ultragazPendingCents, diariasSummary, isSundayISO,
   type Asset, type FamilyMember, type MarketItem, type MasterData, type Note, type Rec, type Ultragaz,
 } from './master'
 import { DonutChart, FlowBars, WaveChart } from './Charts'
@@ -55,7 +55,7 @@ export default function Master({ data, setData, master, setMaster, sound, notify
         {section === 'apartamento' && <Apartamento data={data} setData={setData} master={master} set={set} notify={notify} />}
         {section === 'mercado' && <Mercado data={data} setData={setData} master={master} set={set} notify={notify} />}
         {section === 'investimentos' && <Investimentos master={master} set={set} notify={notify} />}
-        {section === 'empresa' && <Empresa master={master} set={set} notify={notify} />}
+        {section === 'empresa' && <Empresa data={data} setData={setData} master={master} set={set} notify={notify} />}
         {section === 'saude' && <Saude master={master} set={set} notify={notify} />}
         {section === 'academy' && <Academy master={master} set={set} notify={notify} sound={sound} />}
         {section === 'fiscal' && <Fiscal master={master} set={set} notify={notify} />}
@@ -399,7 +399,72 @@ function UltragazCard({ master, set, notify }: { master: MasterData; set: (p: Pa
   )
 }
 
-function Empresa({ master, set, notify }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
+function DiariasCard({ data, setData, master, set, notify }: { data: AppData; setData: (d: AppData) => void; master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
+  const u = master.ultragaz; const goal = u.diariaGoalCents || 13500
+  const sum = diariasSummary(u.diarias, goal)
+  const [date, setDate] = useState(todayISO()); const [val, setVal] = useState('135,00')
+  const [kind, setKind] = useState('domingo'); const [extra, setExtra] = useState('')
+  // Cada diária gera UM lançamento de receita (txId) — editar/excluir aqui reflete lá, sem duplicar.
+  const syncTx = (rec: Rec | null, removeId?: string) => {
+    let txs = data.txs.filter((t) => t.id !== removeId && t.id !== rec?.txId)
+    if (rec?.txId) txs = [{ id: rec.txId, type: 'receita' as const, description: rec.title, category: 'Trabalho',
+      amountCents: rec.amountCents, date: rec.date, paid: rec.status === 'recebido', createdAt: new Date().toISOString() }, ...txs]
+    setData({ ...data, txs })
+  }
+  const save = (diarias: Rec[], rec: Rec | null, removeId?: string) => { set({ ultragaz: { ...u, diarias } }); syncTx(rec, removeId) }
+  const add = () => {
+    if (parseMoney(val) <= 0) { notify('Informe o valor da diária.'); return }
+    const id = uid()
+    const rec: Rec = { id, title: `Diária de ${kind} — Ultragaz`, amountCents: parseMoney(val), date,
+      extra: extra || (kind === 'domingo' ? 'Domingo' : kind === 'feriado' ? 'Feriado' : 'Extra'), status: 'recebido', kind, txId: `diaria-tx-${id}` }
+    save([rec, ...u.diarias], rec); setExtra(''); notify('✅ Diária registrada e lançada como receita!')
+  }
+  const edit = (r: Rec, patch: Partial<Rec>) => {
+    const rec = { ...r, ...patch, title: `Diária de ${patch.kind || r.kind || 'domingo'} — Ultragaz`, txId: r.txId || `diaria-tx-${r.id}` }
+    save(u.diarias.map((x) => x.id === r.id ? rec : x), rec)
+  }
+  return (
+    <div className="card">
+      <h3>📆 DIÁRIAS — domingos e feriados</h3>
+      <p className="hint">Diária que você recebe trabalhando domingo/feriado. Cada uma entra uma única vez como receita no Financeiro — sem duplicar.</p>
+      <p>Este mês: <b>{brl(sum.monthCents)}</b> ({sum.monthCount} diária(s)) · Ano: <b>{brl(sum.yearCents)}</b> ({sum.yearCount}) · Total: <b>{brl(sum.totalCents)}</b></p>
+      <p>☀️ Domingos: {sum.sundays} · 🎉 Feriados: {sum.holidays}{sum.pendingCents > 0 && <> · ⏳ A receber: <b>{brl(sum.pendingCents)}</b></>}</p>
+      <label>Meta por diária (R$)<input inputMode="decimal" defaultValue={(goal/100).toFixed(2).replace('.',',')}
+        onChange={(e) => set({ ultragaz: { ...u, diariaGoalCents: parseMoney(e.target.value) } })} /></label>
+      {sum.monthCount > 0 && <><div className="bar"><span style={{ width: `${sum.goalPct}%` }} /></div><p className="hint">Meta do mês: {sum.goalPct}% ({brl(sum.monthCents)} de {brl(goal * sum.monthCount)})</p></>}
+      <h4>Histórico de diárias</h4>
+      {u.diarias.length === 0 && <p className="empty">Nenhuma diária registrada.</p>}
+      {[...u.diarias].sort((a,b)=>b.date.localeCompare(a.date)).map((r) => (
+        <div key={r.id} className="txrow recrow">
+          <div className="txmain"><strong>{r.kind === 'feriado' ? '🎉' : '☀️'} {r.title}</strong>
+            <small>{r.date.split('-').reverse().join('/')}{isSundayISO(r.date) ? ' (domingo)' : ''} · {r.status === 'recebido' ? '🟢 recebido' : '🟠 a receber'}{r.extra ? ` · ${r.extra}` : ''}</small>
+            <div className="grid2">
+              <label>Valor (R$)<input inputMode="decimal" defaultValue={(r.amountCents/100).toFixed(2).replace('.',',')}
+                onChange={(e) => edit(r, { amountCents: parseMoney(e.target.value) })} /></label>
+              <label>Data<input type="date" value={r.date} onChange={(e) => edit(r, { date: e.target.value })} /></label>
+              <label>Tipo<select value={r.kind || 'domingo'} onChange={(e) => edit(r, { kind: e.target.value })}>
+                <option value="domingo">☀️ Domingo</option><option value="feriado">🎉 Feriado</option><option value="extra">⭐ Extra</option></select></label>
+            </div></div>
+          <div className="txside"><b>{brl(r.amountCents)}</b>
+            <div className="row small">
+              <button onClick={() => edit(r, { status: r.status === 'recebido' ? 'pendente' : 'recebido' })}>{r.status === 'recebido' ? 'Marcar a receber' : 'Marcar recebido'}</button>
+              <button onClick={() => save(u.diarias.filter((x) => x.id !== r.id), null, r.txId)}>Excluir</button>
+            </div></div>
+        </div>))}
+      <h4>Registrar diária</h4>
+      <div className="grid2">
+        <label>Data<input type="date" value={date} onChange={(e) => { setDate(e.target.value); if (isSundayISO(e.target.value)) setKind('domingo') }} /></label>
+        <label>Valor (R$)<input inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} placeholder="135,00" /></label>
+        <label>Tipo<select value={kind} onChange={(e) => setKind(e.target.value)}>
+          <option value="domingo">☀️ Domingo</option><option value="feriado">🎉 Feriado</option><option value="extra">⭐ Extra</option></select></label>
+        <label>Observação<input value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Opcional" /></label>
+      </div>
+      <button className="primary big" onClick={add}>Registrar diária</button>
+    </div>
+  )
+}
+
+function Empresa({ data, setData, master, set, notify }: { data: AppData; setData: (d: AppData) => void; master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
   const [km, setKm] = useState('16'); const [gross, setGross] = useState('')
   const profit = deliveryProfit(parseMoney(gross), parseFloat(km.replace(',', '.')) || 0)
   return (
@@ -407,8 +472,7 @@ function Empresa({ master, set, notify }: { master: MasterData; set: (p: Partial
       <UltragazCard master={master} set={set} notify={notify} />
       <RecList title="💸 Pix recebidos da Ultragaz" hint="Cada Pix da empresa, com data e valor do comprovante."
         items={master.ultragaz.pix} onChange={(pix) => set({ ultragaz: { ...master.ultragaz, pix } })} notify={notify} />
-      <RecList title="📆 Diárias da Ultragaz" hint="Diárias recebidas, separadas dos vales."
-        items={master.ultragaz.diarias} onChange={(diarias) => set({ ultragaz: { ...master.ultragaz, diarias } })} notify={notify} />
+      <DiariasCard data={data} setData={setData} master={master} set={set} notify={notify} />
       {master.empresa.length > 0 && <RecList title="🏢 Empresa — registros antigos" hint="Registros anteriores à tela Ultragaz — mantidos, sem duplicar."
         items={master.empresa} onChange={(empresa) => set({ empresa })} notify={notify} />}
       <div className="card"><h3>🏍️ Delivery e Moto SH 150i — calculadora</h3>

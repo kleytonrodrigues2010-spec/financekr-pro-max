@@ -202,7 +202,7 @@ export interface ReceivedDetail { bank: string; date: string; notes: string }
 export interface Ultragaz {
   empresa: string; razaoSocial: string; cargo: string; admissao: string
   salarioContratualCents: number; localTrabalho: string
-  vales: UltragazVale[]; pix: Rec[]; diarias: Rec[]
+  vales: UltragazVale[]; pix: Rec[]; diarias: Rec[]; diariaGoalCents?: number; seededDiaria20261213?: boolean
   receivedByMonthCents: number[]; receivedDetails: ReceivedDetail[]; receivedYear: number
   lastPixDate: string; lastPixCents: number; lastPixFrom: string; lastPixNotes: string
   seededEmpresa20261213?: boolean
@@ -230,7 +230,7 @@ export const emptyUltragaz: Ultragaz = {
   admissao: '2019-07-19', salarioContratualCents: 180400, localTrabalho: 'Vila Antonieta, São Paulo/SP',
   vales: [{ id: 'vale-2026-12-13-30', date: '2026-12-13', amountCents: 3000, discountMonth: '2027-01', notes: 'Vale de domingo, registrado por ele em 13/12/2026 — descontar no pagamento de janeiro/2027.', status: 'a-descontar' }],
   pix: [{ id: 'pix-empresa-2026-12-08', title: 'Pix da empresa — Comércio de Gás Nossa Senhora Aparecida', amountCents: 320000, date: '2026-12-08', extra: 'Último comprovante de dezembro/2026', status: 'recebido' }],
-  diarias: [], receivedByMonthCents: [...EMPRESA_2026_CENTS], receivedDetails: EMPRESA_2026_DETAILS.map((d) => ({ ...d })), receivedYear: 2026,
+  diarias: [{ id: 'diaria-2026-12-13', title: 'Diária de domingo — Ultragaz', amountCents: 13500, date: '2026-12-13', extra: 'Domingo · registrada por ele em 13/12/2026', status: 'recebido', kind: 'domingo', txId: 'seed-diaria-2026-12-13' }], diariaGoalCents: 13500, seededDiaria20261213: true, receivedByMonthCents: [...EMPRESA_2026_CENTS], receivedDetails: EMPRESA_2026_DETAILS.map((d) => ({ ...d })), receivedYear: 2026,
   lastPixDate: '2026-12-08', lastPixCents: 320000, lastPixFrom: 'Comércio de Gás Nossa Senhora Aparecida', lastPixNotes: 'Último comprovante de dezembro/2026',
   seededEmpresa20261213: true,
 }
@@ -320,7 +320,10 @@ export function normalizeMaster(raw: Partial<MasterData> | undefined | null): Ma
       return { ...emptyUltragaz, ...rawU,
         vales: Array.isArray(rawU.vales) ? rawU.vales : [],
         pix: seeded || pix.some((x) => x.id === 'pix-empresa-2026-12-08') ? pix : [...emptyUltragaz.pix.map(v=>({...v})), ...pix],
-        diarias: Array.isArray(rawU.diarias) ? rawU.diarias : [],
+        diarias: (() => { const list = Array.isArray(rawU.diarias) ? rawU.diarias : []
+          return rawU.seededDiaria20261213 || list.some((x) => x.id === 'diaria-2026-12-13') ? list
+            : [{ id: 'diaria-2026-12-13', title: 'Diária de domingo — Ultragaz', amountCents: 13500, date: '2026-12-13', extra: 'Domingo · registrada por ele em 13/12/2026', status: 'recebido', kind: 'domingo', txId: 'seed-diaria-2026-12-13' }, ...list] })(),
+        diariaGoalCents: rawU.diariaGoalCents || 13500, seededDiaria20261213: true,
         // Migração única: preenche jan–dez/empresa só onde estava vazio.
         receivedByMonthCents: seeded ? months : months.map((v,i)=>v || EMPRESA_2026_CENTS[i]),
         receivedDetails: seeded ? details : details.map((d,i)=>({ bank: d.bank || EMPRESA_2026_DETAILS[i].bank, date: d.date || EMPRESA_2026_DETAILS[i].date, notes: d.notes || EMPRESA_2026_DETAILS[i].notes })),
@@ -485,3 +488,19 @@ export const NEW_IDEAS: [string, string, string][] = [
   ['mapa', '🗺️ Mapa do Conhecimento', 'Veja o que já estudou na Academy e o próximo passo.'],
 ]
 export const currentMonth = () => monthKey(new Date().toISOString().slice(0, 10))
+
+/** Diárias de domingos/feriados: totais sem duplicar (o lançamento financeiro é único, via txId). */
+export function diariasSummary(diarias: Rec[], goalCents = 13500, ref = new Date()) {
+  const month = `${ref.getFullYear()}-${String(ref.getMonth()+1).padStart(2,'0')}`
+  const received = diarias.filter(d=>d.status==='recebido')
+  const monthList = received.filter(d=>d.date.startsWith(month))
+  const yearList = received.filter(d=>d.date.startsWith(String(ref.getFullYear())))
+  const sum=(l:Rec[])=>l.reduce((a,d)=>a+d.amountCents,0)
+  return { totalCents: sum(received), monthCents: sum(monthList), monthCount: monthList.length,
+    yearCents: sum(yearList), yearCount: yearList.length,
+    sundays: received.filter(d=>d.kind==='domingo').length,
+    holidays: received.filter(d=>d.kind==='feriado').length,
+    pendingCents: sum(diarias.filter(d=>d.status!=='recebido')),
+    goalCents, goalPct: goalCents>0 && monthList.length ? Math.min(100, Math.round(sum(monthList)/(goalCents*monthList.length)*100)) : 0 }
+}
+export const isSundayISO = (iso: string) => new Date(iso+'T12:00:00').getDay()===0

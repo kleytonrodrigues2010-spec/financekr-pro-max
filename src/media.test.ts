@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ytId, spotifyEmbed, brasiliaNow, STATIONS, MELHORIAS_10 } from './Media'
+import { ytId, spotifyEmbed, brasiliaNow, STATIONS, MELHORIAS_10, nextStationIndex } from './Media'
 import { COURSES } from './master'
 describe('mídia e arquivos 2026-12-13', () => {
   it('rádio Kiss recuperada e 10 melhorias', () => { expect(STATIONS[0].name).toContain('Kiss FM'); expect(MELHORIAS_10).toHaveLength(10) })
@@ -10,4 +10,14 @@ describe('mídia e arquivos 2026-12-13', () => {
 import { REFERENCE_THEMES } from './themes'
 describe('referências 2026-12-13', () => {
   it('10 temas de referência', () => { expect(REFERENCE_THEMES).toHaveLength(14); expect(REFERENCE_THEMES.map(t=>t.id)).toContain('ref-finest-laranja') })
+})
+
+describe('rádio com controles e busca automática', () => {
+  it('busca pula estações que falharam e gira', () => {
+    expect(STATIONS.length).toBeGreaterThanOrEqual(8)
+    expect(nextStationIndex(0, new Set())).toBe(1)
+    expect(nextStationIndex(0, new Set([1,2]))).toBe(3)
+    expect(nextStationIndex(0, new Set(), -1)).toBe(STATIONS.length-1)
+    expect(nextStationIndex(0, new Set(STATIONS.map((_,i)=>i)))).toBe(-1)
+  })
 })

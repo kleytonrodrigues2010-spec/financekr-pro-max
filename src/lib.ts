@@ -8,7 +8,7 @@ export interface Tx {
   accountId?: string; toAccountId?: string; createdAt: string;
 }
 export interface Pot { id: string; name: string; emoji: string; goalCents: number; savedCents: number }
-export interface AppData { accounts: Account[]; txs: Tx[]; pots: Pot[]; seededComprovantes20261213?: boolean }
+export interface AppData { accounts: Account[]; txs: Tx[]; pots: Pot[]; seededComprovantes20261213?: boolean; seededDiaria20261213?: boolean }
 
 
 // ── Dados iniciais dos comprovantes/fotos de 13/12/2026 (editáveis) ─────────
@@ -48,11 +48,15 @@ export const SEED_TXS_20261213: Tx[] = [
 ]
 export const DEC2026_DESPESAS_IDS = SEED_TXS_20261213.slice(0, 15).map((t) => t.id)
 /** Insere os dados iniciais uma única vez (por id), sem duplicar Koin/César. */
+export const DIARIA_TX_20261213: Tx = seedTx('seed-diaria-2026-12-13','receita','Diária de domingo — Ultragaz','Trabalho',13500,'2026-12-13',true)
 export function mergeSeedData(data: AppData): AppData {
-  if (data.seededComprovantes20261213) return data
-  const ids = new Set(data.txs.map((t) => t.id))
-  const missing = SEED_TXS_20261213.filter((t) => !ids.has(t.id))
-  return { ...data, txs: [...missing, ...data.txs], seededComprovantes20261213: true }
+  let txs = data.txs
+  if (!data.seededComprovantes20261213) {
+    const ids = new Set(txs.map((t) => t.id))
+    txs = [...SEED_TXS_20261213.filter((t) => !ids.has(t.id)), ...txs]
+  }
+  if (!data.seededDiaria20261213 && !txs.some((t) => t.id === DIARIA_TX_20261213.id)) txs = [DIARIA_TX_20261213, ...txs]
+  return { ...data, txs, seededComprovantes20261213: true, seededDiaria20261213: true }
 }
 
 export const CATEGORIES = [

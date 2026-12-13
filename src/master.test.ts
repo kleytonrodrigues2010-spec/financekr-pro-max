@@ -37,7 +37,7 @@ describe('MASTER', () => {
   })
 })
 
-import { emptyUltragaz, normalizeMaster, ultragazPendingCents, ultragazByDiscountMonth } from './master'
+import { emptyUltragaz, normalizeMaster, diariasSummary, isSundayISO, ultragazPendingCents, ultragazByDiscountMonth } from './master'
 import { sceneKind } from './ThemeScene'
 describe('ultragaz + cena por tema', () => {
   it('vale R$30 em 13/12/2026 desconta em jan/2027', () => {
@@ -69,5 +69,23 @@ describe('empresa jan–dez 2026', () => {
     const migrated = normalizeMaster({ ultragaz: { ...emptyUltragaz, seededEmpresa20261213: false, receivedByMonthCents: Array(12).fill(0), receivedDetails: [], pix: [] } } as never)
     expect(migrated.ultragaz.receivedByMonthCents[11]).toBe(320000)
     expect(migrated.ultragaz.pix).toHaveLength(1)
+  })
+})
+
+describe('diárias domingos/feriados', () => {
+  it('diária inicial domingo 13/12/2026 R$135 editável, sem duplicar na migração', () => {
+    expect(isSundayISO('2026-12-13')).toBe(true)
+    expect(emptyUltragaz.diarias).toHaveLength(1)
+    expect(emptyUltragaz.diarias[0]).toMatchObject({ amountCents: 13500, date: '2026-12-13', kind: 'domingo', txId: 'seed-diaria-2026-12-13' })
+    const old = normalizeMaster({ ultragaz: { ...emptyUltragaz, diarias: [], seededDiaria20261213: false } } as never)
+    expect(old.ultragaz.diarias).toHaveLength(1)
+    const again = normalizeMaster(old)
+    expect(again.ultragaz.diarias).toHaveLength(1)
+    const deleted = normalizeMaster({ ultragaz: { ...emptyUltragaz, diarias: [] } } as never)
+    expect(deleted.ultragaz.diarias).toHaveLength(0)
+  })
+  it('resumo mês/ano/meta', () => {
+    const sum = diariasSummary(emptyUltragaz.diarias, 13500, new Date('2026-12-13T12:00:00'))
+    expect(sum).toMatchObject({ monthCents: 13500, monthCount: 1, yearCents: 13500, sundays: 1, goalPct: 100 })
   })
 })

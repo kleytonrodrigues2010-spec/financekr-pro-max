@@ -5,7 +5,20 @@ export const STATIONS = [
   { name: '🌌 SomaFM Groove Salad', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
   { name: '🚀 SomaFM Mission Control', url: 'https://ice1.somafm.com/missioncontrol-128-mp3' },
   { name: '🎷 SomaFM Sonic Universe', url: 'https://ice1.somafm.com/sonicuniverse-128-mp3' },
+  { name: '🌊 SomaFM Fluid', url: 'https://ice1.somafm.com/fluid-128-mp3' },
+  { name: '🌙 SomaFM Lush', url: 'https://ice1.somafm.com/lush-128-mp3' },
+  { name: '🕵️ SomaFM Secret Agent', url: 'https://ice1.somafm.com/secretagent-128-mp3' },
+  { name: '🎺 SomaFM Illinois Street Lounge', url: 'https://ice1.somafm.com/illstreet-128-mp3' },
+  { name: '💿 SomaFM Seven Inch Soul', url: 'https://ice1.somafm.com/7soul-128-mp3' },
 ]
+/** Próxima estação na busca (circular), pulando as que já falharam. */
+export function nextStationIndex(current: number, failed: Set<number>, dir: 1 | -1 = 1) {
+  for (let step = 1; step <= STATIONS.length; step++) {
+    const idx = ((current + dir * step) % STATIONS.length + STATIONS.length) % STATIONS.length
+    if (!failed.has(idx)) return idx
+  }
+  return -1
+}
 export function ytId(url: string) { const m = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{6,})/); return m ? m[1] : '' }
 export function spotifyEmbed(url: string) { const m = url.match(/spotify\.com\/(track|playlist|album|episode|show)\/(\w+)/); return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : '' }
 export interface Fx { usd?: number; eur?: number; btc?: number; at?: string; error?: string }
@@ -43,13 +56,15 @@ export function Ticker() {
 export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   const audio = useRef<HTMLAudioElement>(null)
   const [station, setStation] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [searching, setSearching] = useState(false)
   const started = useRef(false)
   const playStation = async (idx: number) => {
     const a = audio.current; if (!a) return false
     a.src = STATIONS[idx].url
-    try { await a.play(); started.current = true
+    try { await a.play(); started.current = true; setPlaying(true); setStation(idx)
       if ('mediaSession' in navigator) { navigator.mediaSession.metadata = new MediaMetadata({ title: STATIONS[idx].name, artist: 'FinanceKR PRO MAX' }) }
-      return true } catch { return false }
+      return true } catch { setPlaying(false); return false }
   }
   useEffect(() => {
     // Rádio em segundo plano ao entrar: tenta autoplay; se o navegador bloquear, começa no primeiro toque em qualquer lugar.
@@ -64,16 +79,52 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
     return () => { cancelled = true; window.removeEventListener('pointerdown', firstTouch); window.removeEventListener('keydown', firstTouch) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const next = async () => {
-    const idx = (station + 1) % STATIONS.length
-    setStation(idx)
+  const go = async (dir: 1 | -1) => {
+    const idx = nextStationIndex(station, new Set(), dir)
     const ok = await playStation(idx)
-    notify(ok ? `📻 ${STATIONS[idx].name}` : '⚠️ Essa estação não tocou agora, toque de novo para a próxima.')
+    notify(ok ? `📻 ${STATIONS[idx].name}` : '⚠️ Essa estação não tocou agora — usa a busca automática 🔍.')
+  }
+  // Busca automática: testa estação por estação e para na primeira que tocar.
+  const autoSearch = async () => {
+    if (searching) return
+    setSearching(true); notify('🔍 Buscando estação automaticamente…')
+    const failed = new Set<number>()
+    let idx = station
+    for (let tries = 0; tries < STATIONS.length; tries++) {
+      idx = nextStationIndex(idx, failed, 1)
+      if (idx < 0) break
+      if (await playStation(idx)) { notify(`📻 Achou: ${STATIONS[idx].name}`); setSearching(false); return }
+      failed.add(idx)
+    }
+    setSearching(false); notify('⚠️ Nenhuma estação tocou agora — confere a internet e tenta de novo.')
+  }
+  const stop = () => { const a = audio.current; if (a) { a.pause(); a.removeAttribute('src'); a.load() } started.current = false; setPlaying(false); notify('⏹️ Rádio parada') }
+  const toggle = async () => {
+    const a = audio.current; if (!a) return
+    if (playing) { a.pause(); setPlaying(false); notify('⏸️ Rádio pausada') }
+    else if (a.src) { try { await a.play(); setPlaying(true) } catch { void playStation(station) } }
+    else void playStation(station)
+  }
+  const seek = (delta: number) => {
+    const a = audio.current; if (!a) return
+    try { if (Number.isFinite(a.duration) && a.duration > 0) a.currentTime = Math.max(0, Math.min(a.duration, a.currentTime + delta)) } catch { /* ao vivo */ }
+    notify(delta < 0 ? '◀️ Voltou 10s (se a estação permitir)' : '▶️ Avançou 10s (se a estação permitir)')
   }
   return (
     <>
-      <audio ref={audio} preload="auto" />
-      <button className="radio-next" onClick={next} aria-label={`Próxima sintonia de rádio (atual: ${STATIONS[station].name})`} title={STATIONS[station].name}>📻⏭️</button>
+      <audio ref={audio} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+      <div className="radio-controls" aria-label={`Controles da rádio — atual: ${STATIONS[station].name}`}>
+        <span className="radio-name" title={STATIONS[station].name}>📻 {STATIONS[station].name.replace(/^\S+\s/, '')}{searching ? ' 🔍…' : playing ? ' ▶️' : ' ⏸️'}</span>
+        <div className="radio-btns">
+          <button onClick={() => void go(-1)} aria-label="Estação anterior" title="Estação anterior">⏮️</button>
+          <button onClick={() => seek(-10)} aria-label="Voltar 10 segundos" title="Voltar 10s">◀️</button>
+          <button onClick={stop} aria-label="Parar rádio" title="Parar">⏹️</button>
+          <button onClick={() => void toggle()} aria-label="Tocar ou pausar" title="Tocar/pausar">⏯️</button>
+          <button onClick={() => seek(10)} aria-label="Avançar 10 segundos" title="Avançar 10s">▶️</button>
+          <button onClick={() => void go(1)} aria-label="Próxima estação" title="Próxima estação">⏭️</button>
+          <button onClick={() => void autoSearch()} aria-label="Busca automática de rádio" title="Busca automática de estações">🔍</button>
+        </div>
+      </div>
     </>
   )
 }
