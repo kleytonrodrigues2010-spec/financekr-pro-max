@@ -37,7 +37,7 @@ describe('MASTER', () => {
   })
 })
 
-import { emptyUltragaz, normalizeMaster, diariasSummary, isSundayISO, ultragazPendingCents, ultragazByDiscountMonth } from './master'
+import { emptyUltragaz, normalizeMaster, diariasSummary, isSundayISO, diariasCalendar, brHolidays, ultragazPendingCents, ultragazByDiscountMonth } from './master'
 import { sceneKind } from './ThemeScene'
 describe('ultragaz + cena por tema', () => {
   it('vale R$30 em 13/12/2026 desconta em jan/2027', () => {
@@ -87,5 +87,18 @@ describe('diárias domingos/feriados', () => {
   it('resumo mês/ano/meta', () => {
     const sum = diariasSummary(emptyUltragaz.diarias, 13500, new Date('2026-12-13T12:00:00'))
     expect(sum).toMatchObject({ monthCents: 13500, monthCount: 1, yearCents: 13500, sundays: 1, goalPct: 100 })
+  })
+})
+
+describe('calendário diárias 2027-2030', () => {
+  it('feriados oficiais sem facultativo no previsto', () => {
+    const cal = diariasCalendar(2027, [], 13500)
+    expect(cal.previstas).toBeGreaterThanOrEqual(52)
+    expect(cal.previstoCents).toBe(cal.previstas * 13500)
+    expect(brHolidays(2027).some(h=>h.name==='Natal'&&h.official)).toBe(true)
+    expect(brHolidays(2027).some(h=>h.name.includes('Corpus Christi')&&!h.official)).toBe(true)
+    expect(cal.days.some(d=>d.kind==='facultativo')).toBe(true)
+    expect(cal.months).toHaveLength(12)
+    for (const y of [2028,2029,2030]) expect(diariasCalendar(y, [], 13500).previstas).toBeGreaterThanOrEqual(52)
   })
 })

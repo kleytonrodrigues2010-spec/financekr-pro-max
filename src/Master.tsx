@@ -6,7 +6,7 @@ import {
   CONDO_TYPES, COURSES, COURSE_CATEGORIES, EVOLUTION_ROADMAP, EVOLUTION_VERSIONS, FAMILY_RELATIONS, KM_BANDS,
   LIBRARY_LINKS, NEW_IDEAS, NOTE_COLORS, NOTE_EMOJIS, SHOPPING_EXAMPLE, assetValue, balanceSeries, deliveryProfit, dueNotes, noteStatus, shoppingExampleByCategory,
   dividendsTotal, marketByStore, marketTotal, monthlyFlow, portfolioTotal,
-  ultragazByDiscountMonth, ultragazPendingCents, diariasSummary, isSundayISO,
+  ultragazByDiscountMonth, ultragazPendingCents, diariasSummary, isSundayISO, diariasCalendar,
   type Asset, type FamilyMember, type MarketItem, type MasterData, type Note, type Rec, type Ultragaz,
 } from './master'
 import { DonutChart, FlowBars, WaveChart } from './Charts'
@@ -404,6 +404,7 @@ function DiariasCard({ data, setData, master, set, notify }: { data: AppData; se
   const sum = diariasSummary(u.diarias, goal)
   const [date, setDate] = useState(todayISO()); const [val, setVal] = useState('135,00')
   const [kind, setKind] = useState('domingo'); const [extra, setExtra] = useState('')
+  const [calYear, setCalYear] = useState(2027); const [showFacult, setShowFacult] = useState(false)
   // Cada diária gera UM lançamento de receita (txId) — editar/excluir aqui reflete lá, sem duplicar.
   const syncTx = (rec: Rec | null, removeId?: string) => {
     let txs = data.txs.filter((t) => t.id !== removeId && t.id !== rec?.txId)
@@ -451,6 +452,32 @@ function DiariasCard({ data, setData, master, set, notify }: { data: AppData; se
               <button onClick={() => save(u.diarias.filter((x) => x.id !== r.id), null, r.txId)}>Excluir</button>
             </div></div>
         </div>))}
+
+      <h4>🗓️ Calendário de diárias 2027–2030</h4>
+      <p className="hint">Domingos e feriados nacionais oficiais marcados. Ponto facultativo não conta como feriado pago, salvo você marcar recebido.</p>
+      <div className="segmented">{[2027,2028,2029,2030].map((y) => (
+        <button key={y} className={calYear === y ? 'active' : ''} onClick={() => setCalYear(y)}>{y}</button>))}</div>
+      {(() => { const cal = diariasCalendar(calYear, u.diarias, goal); return (<>
+        <p>{calYear}: previsto <b>{brl(cal.previstoCents)}</b> ({cal.previstas} domingos/feriados × {brl(goal)}) · recebido <b>{brl(cal.recebidoCents)}</b> ({cal.recebidas})</p>
+        <div className="ultra-months">{cal.months.map((m, i) => (
+          <div key={m.month} className="ultra-month"><strong>{MONTHS_PT[i]}/{calYear}</strong>
+            <small>Previsto: {brl(m.previstoCents)} ({m.previstas})<br />Recebido: <b>{brl(m.recebidoCents)}</b> ({m.recebidas})</small></div>))}
+        </div>
+        <label className="check"><input type="checkbox" checked={showFacult} onChange={(e) => setShowFacult(e.target.checked)} /> Mostrar pontos facultativos (Carnaval, Cinzas, Corpus Christi)</label>
+        {cal.days.filter((d) => showFacult || d.kind !== 'facultativo').map((d) => {
+          const rec = u.diarias.find((x) => x.date === d.date)
+          return (
+            <div key={d.date} className="txrow recrow">
+              <div className="txmain"><strong>{d.kind === 'feriado' ? '🎉' : d.kind === 'facultativo' ? '🟡' : '☀️'} {d.date.split('-').reverse().join('/')} — {d.label}</strong>
+                <small>{rec ? (rec.status === 'recebido' ? '🟢 recebido' : '🟠 a receber') : '⚪ previsto'} · {brl(rec?.amountCents ?? goal)}</small></div>
+              <div className="txside"><div className="row small">
+                {rec
+                  ? <button onClick={() => edit(rec, { status: rec.status === 'recebido' ? 'pendente' : 'recebido' })}>{rec.status === 'recebido' ? 'Desmarcar' : 'Marcar recebido'}</button>
+                  : <button className="primary" onClick={() => { const id = uid(); const r: Rec = { id, title: `Diária de ${d.kind === 'domingo' ? 'domingo' : 'feriado'} — Ultragaz`, amountCents: goal, date: d.date, extra: d.label, status: 'recebido', kind: d.kind === 'domingo' ? 'domingo' : 'feriado', txId: `diaria-tx-${id}` }; save([r, ...u.diarias], r); notify('✅ Diária marcada como recebida!') }}>Marcar recebido</button>}
+              </div></div>
+            </div>)
+        })}
+      </>) })()}
       <h4>Registrar diária</h4>
       <div className="grid2">
         <label>Data<input type="date" value={date} onChange={(e) => { setDate(e.target.value); if (isSundayISO(e.target.value)) setKind('domingo') }} /></label>

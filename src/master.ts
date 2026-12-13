@@ -504,3 +504,55 @@ export function diariasSummary(diarias: Rec[], goalCents = 13500, ref = new Date
     goalCents, goalPct: goalCents>0 && monthList.length ? Math.min(100, Math.round(sum(monthList)/(goalCents*monthList.length)*100)) : 0 }
 }
 export const isSundayISO = (iso: string) => new Date(iso+'T12:00:00').getDay()===0
+
+/** Feriados nacionais oficiais BR (fixos + Sexta-feira Santa). Carnaval/Corpus Christi são ponto facultativo federal: separados, só contam se ele marcar. */
+export function easterSunday(year: number) {
+  const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3)
+  const h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451)
+  const month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1
+  return new Date(Date.UTC(year,month-1,day))
+}
+const isoUTC=(d:Date)=>d.toISOString().slice(0,10)
+const addDays=(d:Date,n:number)=>new Date(d.getTime()+n*86400000)
+export interface Holiday { date: string; name: string; official: boolean }
+export function brHolidays(year: number): Holiday[] {
+  const easter=easterSunday(year)
+  const fixed:[string,string][]=[['01-01','Confraternização Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],
+    ['09-07','Independência'],['10-12','Nossa Senhora Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],
+    ['11-20','Consciência Negra'],['12-25','Natal']]
+  const official: Holiday[]=[...fixed.map(([md,name])=>({date:`${year}-${md}`,name,official:true})),
+    {date:isoUTC(addDays(easter,-2)),name:'Sexta-feira Santa',official:true}]
+  const facultative: Holiday[]=[
+    {date:isoUTC(addDays(easter,-48)),name:'Carnaval (segunda) — ponto facultativo',official:false},
+    {date:isoUTC(addDays(easter,-47)),name:'Carnaval (terça) — ponto facultativo',official:false},
+    {date:isoUTC(addDays(easter,-46)),name:'Quarta-feira de Cinzas — ponto facultativo',official:false},
+    {date:isoUTC(addDays(easter,60)),name:'Corpus Christi — ponto facultativo',official:false}]
+  return [...official,...facultative].sort((a,b)=>a.date.localeCompare(b.date))
+}
+export interface SpecialDay { date: string; label: string; kind: 'domingo'|'feriado'|'facultativo' }
+export function specialDays(year: number): SpecialDay[] {
+  const map=new Map<string,SpecialDay>()
+  for(let d=new Date(Date.UTC(year,0,1)); d.getUTCFullYear()===year; d=addDays(d,1))
+    if(d.getUTCDay()===0) map.set(isoUTC(d),{date:isoUTC(d),label:'Domingo',kind:'domingo'})
+  for(const h of brHolidays(year)) {
+    const existing=map.get(h.date)
+    if(h.official) map.set(h.date,{date:h.date,label:existing?`Domingo + ${h.name}`:h.name,kind:'feriado'})
+    else if(!existing) map.set(h.date,{date:h.date,label:h.name,kind:'facultativo'})
+  }
+  return [...map.values()].sort((a,b)=>a.date.localeCompare(b.date))
+}
+/** Previsto = domingos + feriados oficiais (sem duplicar domingo-feriado, sem facultativo). Recebido = registros dele. */
+export function diariasCalendar(year: number, diarias: Rec[], goalCents = 13500) {
+  const days=specialDays(year)
+  const payable=days.filter(d=>d.kind!=='facultativo')
+  const received=diarias.filter(d=>d.status==='recebido' && d.date.startsWith(String(year)))
+  const months=Array.from({length:12},(_,i)=>{
+    const mk=`${year}-${String(i+1).padStart(2,'0')}`
+    const prev=payable.filter(d=>d.date.startsWith(mk))
+    const rec=received.filter(d=>d.date.startsWith(mk))
+    return { month: mk, previstas: prev.length, previstoCents: prev.length*goalCents,
+      recebidas: rec.length, recebidoCents: rec.reduce((a,d)=>a+d.amountCents,0) }
+  })
+  return { days, months, previstas: payable.length, previstoCents: payable.length*goalCents,
+    recebidas: received.length, recebidoCents: received.reduce((a,d)=>a+d.amountCents,0) }
+}
