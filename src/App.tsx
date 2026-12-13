@@ -1,0 +1,625 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  BANK_KINDS, CATEGORIES, applyTxToAccounts, brl, categoryTotals, hashPin, monthKey, monthTotals,
+  parseMoney, playMoneySound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
+  type Account, type AppData, type Pot, type Tx, type TxType,
+} from './lib'
+import { THEMES } from './themes'
+import Melhorias from './Melhorias'
+import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, type Extras } from './improvements'
+import { supabase, supabaseConfigured } from './supabase'
+
+const DATA_KEY = 'financekr-max-data-v1'
+const SETTINGS_KEY = 'financekr-max-settings-v1'
+const PIN_KEY = 'financekr-max-pin-hash'
+const EXTRAS_KEY = 'financekr-max-extras-v1'
+type Tab = 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'ajustes'
+
+interface Settings { themeId: string; sound: boolean }
+const emptyData: AppData = { accounts: [], txs: [], pots: [] }
+
+function load<T>(key: string, fallback: T): T {
+  try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : fallback } catch { return fallback }
+}
+
+export default function App() {
+  const [data, setData] = useState<AppData>(() => load(DATA_KEY, emptyData))
+  const [settings, setSettings] = useState<Settings>(() => load(SETTINGS_KEY, { themeId: 'galaxy', sound: true }))
+  const [tab, setTab] = useState<Tab>('painel')
+  const [history, setHistory] = useState<Tab[]>([])
+  const [unlocked, setUnlocked] = useState(false)
+  const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [toast, setToast] = useState('')
+  const [extras, setExtras] = useState<Extras>(() => ({ ...emptyExtras, ...load(EXTRAS_KEY, emptyExtras) }))
+  const [drawer, setDrawer] = useState(false)
+  const [gaspar, setGaspar] = useState(false)
+
+  const theme = THEMES.find((t) => t.id === settings.themeId) || THEMES[0]
+
+  useEffect(() => { localStorage.setItem(DATA_KEY, JSON.stringify(data)) }, [data])
+  useEffect(() => { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) }, [settings])
+  useEffect(() => { localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras)) }, [extras])
+  useEffect(() => {
+    const r = document.documentElement.style
+    r.setProperty('--bg', theme.bg); r.setProperty('--surface', theme.surface)
+    r.setProperty('--text', theme.text); r.setProperty('--muted', theme.muted)
+    r.setProperty('--accent', theme.accent); r.setProperty('--accent2', theme.accent2)
+  }, [theme])
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data: s }) => {
+      setUserEmail(s.session?.user.email ?? null)
+      if (s.session) setUnlocked(true)
+    })
+  }, [])
+
+  const notify = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3200) }
+  const go = (t: Tab) => { setHistory((h) => [...h, tab]); setTab(t); window.scrollTo(0, 0) }
+  const back = () => { const prev = history[history.length - 1]; if (prev) { setHistory(history.slice(0, -1)); setTab(prev) } }
+
+  if (!unlocked) {
+    return <LockScreen onUnlock={(email) => { setUnlocked(true); if (email) setUserEmail(email) }} themeName={theme.name} />
+  }
+
+  return (
+    <div className={`app layout-${extras.layout}`}>
+      <header className="topbar">
+        {history.length > 0 ? <button className="iconbtn" onClick={back} aria-label="Voltar">←</button> : <button className="iconbtn" onClick={() => setDrawer(true)} aria-label="Abrir menu">☰</button>}
+        <div>
+          <strong>👑 FinanceKR PRO MAX</strong>
+          <small>Galaxy Premium 2027–2030 · {theme.name}</small>
+        </div>
+        <button className="iconbtn" onClick={() => go('ajustes')} aria-label="Ajustes e temas">🎨</button>
+      </header>
+
+      <main>
+        {tab === 'painel' && <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} />}
+        {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} />}
+        {tab === 'despesas' && <Expenses data={data} setData={setData} notify={notify} />}
+        {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
+        {tab === 'caixinhas' && <Pots data={data} setData={setData} sound={settings.sound} notify={notify} />}
+        {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id })} notify={notify} />}
+        {tab === 'ajustes' && (
+          <SettingsScreen data={data} setData={setData} extras={extras} setExtras={setExtras} settings={settings} setSettings={setSettings}
+            userEmail={userEmail} notify={notify}
+            onLock={() => { setUnlocked(false); setHistory([]); setTab('painel') }} />
+        )}
+      </main>
+
+      {toast && <div className="toast">{toast}</div>}
+
+      {drawer && (
+        <div className="drawer-wrap" onClick={() => setDrawer(false)}>
+          <aside className="drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>
+            <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
+            {([['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
+              <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
+            ))}
+            <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>
+          </aside>
+        </div>
+      )}
+
+      {gaspar && <Gasparzinho data={data} setData={setData} extras={extras} sound={settings.sound} notify={notify} close={() => setGaspar(false)} go={go} />}
+      <button className="gaspar-fab" onClick={() => setGaspar(!gaspar)} aria-label="Gasparzinho IA">👻</button>
+
+      <nav className="bottomnav">
+        {([['painel', '🏠', 'Início'], ['contas', '🏦', 'Contas'], ['lancar', '➕', 'Lançar'], ['caixinhas', '🎯', 'Metas']] as [Tab, string, string][]).map(([t, icon, label]) => (
+          <button key={t} className={tab === t ? 'active' : ''} onClick={() => go(t)}>
+            <span>{icon}</span><small>{label}</small>
+          </button>
+        ))}
+        <button className={drawer ? 'active' : ''} onClick={() => setDrawer(true)}><span>☰</span><small>Menu</small></button>
+      </nav>
+    </div>
+  )
+}
+
+function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => void; themeName: string }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [pin, setPin] = useState('')
+  const [error, setError] = useState('')
+  const hasPin = Boolean(localStorage.getItem(PIN_KEY))
+
+  const enterLocal = async () => {
+    setError('')
+    if (pin.length < 4) { setError('Crie um PIN de pelo menos 4 números.'); return }
+    const hash = await hashPin(pin)
+    const saved = localStorage.getItem(PIN_KEY)
+    if (!saved) { localStorage.setItem(PIN_KEY, hash); onUnlock(); return }
+    if (hash === saved) onUnlock(); else setError('PIN incorreto. Tente de novo.')
+  }
+  const enterSupabase = async () => {
+    setError('')
+    if (!supabase) return
+    const { data, error: err } = await supabase.auth.signInWithPassword({ email, password })
+    if (err) setError('Não consegui entrar: confira e-mail e senha.')
+    else onUnlock(data.user?.email ?? email)
+  }
+
+  return (
+    <div className="lock">
+      <div className="lockcard">
+        <div className="ghost">👻</div>
+        <h1>FINANCEKR PRO MAX</h1>
+        <p>Galaxy OS · tema {themeName}</p>
+        {supabaseConfigured ? (
+          <>
+            <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
+            <label>Senha<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
+            <button className="primary" onClick={enterSupabase}>Entrar</button>
+            <p className="hint">Login seguro com e-mail e senha. No iPhone, o Face ID do aparelho protege o app instalado.</p>
+          </>
+        ) : (
+          <>
+            <label>{hasPin ? 'Digite seu PIN' : 'Crie um PIN de abertura'}
+              <input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" />
+            </label>
+            <button className="primary" onClick={enterLocal}>{hasPin ? 'Abrir o app' : 'Criar PIN e entrar'}</button>
+            <p className="hint">Modo local: seus dados ficam neste aparelho, com salvamento automático e backup em arquivo. Para login com e-mail e senha e sincronização, conecte o Supabase gratuito (veja o README).</p>
+          </>
+        )}
+        {error && <p className="error">{error}</p>}
+      </div>
+    </div>
+  )
+}
+
+function Dashboard({ data, extras, setExtras, go }: { data: AppData; extras: Extras; setExtras: (e: Extras) => void; go: (t: Tab) => void }) {
+  const month = monthKey(todayISO())
+  const totals = useMemo(() => monthTotals(data.txs, month), [data.txs, month])
+  const cats = useMemo(() => categoryTotals(data.txs, month).slice(0, 6), [data.txs, month])
+  const maxCat = cats[0]?.cents || 1
+  const reserve = reserveTotal(data.pots)
+  const reserveGoal = 1000000
+  const donut = useMemo(() => {
+    const total = cats.reduce((s, c) => s + c.cents, 0)
+    if (!total) return 'conic-gradient(var(--surface) 0 100%)'
+    const colors = ['#7c5cff', '#22d3ee', '#f5c518', '#ec4899', '#22c55e', '#f97316']
+    let acc = 0
+    const parts = cats.map((c, i) => { const from = (acc / total) * 360; acc += c.cents; return `${colors[i % colors.length]} ${from}deg ${(acc / total) * 360}deg` })
+    return `conic-gradient(${parts.join(',')})`
+  }, [cats])
+
+  const salary = salaryMode(data, extras)
+  const light = monthTrafficLight(data, extras, month)
+  const score = krScore(data, extras, month).score
+  const limitPct = extras.monthlyLimitCents > 0 ? Math.min(100, Math.round((totals.despesas / extras.monthlyLimitCents) * 100)) : 0
+  const [buyCheck, setBuyCheck] = useState('')
+  const guardian = purchaseGuardian(data, extras, parseMoney(buyCheck), month)
+  return (
+    <section>
+      <div className="cover">
+        <h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2>
+        <p>Suas finanças, saúde e metas em um só lugar.</p>
+        <small>GALAXY PREMIUM · 2027–2030</small>
+      </div>
+      <div className="resumo">
+        <div className="resumo-head"><strong>Resumo</strong><span>{month.split('-').reverse().join('/')}</span></div>
+        <small>Gastos do mês</small>
+        <h2>{brl(totals.despesas)}</h2>
+        <div className="grid2">
+          <div><small>Pago</small><strong>{brl(totals.despesasPagas)}</strong></div>
+          <div><small>A pagar</small><strong>{brl(totals.aPagar)}</strong></div>
+        </div>
+        <div className="resumo-box">
+          <p>Receitas do mês <b>{brl(totals.receitas)}</b></p>
+          <p>Saldo do mês <b className={totals.saldoMes >= 0 ? 'green' : 'red'}>{totals.saldoMes >= 0 ? '+' : ''}{brl(totals.saldoMes)}</b> {totals.saldoMes >= 0 ? '· Positivo, sobrou dinheiro' : '· Negativo, atenção'}</p>
+        </div>
+        <label className="resumo-limit">Limite mensal (R$)
+          <input inputMode="decimal" defaultValue={extras.monthlyLimitCents ? (extras.monthlyLimitCents / 100).toFixed(2).replace('.', ',') : ''} placeholder="Defina seu limite"
+            onChange={(e) => setExtras({ ...extras, monthlyLimitCents: parseMoney(e.target.value) })} />
+        </label>
+        {extras.monthlyLimitCents > 0 && <>
+          <div className="bar light"><span style={{ width: `${limitPct}%` }} /></div>
+          <p>{limitPct}% do limite · faltam {brl(Math.max(0, extras.monthlyLimitCents - totals.despesas))} para atingir o limite</p>
+        </>}
+        <p>{totals.aPagar > 0 ? `🟠 Falta pagar ${brl(totals.aPagar)} neste mês` : '✅ Nenhuma despesa em atraso — suas contas estão em dia'}</p>
+        <div className="resumo-box">
+          <p>Quanto posso gastar por dia sem me endividar?</p>
+          <strong className="big-num">{brl(salary.perDayCents)}<small> /dia</small></strong>
+          <p><small>Faltam {salary.daysLeft} dia(s) para o próximo salário · {light.status} · KR Score {score}/1000</small></p>
+        </div>
+        <div className="row">
+          <button onClick={() => go('melhorias')}>✨ 20 Melhorias</button>
+          <input className="buy-input" inputMode="decimal" value={buyCheck} onChange={(e) => setBuyCheck(e.target.value)} placeholder="Posso comprar isso? Valor R$" />
+        </div>
+        {parseMoney(buyCheck) > 0 && <p>{guardian.verdict} Saldo depois: <b>{brl(guardian.after)}</b></p>}
+      </div>
+      <div className="hero card">
+        <small>Saldo total nas contas</small>
+        <h2>{brl(totalBalance(data.accounts))}</h2>
+        <p>{data.accounts.length ? `${data.accounts.length} conta(s) cadastrada(s)` : 'Cadastre sua primeira conta para começar 👇'}</p>
+        <div className="row">
+          <button className="primary" onClick={() => go('lancar')}>➕ Lançar</button>
+          <button onClick={() => go('contas')}>🏦 Contas</button>
+          <button onClick={() => go('caixinhas')}>😎 Caixinhas</button>
+        </div>
+      </div>
+
+      <div className="grid2">
+        <div className="card"><small>Receitas do mês</small><strong className="green">{brl(totals.receitas)}</strong></div>
+        <div className="card"><small>Despesas do mês</small><strong className="red">{brl(totals.despesas)}</strong></div>
+        <div className="card"><small>Falta pagar</small><strong className="orange">{brl(totals.aPagar)}</strong></div>
+        <div className="card"><small>Sobrou no mês</small><strong>{brl(totals.saldoMes)}</strong></div>
+      </div>
+
+      <div className="card">
+        <h3>🛡️ Reserva — meta R$ 10.000</h3>
+        <div className="bar"><span style={{ width: `${Math.min(100, (reserve / reserveGoal) * 100)}%` }} /></div>
+        <p>{brl(reserve)} guardados nas Caixinhas do Kreito ({Math.min(100, Math.round((reserve / reserveGoal) * 100))}%)</p>
+      </div>
+
+      <div className="card">
+        <h3>📊 Gastos por categoria (este mês)</h3>
+        {cats.length === 0 ? <p className="empty">Nenhum gasto lançado ainda. Toque em ➕ Lançar e registre o primeiro.</p> : (
+          <div className="charts">
+            <div className="donut" style={{ background: donut }} aria-label="Gráfico de rosca por categoria" />
+            <div className="bars">
+              {cats.map((c) => (
+                <div key={c.category} className="barrow">
+                  <span>{c.category}</span>
+                  <div className="bar small"><span style={{ width: `${(c.cents / maxCat) * 100}%` }} /></div>
+                  <b>{brl(c.cents)}</b>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <p className="hint center">De moeda em moeda, construindo patrimônio. 👻💎</p>
+    </section>
+  )
+}
+
+function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: AppData) => void; sound: boolean; notify: (m: string) => void }) {
+  const [type, setType] = useState<TxType>('despesa')
+  const [description, setDescription] = useState('')
+  const [category, setCategory] = useState('Mercado')
+  const [amount, setAmount] = useState('')
+  const [date, setDate] = useState(todayISO())
+  const [dueDate, setDueDate] = useState('')
+  const [paid, setPaid] = useState(true)
+  const [accountId, setAccountId] = useState('')
+  const [toAccountId, setToAccountId] = useState('')
+
+  const save = () => {
+    const cents = parseMoney(amount)
+    if (!description.trim() || cents <= 0) { notify('Preencha o que foi e o valor.'); return }
+    if (type === 'transferencia' && (!accountId || !toAccountId || accountId === toAccountId)) { notify('Escolha a conta de origem e a de destino.'); return }
+    const tx: Tx = {
+      id: uid(), type, description: description.trim(), category: type === 'transferencia' ? 'Transferência' : category,
+      amountCents: cents, date, dueDate: dueDate || undefined, paid: type === 'despesa' ? paid : true,
+      accountId: accountId || undefined, toAccountId: type === 'transferencia' ? toAccountId : undefined,
+      createdAt: new Date().toISOString(),
+    }
+    setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
+    if (sound) playMoneySound()
+    setDescription(''); setAmount('')
+    notify(type === 'receita' ? `💰 Recebeu ${brl(cents)} — salvo!` : type === 'transferencia' ? '🔁 Transferência salva!' : `🧾 Gasto de ${brl(cents)} salvo!`)
+  }
+
+  return (
+    <section className="card">
+      <h3>➕ Lançar</h3>
+      <div className="segmented">
+        {([['despesa', '🧾 Gastei'], ['receita', '💰 Recebi'], ['transferencia', '🔁 Transferir']] as [TxType, string][]).map(([t, label]) => (
+          <button key={t} className={type === t ? 'active' : ''} onClick={() => setType(t)}>{label}</button>
+        ))}
+      </div>
+      <label>O que foi?<input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: Uber, mercado, salário" /></label>
+      <label>Valor (R$)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="23,50" /></label>
+      {type !== 'transferencia' && (
+        <label>Categoria
+          <select value={category} onChange={(e) => setCategory(e.target.value)}>
+            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+      )}
+      <div className="grid2">
+        <label>Data<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        {type === 'despesa' && <label>Vencimento<input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>}
+      </div>
+      <label>{type === 'transferencia' ? 'Saiu de qual conta?' : 'Conta'}
+        <select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+          <option value="">Sem conta</option>
+          {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name} — {brl(a.balanceCents)}</option>)}
+        </select>
+      </label>
+      {type === 'transferencia' && (
+        <label>Entrou em qual conta?
+          <select value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}>
+            <option value="">Escolha</option>
+            {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        </label>
+      )}
+      {type === 'despesa' && (
+        <label className="check"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> Já paguei</label>
+      )}
+      <button className="primary big" onClick={save}>Salvar lançamento 🔊</button>
+      <p className="hint">Salvamento automático: tudo fica guardado na hora, mesmo sem internet.</p>
+    </section>
+  )
+}
+
+function Expenses({ data, setData, notify }: { data: AppData; setData: (d: AppData) => void; notify: (m: string) => void }) {
+  const [filter, setFilter] = useState<'todas' | 'despesa' | 'receita' | 'a_pagar'>('todas')
+  const [search, setSearch] = useState('')
+  const [editing, setEditing] = useState<Tx | null>(null)
+  const month = monthKey(todayISO())
+  const totals = monthTotals(data.txs, month)
+
+  const list = data.txs.filter((t) => {
+    if (filter === 'despesa' && t.type !== 'despesa') return false
+    if (filter === 'receita' && t.type !== 'receita') return false
+    if (filter === 'a_pagar' && !(t.type === 'despesa' && !t.paid)) return false
+    return (t.description + t.category).toLowerCase().includes(search.toLowerCase())
+  })
+
+  const remove = (tx: Tx) => {
+    if (!confirm(`Excluir "${tx.description}"?`)) return
+    setData({ ...data, txs: data.txs.filter((t) => t.id !== tx.id), accounts: applyTxToAccounts(data.accounts, tx, -1) })
+    notify('Lançamento excluído e saldo corrigido.')
+  }
+  const togglePaid = (tx: Tx) => {
+    const updated = { ...tx, paid: !tx.paid }
+    let accounts = applyTxToAccounts(data.accounts, tx, -1)
+    accounts = applyTxToAccounts(accounts, updated, 1)
+    setData({ ...data, txs: data.txs.map((t) => (t.id === tx.id ? updated : t)), accounts })
+  }
+  const saveEdit = () => {
+    if (!editing) return
+    const old = data.txs.find((t) => t.id === editing.id)
+    let accounts = data.accounts
+    if (old) { accounts = applyTxToAccounts(accounts, old, -1); accounts = applyTxToAccounts(accounts, editing, 1) }
+    setData({ ...data, txs: data.txs.map((t) => (t.id === editing.id ? editing : t)), accounts })
+    setEditing(null); notify('Lançamento atualizado.')
+  }
+
+  const statusLabel = { pago: ['🟢 Pago', 'green'], a_vencer: ['🟠 A vencer', 'orange'], vencido: ['🔴 Vencido', 'red'] } as const
+
+  return (
+    <section>
+      <div className="card">
+        <h3>🧾 Minhas Despesas</h3>
+        <p>Total do mês <b>{brl(totals.despesas)}</b> · já pago <b className="green">{brl(totals.despesasPagas)}</b> · falta pagar <b className="orange">{brl(totals.aPagar)}</b></p>
+        <input placeholder="🔎 Buscar lançamento ou categoria" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="segmented">
+          {([['todas', 'Todas'], ['despesa', 'Despesas'], ['receita', 'Receitas'], ['a_pagar', 'A pagar']] as const).map(([f, label]) => (
+            <button key={f} className={filter === f ? 'active' : ''} onClick={() => setFilter(f)}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {list.length === 0 && <p className="empty card">Nada por aqui ainda. Lance seu primeiro gasto ou receita na aba ➕ Lançar.</p>}
+      {list.map((tx) => {
+        const st = txStatus(tx)
+        return (
+          <div key={tx.id} className="card txrow">
+            <div className="txmain">
+              <strong>{tx.description}</strong>
+              <small>{tx.category} · {tx.date.split('-').reverse().join('/')}{tx.dueDate ? ` · vence ${tx.dueDate.split('-').reverse().join('/')}` : ''}</small>
+              {tx.type === 'despesa' && <small className={statusLabel[st][1]}>{statusLabel[st][0]}</small>}
+              {tx.type === 'transferencia' && <small>🔁 Transferência interna</small>}
+            </div>
+            <div className="txside">
+              <b className={tx.type === 'receita' ? 'green' : tx.type === 'despesa' ? 'red' : ''}>
+                {tx.type === 'receita' ? '+' : tx.type === 'despesa' ? '−' : ''}{brl(tx.amountCents)}
+              </b>
+              <div className="row small">
+                {tx.type === 'despesa' && <button onClick={() => togglePaid(tx)}>{tx.paid ? 'Desmarcar' : 'Paguei ✓'}</button>}
+                <button onClick={() => setEditing({ ...tx })}>Editar</button>
+                <button onClick={() => remove(tx)}>Excluir</button>
+              </div>
+            </div>
+          </div>
+        )
+      })}
+      {editing && (
+        <div className="card editor">
+          <h3>✏️ Editar lançamento</h3>
+          <label>Descrição<input value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label>
+          <label>Valor (R$)<input inputMode="decimal" defaultValue={(editing.amountCents / 100).toFixed(2).replace('.', ',')}
+            onChange={(e) => setEditing({ ...editing, amountCents: parseMoney(e.target.value) })} /></label>
+          <label>Categoria<select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
+            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label>Data<input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} /></label>
+          <div className="row"><button className="primary" onClick={saveEdit}>Salvar</button><button onClick={() => setEditing(null)}>Cancelar</button></div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Accounts({ data, setData, notify }: { data: AppData; setData: (d: AppData) => void; notify: (m: string) => void }) {
+  const [name, setName] = useState('')
+  const [kind, setKind] = useState(BANK_KINDS[0])
+  const [balance, setBalance] = useState('')
+  const add = () => {
+    if (!name.trim()) { notify('Dê um nome para a conta.'); return }
+    const acc: Account = { id: uid(), name: name.trim(), kind, balanceCents: parseMoney(balance), color: '#7c5cff' }
+    setData({ ...data, accounts: [...data.accounts, acc] }); setName(''); setBalance(''); notify('🏦 Conta cadastrada!')
+  }
+  const editBalance = (acc: Account) => {
+    const v = prompt(`Saldo atual de ${acc.name} (R$):`, (acc.balanceCents / 100).toFixed(2).replace('.', ','))
+    if (v === null) return
+    setData({ ...data, accounts: data.accounts.map((a) => (a.id === acc.id ? { ...a, balanceCents: parseMoney(v) } : a)) })
+    notify('Saldo atualizado.')
+  }
+  const remove = (acc: Account) => {
+    if (!confirm(`Excluir a conta ${acc.name}? Os lançamentos continuam.`)) return
+    setData({ ...data, accounts: data.accounts.filter((a) => a.id !== acc.id) })
+  }
+  return (
+    <section>
+      <div className="card hero"><small>Saldo total</small><h2>{brl(totalBalance(data.accounts))}</h2></div>
+      {data.accounts.length === 0 && <p className="empty card">Nenhuma conta ainda. Cadastre Caixa, Nubank, Mercado Pago, carteira… com o saldo de hoje.</p>}
+      {data.accounts.map((a) => (
+        <div key={a.id} className="card txrow">
+          <div className="txmain"><strong>🏦 {a.name}</strong><small>{a.kind}</small></div>
+          <div className="txside"><b>{brl(a.balanceCents)}</b>
+            <div className="row small"><button onClick={() => editBalance(a)}>Editar saldo</button><button onClick={() => remove(a)}>Excluir</button></div>
+          </div>
+        </div>
+      ))}
+      <div className="card">
+        <h3>➕ Nova conta</h3>
+        <label>Nome<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Caixa Poupança" /></label>
+        <label>Banco / tipo<select value={kind} onChange={(e) => setKind(e.target.value)}>{BANK_KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
+        <label>Saldo de hoje (R$)<input inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="0,00" /></label>
+        <button className="primary big" onClick={add}>Cadastrar conta</button>
+        <p className="hint">Transferências entre suas contas são feitas na aba Lançar e não viram receita nem despesa.</p>
+      </div>
+    </section>
+  )
+}
+
+function Pots({ data, setData, sound, notify }: { data: AppData; setData: (d: AppData) => void; sound: boolean; notify: (m: string) => void }) {
+  const [name, setName] = useState('')
+  const [emoji, setEmoji] = useState('🎯')
+  const [goal, setGoal] = useState('')
+  const add = () => {
+    if (!name.trim() || parseMoney(goal) <= 0) { notify('Dê um nome e uma meta para a caixinha.'); return }
+    const pot: Pot = { id: uid(), name: name.trim(), emoji: emoji || '🎯', goalCents: parseMoney(goal), savedCents: 0 }
+    setData({ ...data, pots: [...data.pots, pot] }); setName(''); setGoal(''); notify('😎 Caixinha criada!')
+  }
+  const move = (pot: Pot, dir: 1 | -1) => {
+    const v = prompt(dir === 1 ? `Guardar quanto em ${pot.name}? (R$)` : `Retirar quanto de ${pot.name}? (R$)`, '100,00')
+    if (v === null) return
+    const cents = parseMoney(v)
+    if (cents <= 0) return
+    const saved = Math.max(0, pot.savedCents + dir * cents)
+    setData({ ...data, pots: data.pots.map((p) => (p.id === pot.id ? { ...p, savedCents: saved } : p)) })
+    if (sound && dir === 1) playMoneySound()
+    notify(dir === 1 ? `💰 Guardou ${brl(cents)} em ${pot.name}!` : `Retirou ${brl(cents)} de ${pot.name}.`)
+  }
+  const remove = (pot: Pot) => { if (confirm(`Excluir a caixinha ${pot.name}?`)) setData({ ...data, pots: data.pots.filter((p) => p.id !== pot.id) }) }
+  return (
+    <section>
+      <div className="card hero"><small>Caixinhas do Kreito 😎⚡️🏎️💶</small><h2>{brl(reserveTotal(data.pots))}</h2><p>guardados nos seus sonhos e objetivos</p></div>
+      {data.pots.length === 0 && <p className="empty card">Nenhuma caixinha ainda. Crie a primeira: Reserva de emergência, moto, viagem… um potinho por sonho.</p>}
+      {data.pots.map((p) => (
+        <div key={p.id} className="card">
+          <div className="txrow">
+            <div className="txmain"><strong>{p.emoji} {p.name}</strong><small>{brl(p.savedCents)} de {brl(p.goalCents)} · faltam {brl(Math.max(0, p.goalCents - p.savedCents))}</small></div>
+            <b>{potProgress(p)}%</b>
+          </div>
+          <div className="bar"><span style={{ width: `${potProgress(p)}%` }} /></div>
+          <div className="row"><button className="primary" onClick={() => move(p, 1)}>Guardar</button><button onClick={() => move(p, -1)}>Retirar</button><button onClick={() => remove(p)}>Excluir</button></div>
+        </div>
+      ))}
+      <div className="card">
+        <h3>➕ Nova caixinha</h3>
+        <div className="grid2">
+          <label>Emoji<input value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={4} /></label>
+          <label>Meta (R$)<input inputMode="decimal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="10.000,00" /></label>
+        </div>
+        <label>Nome do sonho<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Reserva de emergência" /></label>
+        <button className="primary big" onClick={add}>Criar caixinha</button>
+      </div>
+    </section>
+  )
+}
+
+function SettingsScreen({ data, setData, extras, setExtras, settings, setSettings, userEmail, notify, onLock }: {
+  data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; settings: Settings; setSettings: (s: Settings) => void
+  userEmail: string | null; notify: (m: string) => void; onLock: () => void
+}) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const exportBackup = () => {
+    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 1, exportedAt: new Date().toISOString(), data, extras }, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob); a.download = `financekr-backup-${todayISO()}.json`; a.click()
+    URL.revokeObjectURL(a.href); notify('💾 Backup baixado. Guarde esse arquivo!')
+  }
+  const importBackup = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras }
+      const d = parsed.data
+      if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.txs) || !Array.isArray(d.pots)) throw new Error('formato')
+      if (!confirm('Importar esse backup? Ele substitui os dados atuais deste aparelho.')) return
+      setData(d); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); notify('✅ Backup restaurado!')
+    } catch { notify('Esse arquivo não é um backup válido do FinanceKR.') }
+  }
+  const changePin = async () => {
+    const pin = prompt('Novo PIN (mínimo 4 números):')
+    if (!pin || pin.replace(/\D/g, '').length < 4) { if (pin !== null) notify('PIN precisa de pelo menos 4 números.'); return }
+    localStorage.setItem(PIN_KEY, await hashPin(pin.replace(/\D/g, ''))); notify('🔐 PIN atualizado.')
+  }
+  const signOut = async () => { if (supabase) await supabase.auth.signOut(); onLock() }
+
+  return (
+    <section>
+      <div className="card">
+        <h3>🎨 Temas</h3>
+        <div className="themes">
+          {THEMES.map((t) => (
+            <button key={t.id} className={settings.themeId === t.id ? 'theme active' : 'theme'}
+              style={{ background: t.surface, color: t.text, borderColor: t.accent }}
+              onClick={() => setSettings({ ...settings, themeId: t.id })}>
+              <span>{t.emoji}</span><small>{t.name}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="card">
+        <h3>🔊 Som de dinheiro</h3>
+        <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => setSettings({ ...settings, sound: e.target.checked })} /> Tocar som de moedas ao lançar</label>
+        <button onClick={() => playMoneySound()}>Testar som 🔊</button>
+      </div>
+      <div className="card">
+        <h3>💾 Backup</h3>
+        <p className="hint">Salvamento automático neste aparelho. Baixe o backup de vez em quando e guarde no seu e-mail ou nuvem.</p>
+        <div className="row">
+          <button className="primary" onClick={exportBackup}>Exportar backup</button>
+          <button onClick={() => fileRef.current?.click()}>Importar backup</button>
+          <input ref={fileRef} type="file" accept="application/json" hidden
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) void importBackup(f); e.target.value = '' }} />
+        </div>
+      </div>
+      <div className="card">
+        <h3>🔐 Segurança</h3>
+        <p className="hint">{supabaseConfigured ? `Conectado${userEmail ? ` como ${userEmail}` : ''} (Supabase).` : 'Modo local com PIN. Conecte o Supabase gratuito para e-mail/senha e sincronização (README).'}</p>
+        <div className="row">
+          {!supabaseConfigured && <button onClick={changePin}>Trocar PIN</button>}
+          <button onClick={signOut}>Bloquear o app</button>
+        </div>
+        <p className="hint">No iPhone instalado na Tela de Início, o Face ID do aparelho protege a abertura. Face ID dentro do app só existe em app de loja.</p>
+      </div>
+      <p className="hint center">FINANCEKR PRO MAX · Galaxy OS 2027–2030 · Fase 1 + 20 Melhorias 👻</p>
+    </section>
+  )
+}
+
+function Gasparzinho({ data, setData, extras, sound, notify, close, go }: {
+  data: AppData; setData: (d: AppData) => void; extras: Extras; sound: boolean
+  notify: (m: string) => void; close: () => void; go: (t: Tab) => void
+}) {
+  const [text, setText] = useState('')
+  const month = monthKey(todayISO())
+  const score = krScore(data, extras, month).score
+  const salary = salaryMode(data, extras)
+  const launch = () => {
+    const m = text.replace(',', '.').match(/(\d+(?:\.\d{1,2})?)/)
+    if (!m) { notify('👻 Me fala assim: "gastei 23,50 no Uber"'); return }
+    const cents = Math.round(parseFloat(m[1]) * 100)
+    const isIncome = /recebi|ganhei|sal[aá]rio|pix recebido/i.test(text)
+    const desc = text.replace(/@?financekrpro/i, '').replace(/gastei|recebi|ganhei/i, '').replace(m[0], '').replace(/^\s*(no|na|em|de|do|da)\s+/i, '').trim() || (isIncome ? 'Receita' : 'Gasto')
+    const category = /uber|99|ônibus|onibus|transporte/i.test(text) ? 'Transporte' : /gasolina|moto/i.test(text) ? 'Moto' : /mercado/i.test(text) ? 'Mercado' : isIncome ? 'Salário' : 'Outros'
+    const tx: Tx = { id: uid(), type: isIncome ? 'receita' : 'despesa', description: desc, category, amountCents: cents, date: todayISO(), paid: true, createdAt: new Date().toISOString() }
+    setData({ ...data, txs: [tx, ...data.txs] })
+    if (sound) playMoneySound()
+    setText(''); notify(`👻 ${isIncome ? 'Receita' : 'Gasto'} de ${brl(cents)} (${category}) salvo!`)
+  }
+  return (
+    <div className="gaspar-panel card">
+      <div className="txrow"><strong>👻 Gasparzinho IA</strong><button onClick={close}>Fechar</button></div>
+      <p className="hint">KR Score <b>{score}/1000</b> · pode gastar <b>{brl(salary.perDayCents)}/dia</b> até o salário.</p>
+      <label>Lançamento rápido<input value={text} onChange={(e) => setText(e.target.value)} placeholder="@FinanceKRPRO gastei 23,50 no Uber" /></label>
+      <div className="row"><button className="primary" onClick={launch}>Salvar 🔊</button>
+        <button onClick={() => { go('melhorias'); close() }}>✨ 20 Melhorias</button></div>
+    </div>
+  )
+}
