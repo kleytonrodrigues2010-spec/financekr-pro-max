@@ -12,6 +12,7 @@ import {
 import { DonutChart, FlowBars, WaveChart } from './Charts'
 import { ConsorcioCard, Financiamento } from './Financiamento'
 import Entregas from './Entregas'
+import { ACHADINHOS_LINKS } from './achadinhos'
 import Scanner from './Scanner'
 
 type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution' | 'mei' | 'exportacao' | 'enxoval' | 'ofertas' | 'educacao' | 'scanner' | 'notas'
@@ -80,6 +81,7 @@ export default function Master({ data, setData, master, setMaster, sound, notify
       <div className="card hero"><small>💎 MASTER 2027–2030</small><h2>Departamentos</h2>
         <p>Tudo do seu documento que dá para usar aqui, com seus dados reais. O que depende de integração ou recuperação original fica marcado como pendente, nunca fingido.</p>
         <button onClick={() => setSection('notas')}>🔔 Lembretes{due.length ? ` — ${due.length} vai vencer/venceu!` : ' em dia'}</button></div>
+      <AchadinhosLinks />
       <div className="agents">
         {SECTIONS.map(([id, icon, label]) => (
           <button key={id} className="agent" onClick={() => setSection(id)}><span>{icon}</span><strong>{label}</strong></button>
@@ -491,6 +493,21 @@ function DiariasCard({ data, setData, master, set, notify }: { data: AppData; se
   )
 }
 
+export function AchadinhosLinks() {
+  return (
+    <div className="card hero"><small>🛍️ KR Achadinhos PRO — acesso direto</small><h3>Site, Instagram e afiliados</h3>
+      <p className="hint">Toque para abrir direto. Nas plataformas, entre com a sua própria conta — nenhum link aqui guarda senha.</p>
+      <div className="agents">
+        {ACHADINHOS_LINKS.map((l) => (
+          <a key={l.id} className="agent btnlink" href={l.url} target="_blank" rel="noreferrer">
+            <span>{l.icon}</span><strong>{l.label}</strong><small>{l.desc}</small>
+          </a>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Empresa({ data, setData, master, set, notify }: { data: AppData; setData: (d: AppData) => void; master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
   const [km, setKm] = useState('16'); const [gross, setGross] = useState('')
   const profit = deliveryProfit(parseMoney(gross), parseFloat(km.replace(',', '.')) || 0)
@@ -512,6 +529,7 @@ function Empresa({ data, setData, master, set, notify }: { data: AppData; setDat
       <Entregas master={master} set={set} notify={notify} />
       {master.delivery.length > 0 && <RecList title="🛵 Corridas antigas (registro simples)" hint="Registros anteriores à tela por plataforma — mantidos, sem duplicar."
         items={master.delivery} onChange={(delivery) => set({ delivery })} notify={notify} amountLabel="Ganho bruto (R$)" />}
+      <AchadinhosLinks />
       <RecList title="🛍️ KR Achadinhos PRO" hint="Comissões Shopee, Mercado Livre e TikTok Shop registradas por você. Links e catálogo ficam no site Achadinhos."
         items={master.achadinhos} onChange={(achadinhos) => set({ achadinhos })} notify={notify} amountLabel="Comissão (R$)" />
     </>
@@ -792,6 +810,7 @@ function PainelMei({ master, set, notify }: { master: MasterData; set: (p: Parti
       <label>DAS mensal (R$)<input inputMode="decimal" value={das} onChange={(e) => { setDas(e.target.value); localStorage.setItem('kr-mei-das', e.target.value) }} placeholder="Valor do seu DAS" /></label>
       <p className="hint">DAS vence todo mês (geralmente dia 20) — confirme no PGMEI oficial. Bancos: Nubank · Itaú · Caixa · Mercado Pago.</p>
     </div>
+    <AchadinhosLinks />
     <RecList title="🛍️ Achadinhos — comissões" hint="Registre cada comissão recebida/pendente (Shopee, Mercado Livre, TikTok Shop). Soma alimenta o termômetro MEI acima." items={master.achadinhos} onChange={(achadinhos) => set({ achadinhos })} notify={notify} />
   </>)
 }
@@ -809,12 +828,12 @@ function Exportacao({ data, master, notify }: { data: AppData; master: MasterDat
 function GeradorOfertas({ notify }: { notify: (m: string) => void }) {
   const [produto, setProduto] = useState(''); const [preco, setPreco] = useState(''); const [link, setLink] = useState('')
   const texto = produto ? `🔥 ${produto}${preco ? ' por ' + preco : ''}!\n👉 ${link || 'link de afiliado aqui'}\n⚠️ Link de afiliado: posso ganhar comissão, sem custo extra pra você.` : ''
-  return <div className="card"><h3>🔗 Gerador de Ofertas e Links IA</h3>
+  return <><AchadinhosLinks /><div className="card"><h3>🔗 Gerador de Ofertas e Links IA</h3>
     <label>Produto<input value={produto} onChange={(e) => setProduto(e.target.value)} placeholder="Nome do achadinho" /></label>
     <label>Preço (confira na loja)<input value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="R$ 19,00" /></label>
     <label>Seu link de afiliado<input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Cole seu link Shopee/TikTok/Mercado Livre" /></label>
     {texto && <><pre className="oferta-texto">{texto}</pre><button className="primary" onClick={() => { void navigator.clipboard?.writeText(texto); notify('📋 Oferta copiada!') }}>Copiar oferta</button></>}
-    <p className="hint">Preço e comissão só os reais da loja — nada inventado.</p></div>
+    <p className="hint">Preço e comissão só os reais da loja — nada inventado.</p></div></>
 }
 function EducacaoHub() {
   return <div className="card"><h3>🎧 Educação Hub — cursos e audiolivros</h3>
