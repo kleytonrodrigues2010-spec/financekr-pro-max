@@ -7,6 +7,7 @@ import {
 } from './improvements'
 import { THEMES } from './themes'
 import Gestao from './Gestao'
+import RadarCdi from './RadarCdi'
 import type { Planning2027 } from './planning2027'
 
 interface Props {
@@ -87,6 +88,8 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
       </div>
 
       <Gestao data={data} extras={extras} setExtras={setExtras} planning={planning} notify={notify} />
+
+      <RadarCdi extras={extras} setExtras={setExtras} notify={notify} />
 
       <div className="grid2">
         <div className="card"><h3>🚦 Semáforo do Mês</h3><strong className="big-num">{light.pct}%</strong><p>{light.status}</p></div>

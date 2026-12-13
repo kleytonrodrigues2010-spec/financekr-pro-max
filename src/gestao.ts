@@ -3,6 +3,7 @@
 // (lançamentos, contas, caixinhas e Planejamento 2027). Nada inventado.
 import { brl, categoryTotals, monthKey, monthTotals, reserveTotal, totalBalance, type AppData } from './lib'
 import { debtsOf, type Planning2027 } from './planning2027'
+import type { CdiBank } from './cdi'
 
 export interface PriceItem { id: string; product: string; store: string; priceCents: number; qty: number; unit: string; date: string }
 export interface VaultDoc { id: string; name: string; kind: string; expires: string; note: string }
@@ -15,10 +16,11 @@ export interface GestaoState {
   lastBackupAt: string
   challenge7Start: string
   challenge7Days: number[]
+  cdiBanks: CdiBank[] // Radar CDI: %CDI editável por banco (informado por ele)
 }
 export const emptyGestao: GestaoState = {
   envelopes: {}, prices: [], vault: [], debtExtraCents: 0,
-  autoBackup: true, lastBackupAt: '', challenge7Start: '', challenge7Days: [],
+  autoBackup: true, lastBackupAt: '', challenge7Start: '', challenge7Days: [], cdiBanks: [],
 }
 export const normalizeGestao = (g?: Partial<GestaoState> | null): GestaoState => ({ ...emptyGestao, ...(g || {}) })
 
