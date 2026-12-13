@@ -13,6 +13,7 @@ import { DonutChart, FlowBars, WaveChart } from './Charts'
 import { ConsorcioCard, Financiamento } from './Financiamento'
 import Entregas from './Entregas'
 import { ACHADINHOS_LINKS } from './achadinhos'
+import { VIDEO_LITE_APP_STORE_URL } from './videolite'
 import Scanner from './Scanner'
 
 type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution' | 'mei' | 'exportacao' | 'enxoval' | 'ofertas' | 'educacao' | 'scanner' | 'notas'
@@ -82,6 +83,13 @@ export default function Master({ data, setData, master, setMaster, sound, notify
         <p>Tudo do seu documento que dá para usar aqui, com seus dados reais. O que depende de integração ou recuperação original fica marcado como pendente, nunca fingido.</p>
         <button onClick={() => setSection('notas')}>🔔 Lembretes{due.length ? ` — ${due.length} vai vencer/venceu!` : ' em dia'}</button></div>
       <AchadinhosLinks />
+      <div className="card hero"><small>▶️ YouTube Video Lite — acesso direto</small><h3>Vídeo leve no iPhone</h3>
+        <p className="hint">O Video Lite é um app de terceiros: não roda dentro do FinanceKR, mas o atalho abre a App Store (ou o app, se já instalado). Para assistir aqui dentro, use a janela leve em 💡 10 Ideias Novas — buscar, colar o link e abrir o vídeo.</p>
+        <div className="agents">
+          <a className="agent btnlink" href={VIDEO_LITE_APP_STORE_URL} target="_blank" rel="noreferrer"><span>🍎</span><strong>Video Lite na App Store</strong><small>Link que você mandou</small></a>
+          <button className="agent" onClick={() => setSection('ideias')}><span>▶️</span><strong>Janela leve do YouTube</strong><small>Buscar e assistir aqui no app</small></button>
+        </div>
+      </div>
       <div className="agents">
         {SECTIONS.map(([id, icon, label]) => (
           <button key={id} className="agent" onClick={() => setSection(id)}><span>{icon}</span><strong>{label}</strong></button>

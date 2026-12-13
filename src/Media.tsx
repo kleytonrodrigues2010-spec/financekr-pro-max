@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { RADIO_CATALOG, RADIO_CATEGORIES, filterStations, parseRadioCommand, playableStations, type RadioStation } from './radio'
+import { VIDEO_LITE_APP_STORE_URL, youtubeEmbedUrl, youtubeId, youtubeOpenUrl, youtubeSearchUrl } from './videolite'
 
 /** Compatibilidade: estações que realmente tocam (stream validado), Kiss primeiro. */
 export const STATIONS = playableStations(RADIO_CATALOG)
@@ -337,7 +338,7 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   )
 }
 
-export function ytId(url: string) { const m = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{6,})/); return m ? m[1] : '' }
+export function ytId(url: string) { return youtubeId(url) }
 export function spotifyEmbed(url: string) { const m = url.match(/spotify\.com\/(track|playlist|album|episode|show)\/(\w+)/); return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : '' }
 export interface Fx { usd?: number; eur?: number; btc?: number; at?: string; error?: string }
 export async function fetchFx(): Promise<Fx> {
@@ -373,13 +374,27 @@ export function Ticker() {
 
 export function YoutubeSpotify() {
   const [yt, setYt] = useState(() => localStorage.getItem('kr-yt') || 'https://youtu.be/pyq80Q6uziQ')
+  const [busca, setBusca] = useState(() => localStorage.getItem('kr-yt-busca') || '')
   const [sp, setSp] = useState(() => localStorage.getItem('kr-sp') || '')
+  const embed = youtubeEmbedUrl(yt)
+  const abrir = (url: string) => window.open(url, '_blank', 'noopener,noreferrer')
   return (
     <div className="card">
-      <h3>▶️ YouTube e 🎧 Spotify</h3>
+      <h3>▶️ YouTube Video Lite e 🎧 Spotify</h3>
       <div className="media-body">
-        {ytId(yt) ? <iframe title="YouTube" src={`https://www.youtube-nocookie.com/embed/${ytId(yt)}`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /> : <p className="hint">Cole o link de um vídeo do YouTube.</p>}
-        <input value={yt} onChange={(e) => { setYt(e.target.value); localStorage.setItem('kr-yt', e.target.value) }} placeholder="Link do YouTube" aria-label="Link do YouTube" />
+        {embed ? <iframe title="YouTube" src={embed} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /> : <p className="hint">Cole o link de um vídeo do YouTube para assistir aqui na janela leve, ou busque abaixo.</p>}
+        <input value={yt} onChange={(e) => { setYt(e.target.value); localStorage.setItem('kr-yt', e.target.value) }} placeholder="Link do vídeo do YouTube" aria-label="Link do YouTube" />
+        <div className="grid2">
+          <button className="primary" onClick={() => abrir(youtubeOpenUrl(yt))}>▶️ Abrir vídeo</button>
+          <a className="btnlink" href={VIDEO_LITE_APP_STORE_URL} target="_blank" rel="noreferrer">🍎 Video Lite na App Store</a>
+        </div>
+        <label>🔍 Buscar no YouTube
+          <input value={busca} onChange={(e) => { setBusca(e.target.value); localStorage.setItem('kr-yt-busca', e.target.value) }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && busca.trim()) abrir(youtubeSearchUrl(busca)) }}
+            placeholder="Ex.: sertanejo ao vivo, aula de finanças…" aria-label="Buscar no YouTube" />
+        </label>
+        <button className="primary big" disabled={!busca.trim()} onClick={() => abrir(youtubeSearchUrl(busca))}>🔍 Buscar e abrir</button>
+        <p className="hint">O Video Lite é um app de terceiros do iPhone: ele não roda dentro do FinanceKR. O botão acima abre a App Store (se já estiver instalado, o iPhone oferece abrir o app). Aqui dentro, a janela leve usa o player oficial do YouTube — cole o link e assista sem sair do aplicativo. Tela bloqueada/em segundo plano depende do iOS e do YouTube.</p>
         {spotifyEmbed(sp) ? <iframe title="Spotify" src={spotifyEmbed(sp)} allow="autoplay; encrypted-media" /> : <p className="hint">Cole o link de uma música, playlist ou podcast do Spotify.</p>}
         <input value={sp} onChange={(e) => { setSp(e.target.value); localStorage.setItem('kr-sp', e.target.value) }} placeholder="Link do Spotify" aria-label="Link do Spotify" />
       </div>
