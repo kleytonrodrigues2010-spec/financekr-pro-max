@@ -19,7 +19,7 @@ const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 type Tab = 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'ajustes'
 
-interface Settings { themeId: string; sound: boolean; hideValues?: boolean; cleanMode?: boolean }
+interface Settings { themeId: string; sound: boolean; hideValues?: boolean; cleanMode?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro' }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
 
 function load<T>(key: string, fallback: T): T {
@@ -48,10 +48,18 @@ export default function App() {
   useEffect(() => { localStorage.setItem(MASTER_KEY, JSON.stringify(master)) }, [master])
   useEffect(() => {
     const r = document.documentElement.style
-    r.setProperty('--bg', theme.bg); r.setProperty('--surface', theme.surface)
-    r.setProperty('--text', theme.text); r.setProperty('--muted', theme.muted)
+    const mode = settings.colorMode || 'tema'
+    const palette = mode === 'claro'
+      ? { bg: '#f4f6fb', surface: '#ffffff', text: '#1a2333', muted: '#64748b' }
+      : mode === 'escuro'
+        ? { bg: '#07090f', surface: '#141a26', text: '#f1f5f9', muted: '#94a3b8' }
+        : theme
+    r.setProperty('--bg', palette.bg); r.setProperty('--surface', palette.surface)
+    r.setProperty('--text', palette.text); r.setProperty('--muted', palette.muted)
     r.setProperty('--accent', theme.accent); r.setProperty('--accent2', theme.accent2)
-  }, [theme])
+    r.setProperty('--font-scale', String(settings.fontScale || 1))
+    document.documentElement.style.colorScheme = mode === 'claro' ? 'light' : 'dark'
+  }, [theme, settings.colorMode, settings.fontScale])
   useEffect(() => {
     if (!supabase) return
     supabase.auth.getSession().then(({ data: s }) => {
@@ -69,7 +77,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app layout-${extras.layout}`}>
+    <div className={`app layout-${extras.layout} theme-${theme.id}${theme.group === 'sazonal' ? ' theme-sazonal' : ''}`}>
       <header className="topbar">
         {history.length > 0 ? <button className="iconbtn" onClick={back} aria-label="Voltar">←</button> : <button className="iconbtn" onClick={() => setDrawer(true)} aria-label="Abrir menu">☰</button>}
         <div>
@@ -568,18 +576,18 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 2, exportedAt: new Date().toISOString(), data, extras, master }, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 3, exportedAt: new Date().toISOString(), data, extras, master, settings }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob); a.download = `financekr-backup-${todayISO()}.json`; a.click()
     URL.revokeObjectURL(a.href); notify('💾 Backup baixado. Guarde esse arquivo!')
   }
   const importBackup = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData }
+      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData; settings?: Settings }
       const d = parsed.data
       if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.txs) || !Array.isArray(d.pots)) throw new Error('formato')
       if (!confirm('Importar esse backup? Ele substitui os dados atuais deste aparelho.')) return
-      setData(d); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster({ ...emptyMaster, ...parsed.master }); notify('✅ Backup restaurado!')
+      setData(d); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster({ ...emptyMaster, ...parsed.master }); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); notify('✅ Backup restaurado!')
     } catch { notify('Esse arquivo não é um backup válido do FinanceKR.') }
   }
   const changePin = async () => {
@@ -593,13 +601,40 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
     <section>
       <div className="card">
         <h3>🎨 Temas</h3>
+        <p className="hint">Inclui 🚀 Galaxy Edition (azul-marinho, preto, dourado e rosa, estrelas e nebulosa) e os temas sazonais do pacote.</p>
         <div className="themes">
-          {THEMES.map((t) => (
+          {THEMES.filter((t) => t.group !== 'sazonal').map((t) => (
             <button key={t.id} className={settings.themeId === t.id ? 'theme active' : 'theme'}
               style={{ background: t.surface, color: t.text, borderColor: t.accent }}
               onClick={() => setSettings({ ...settings, themeId: t.id })}>
               <span>{t.emoji}</span><small>{t.name}</small>
             </button>
+          ))}
+        </div>
+        <h3 style={{ marginTop: 18 }}>🎉 Temas sazonais</h3>
+        <div className="themes">
+          {THEMES.filter((t) => t.group === 'sazonal').map((t) => (
+            <button key={t.id} className={settings.themeId === t.id ? 'theme active' : 'theme'}
+              style={{ background: t.surface, color: t.text, borderColor: t.accent }}
+              onClick={() => setSettings({ ...settings, themeId: t.id })}>
+              <span>{t.emoji}</span><small>{t.name}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="card">
+        <h3>🔤 Aparência</h3>
+        <p className="hint">Modo claro/escuro mantém as cores de destaque do tema escolhido. Tamanho da fonte fica salvo neste aparelho.</p>
+        <div className="segmented">
+          {([['tema', '🎨 Do tema'], ['claro', '☀️ Claro'], ['escuro', '🌙 Escuro']] as const).map(([mode, label]) => (
+            <button key={mode} className={(settings.colorMode || 'tema') === mode ? 'active' : ''}
+              onClick={() => setSettings({ ...settings, colorMode: mode })}>{label}</button>
+          ))}
+        </div>
+        <div className="segmented">
+          {([[0.9, 'A Pequena'], [1, 'A Normal'], [1.15, 'A Grande'], [1.3, 'A Extra']] as const).map(([scale, label]) => (
+            <button key={scale} className={(settings.fontScale || 1) === scale ? 'active' : ''}
+              onClick={() => setSettings({ ...settings, fontScale: scale })}>{label}</button>
           ))}
         </div>
       </div>

@@ -1,18 +1,20 @@
 import { useMemo, useState } from 'react'
 import { applyTxToAccounts, brl, parseMoney, playMoneySound, todayISO, totalBalance, uid, type AppData, type Tx } from './lib'
 import {
-  COURSES, KM_BANDS, LIBRARY_LINKS, NEW_IDEAS, assetValue, balanceSeries, deliveryProfit,
+  CONDO_TYPES, COURSES, EVOLUTION_ROADMAP, EVOLUTION_VERSIONS, FAMILY_RELATIONS, KM_BANDS,
+  LIBRARY_LINKS, NEW_IDEAS, assetValue, balanceSeries, deliveryProfit,
   dividendsTotal, marketByStore, marketTotal, monthlyFlow, portfolioTotal,
-  type Asset, type MarketItem, type MasterData, type Rec,
+  type Asset, type FamilyMember, type MarketItem, type MasterData, type Rec,
 } from './master'
 import { DonutChart, FlowBars, WaveChart } from './Charts'
 
-type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos'
+type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution'
 const SECTIONS: [Section, string, string][] = [
   ['apartamento', '🏢', 'Apartamento + Condomínio'], ['mercado', '🛒', 'Mercado'],
   ['investimentos', '📈', 'Investimentos'], ['empresa', '🏍️', 'Empresa · Delivery · Achadinhos'],
   ['saude', '❤️', 'Saúde, Fitness e Academia'], ['academy', '🎓', 'KR Academy + Biblioteca'],
   ['fiscal', '🦁', 'Fiscal PRO'], ['agenda', '📅', 'Organização e Agenda'],
+  ['familia', '🌳', 'Família e Árvore Genealógica'], ['evolution', '🚀', 'Evolution 2027–2030'],
   ['graficos', '🌊', 'Gráficos de Banco e Saldo'], ['ideias', '💡', '10 Ideias Novas'],
 ]
 
@@ -36,6 +38,8 @@ export default function Master({ data, setData, master, setMaster, sound, notify
         {section === 'agenda' && <RecList title="📅 Organização e Agenda" hint="Contas, metas, treino, estudos, dividendos e compromissos. Valor opcional (0 = só lembrete)."
           items={master.agenda} onChange={(agenda) => set({ agenda })} notify={notify} amountLabel="Valor (R$, opcional)" />}
         {section === 'graficos' && <Graficos data={data} master={master} />}
+        {section === 'familia' && <Familia master={master} set={set} notify={notify} />}
+        {section === 'evolution' && <Evolution />}
         {section === 'ideias' && <Ideias data={data} master={master} set={set} notify={notify} />}
       </section>
     )
@@ -94,14 +98,54 @@ function RecList({ title, hint, items, onChange, notify, amountLabel = 'Valor (R
 }
 
 function Apartamento({ data, setData, master, set, notify }: { data: AppData; setData: (d: AppData) => void; master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
+  const [kind, setKind] = useState(CONDO_TYPES[0]); const [desc, setDesc] = useState(''); const [value, setValue] = useState('')
+  const [competence, setCompetence] = useState(todayISO().slice(0, 7)); const [dueDate, setDueDate] = useState(todayISO())
+  const [bank, setBank] = useState(''); const [editingId, setEditingId] = useState<string | null>(null)
+  const month = todayISO().slice(0, 7); const year = todayISO().slice(0, 4)
   const condoTotal = master.condo.reduce((s, i) => s + i.amountCents, 0)
+  const monthTotal = master.condo.filter((i) => (i.competence || i.date.slice(0, 7)) === month).reduce((s, i) => s + i.amountCents, 0)
+  const monthPaid = master.condo.filter((i) => (i.competence || i.date.slice(0, 7)) === month && i.status === 'pago').reduce((s, i) => s + i.amountCents, 0)
+  const yearTotal = master.condo.filter((i) => (i.competence || i.date).startsWith(year)).reduce((s, i) => s + i.amountCents, 0)
+
+  const reverseTx = (rec: Rec) => {
+    if (!rec.txId) return
+    const tx = data.txs.find((t) => t.id === rec.txId)
+    if (tx) setData({ ...data, txs: data.txs.filter((t) => t.id !== rec.txId), accounts: applyTxToAccounts(data.accounts, tx, -1) })
+  }
   const payCondo = (rec: Rec) => {
+    if (rec.status === 'pago') { // desmarcar com reversão do lançamento único
+      reverseTx(rec)
+      set({ condo: master.condo.map((x) => x.id === rec.id ? { ...x, status: 'pendente', txId: undefined } : x) })
+      notify('↩️ Pagamento desmarcado e lançamento revertido.')
+      return
+    }
     if (!master.condoOccupied) { notify('🏢 Ainda não ocupado: não lanço cobrança antes da ocupação, como você pediu.'); return }
-    if (rec.status === 'pago') { notify('Essa cobrança já foi paga e lançada uma única vez.'); return }
-    const tx: Tx = { id: uid(), type: 'despesa', description: `Condomínio: ${rec.title}`, category: 'Apartamento', amountCents: rec.amountCents, date: todayISO(), paid: true, createdAt: new Date().toISOString() }
+    const tx: Tx = { id: uid(), type: 'despesa', description: `Condomínio: ${rec.kind || rec.title}`, category: 'Apartamento', amountCents: rec.amountCents, date: todayISO(), paid: true, createdAt: new Date().toISOString() }
     setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
-    set({ condo: master.condo.map((x) => x.id === rec.id ? { ...x, status: 'pago' } : x) })
+    set({ condo: master.condo.map((x) => x.id === rec.id ? { ...x, status: 'pago', txId: tx.id } : x) })
     notify('✅ Pago e lançado uma única vez em Minhas Despesas.')
+  }
+  const removeCondo = (rec: Rec) => {
+    reverseTx(rec)
+    set({ condo: master.condo.filter((x) => x.id !== rec.id) })
+    notify('🗑️ Cobrança excluída' + (rec.txId ? ' e lançamento revertido.' : '.'))
+  }
+  const saveCondo = () => {
+    if (parseMoney(value) <= 0) { notify('Informe o valor da cobrança.'); return }
+    const base: Rec = {
+      id: editingId || uid(), title: desc.trim() || kind, kind, amountCents: parseMoney(value),
+      date: dueDate, dueDate, competence, bank: bank.trim(), extra: desc.trim(),
+      status: editingId ? (master.condo.find((x) => x.id === editingId)?.status || 'pendente') : 'pendente',
+      txId: editingId ? master.condo.find((x) => x.id === editingId)?.txId : undefined,
+    }
+    set({ condo: editingId ? master.condo.map((x) => x.id === editingId ? base : x) : [base, ...master.condo] })
+    setDesc(''); setValue(''); setBank(''); setEditingId(null)
+    notify(editingId ? '✅ Cobrança atualizada.' : '🧾 Cobrança cadastrada (sem lançar no saldo até pagar).')
+  }
+  const editCondo = (rec: Rec) => {
+    setEditingId(rec.id); setKind(rec.kind || CONDO_TYPES[0]); setDesc(rec.extra || '')
+    setValue((rec.amountCents / 100).toFixed(2).replace('.', ',')); setCompetence(rec.competence || rec.date.slice(0, 7))
+    setDueDate(rec.dueDate || rec.date); setBank(rec.bank || '')
   }
   return (
     <>
@@ -111,19 +155,37 @@ function Apartamento({ data, setData, master, set, notify }: { data: AppData; se
         items={master.apartment} onChange={(apartment) => set({ apartment })} notify={notify} />
       <div className="card">
         <h3>🏢 KR Condomínio</h3>
-        <p className="hint">Taxa mensal <b>estimada</b> (não é cobrança confirmada). Edite quando tiver o boleto real. Sem duplicar serviços inclusos na taxa.</p>
+        <p className="hint">Taxa mensal <b>estimada</b> (não é cobrança confirmada). Edite quando tiver o boleto real. Sem duplicar serviços inclusos na taxa; não reduz saldo antes de pagar.</p>
         <label>Taxa estimada (R$/mês)<input inputMode="decimal" defaultValue={(master.condoFeeCents / 100).toFixed(2).replace('.', ',')}
           onChange={(e) => set({ condoFeeCents: parseMoney(e.target.value) })} /></label>
         <label className="check"><input type="checkbox" checked={master.condoOccupied} onChange={(e) => set({ condoOccupied: e.target.checked })} /> Já estou morando (ocupado)</label>
-        <p>Estimativa anual: <b>{brl(master.condoFeeCents * 12)}</b> · cobranças cadastradas: <b>{brl(condoTotal)}</b></p>
+        <p>Estimativa anual: <b>{brl(master.condoFeeCents * 12)}</b> · total do mês: <b>{brl(monthTotal)}</b> · pago no mês: <b className="green">{brl(monthPaid)}</b> · total do ano: <b>{brl(yearTotal)}</b> · cadastrado: {brl(condoTotal)}</p>
+        {master.condo.length === 0 && <p className="empty">Nenhuma cobrança cadastrada — começa vazio, sem inventar boleto.</p>}
         {master.condo.map((i) => (
-          <div key={i.id} className="txrow recrow"><div className="txmain"><strong>{i.title}</strong><small>{i.date.split('-').reverse().join('/')} · {i.status}</small></div>
-            <div className="txside"><b>{brl(i.amountCents)}</b><div className="row small"><button onClick={() => payCondo(i)}>Pagar e lançar</button>
-              <button onClick={() => set({ condo: master.condo.filter((x) => x.id !== i.id) })}>Excluir</button></div></div></div>
+          <div key={i.id} className="txrow recrow"><div className="txmain"><strong>{i.kind || i.title}</strong>
+            <small>{i.extra && i.extra !== i.kind ? `${i.extra} · ` : ''}competência {i.competence || i.date.slice(0, 7)} · vence {(i.dueDate || i.date).split('-').reverse().join('/')}{i.bank ? ` · ${i.bank}` : ''} · <span className={i.status === 'pago' ? 'green' : 'orange'}>{i.status}</span></small></div>
+            <div className="txside"><b>{brl(i.amountCents)}</b><div className="row small">
+              <button onClick={() => payCondo(i)}>{i.status === 'pago' ? 'Desmarcar' : 'Pagar e lançar'}</button>
+              <button onClick={() => editCondo(i)}>Editar</button>
+              <button onClick={() => removeCondo(i)}>Excluir</button></div></div></div>
         ))}
       </div>
-      <RecList title="🧾 Cobranças do condomínio" hint="Taxa, água, gás, energia comum, fundo de reserva, manutenção, portaria, limpeza, extraordinárias — conforme boleto."
-        items={[]} onChange={(r) => set({ condo: [...r, ...master.condo] })} notify={notify} />
+      <div className="card">
+        <h3>🧾 {editingId ? 'Editar cobrança' : 'Nova cobrança do condomínio'}</h3>
+        <p className="hint">Os 11 tipos do seu pacote, conforme o boleto. Anexos e notificações: pendentes, não fingidos.</p>
+        <label>Tipo<select value={kind} onChange={(e) => setKind(e.target.value)}>{CONDO_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
+        <label>Descrição / observação<input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Opcional" /></label>
+        <div className="grid2">
+          <label>Valor (R$)<input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="320,00" /></label>
+          <label>Competência<input type="month" value={competence} onChange={(e) => setCompetence(e.target.value)} /></label>
+        </div>
+        <div className="grid2">
+          <label>Vencimento<input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>
+          <label>Banco (referência)<input value={bank} onChange={(e) => setBank(e.target.value)} placeholder="Ex.: CAIXA" /></label>
+        </div>
+        <button className="primary big" onClick={saveCondo}>{editingId ? 'Salvar alteração' : 'Cadastrar cobrança'}</button>
+        {editingId && <button className="big" onClick={() => setEditingId(null)}>Cancelar edição</button>}
+      </div>
     </>
   )
 }
@@ -325,6 +387,83 @@ function Graficos({ data, master }: { data: AppData; master: MasterData }) {
         <p className="hint">Total nas contas: {brl(totalBalance(data.accounts))}</p></div>
       <div className="card"><DonutChart title="🎯 Caixinhas do Kreito" items={data.pots.map((p) => ({ label: `${p.emoji} ${p.name}`, cents: p.savedCents }))} /></div>
       <div className="card"><DonutChart title="📈 Investimentos" items={master.assets.map((a) => ({ label: a.ticker, cents: assetValue(a) }))} /></div>
+    </>
+  )
+}
+
+function Familia({ master, set, notify }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
+  const family = master.family || []
+  const [name, setName] = useState(''); const [relation, setRelation] = useState(FAMILY_RELATIONS[2])
+  const [birth, setBirth] = useState(''); const [notes, setNotes] = useState(''); const [linkedToId, setLinkedToId] = useState('')
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const save = () => {
+    if (!name.trim()) { notify('Escreva o nome da pessoa.'); return }
+    const member: FamilyMember = { id: editingId || uid(), name: name.trim(), relation, birth, notes: notes.trim(), linkedToId }
+    set({ family: editingId ? family.map((x) => x.id === editingId ? member : x) : [...family, member] })
+    setName(''); setBirth(''); setNotes(''); setLinkedToId(''); setEditingId(null)
+    notify(editingId ? '🌳 Pessoa atualizada na árvore.' : '🌳 Pessoa adicionada à sua família.')
+  }
+  const edit = (m: FamilyMember) => { setEditingId(m.id); setName(m.name); setRelation(m.relation); setBirth(m.birth); setNotes(m.notes); setLinkedToId(m.linkedToId) }
+  const remove = (m: FamilyMember) => set({ family: family.filter((x) => x.id !== m.id).map((x) => x.linkedToId === m.id ? { ...x, linkedToId: '' } : x) })
+  const nameOf = (id: string) => family.find((x) => x.id === id)?.name
+  return (
+    <>
+      <div className="card hero"><small>🌳 Família</small><h2>Árvore Genealógica</h2>
+        <p>Só as pessoas que você cadastrar, neste aparelho. Nada inventado.</p></div>
+      <div className="card">
+        {family.length === 0 && <p className="empty">Ninguém cadastrado ainda. Comece por você ou por quem você quiser.</p>}
+        {FAMILY_RELATIONS.map((rel) => {
+          const members = family.filter((m) => m.relation === rel)
+          if (!members.length) return null
+          return (
+            <div key={rel}>
+              <h3>{rel}</h3>
+              {members.map((m) => (
+                <div key={m.id} className="txrow recrow family-row">
+                  <div className="txmain"><strong>🌿 {m.name}</strong>
+                    <small>{m.birth ? `nascimento ${m.birth.split('-').reverse().join('/')}` : 'sem data'}{m.linkedToId && nameOf(m.linkedToId) ? ` · ligado(a) a ${nameOf(m.linkedToId)}` : ''}{m.notes ? ` · ${m.notes}` : ''}</small></div>
+                  <div className="row small"><button onClick={() => edit(m)}>Editar</button><button onClick={() => remove(m)}>Excluir</button></div>
+                </div>
+              ))}
+            </div>
+          )
+        })}
+      </div>
+      <div className="card">
+        <h3>{editingId ? '✏️ Editar pessoa' : '➕ Adicionar pessoa'}</h3>
+        <label>Nome<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome completo" /></label>
+        <div className="grid2">
+          <label>Parentesco<select value={relation} onChange={(e) => setRelation(e.target.value)}>{FAMILY_RELATIONS.map((r) => <option key={r}>{r}</option>)}</select></label>
+          <label>Nascimento (opcional)<input type="date" value={birth} onChange={(e) => setBirth(e.target.value)} /></label>
+        </div>
+        <label>Ligado(a) a<select value={linkedToId} onChange={(e) => setLinkedToId(e.target.value)}>
+          <option value="">Ninguém por enquanto</option>
+          {family.filter((m) => m.id !== editingId).map((m) => <option key={m.id} value={m.id}>{m.name} ({m.relation})</option>)}
+        </select></label>
+        <label>Observação<input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Opcional" /></label>
+        <button className="primary big" onClick={save}>{editingId ? 'Salvar alteração' : 'Adicionar à árvore'}</button>
+        {editingId && <button className="big" onClick={() => setEditingId(null)}>Cancelar edição</button>}
+      </div>
+    </>
+  )
+}
+
+function Evolution() {
+  return (
+    <>
+      <div className="card hero"><small>🚀 Evolution</small><h2>Versões e Roadmap</h2>
+        <p>O que já entrou no app e o plano 2027–2030. Roadmap é plano, não promessa de data.</p></div>
+      <div className="card"><h3>🧾 Changelog — o que já entrou</h3>
+        {EVOLUTION_VERSIONS.map(([version, title, desc]) => (
+          <div key={version} className="txrow recrow"><div className="txmain"><strong>{version} · {title}</strong><small>{desc}</small></div><span>✅</span></div>
+        ))}
+      </div>
+      <div className="card"><h3>🗺️ Roadmap 2027–2030</h3>
+        {EVOLUTION_ROADMAP.map(([year, desc]) => (
+          <div key={year} className="txrow recrow"><div className="txmain"><strong>{year}</strong><small>{desc}</small></div><span>🔜</span></div>
+        ))}
+        <p className="hint">Integrações externas só entram com autorização e teste real — nunca simuladas como reais.</p>
+      </div>
     </>
   )
 }

@@ -1,6 +1,13 @@
 import { monthKey, monthTotals, type AppData } from './lib'
 
-export interface Rec { id: string; title: string; amountCents: number; date: string; extra: string; status: string }
+export interface Rec { id: string; title: string; amountCents: number; date: string; extra: string; status: string; kind?: string; competence?: string; dueDate?: string; bank?: string; txId?: string }
+export interface FamilyMember { id: string; name: string; relation: string; birth: string; notes: string; linkedToId: string }
+export const FAMILY_RELATIONS = ['Pai', 'Mãe', 'Filho(a)', 'Irmão/Irmã', 'Avô/Avó', 'Neto(a)', 'Cônjuge', 'Outro']
+/** 11 tipos exatos do protótipo Condominio.html do pacote (2026-12-13). */
+export const CONDO_TYPES = [
+  'Taxa condominial', 'Água', 'Gás', 'Energia comum', 'Fundo de reserva', 'Manutenção',
+  'Segurança e portaria', 'Limpeza', 'Taxa extraordinária', 'Multas e juros', 'Outras cobranças',
+]
 export interface MarketItem { id: string; name: string; qty: number; priceCents: number; store: string; bought: boolean }
 export interface Asset { id: string; ticker: string; kind: string; qty: number; avgCents: number; priceCents: number; dividendCents: number }
 export interface CourseProgress { doneModules: number[] }
@@ -13,13 +20,27 @@ export interface MasterData {
   waterMl: number; bottleMl: number
   tickerManual: string; tickerSource: string; tickerAt: string
   ideasDone: string[]; diary: Rec[]; travel: Rec[]
+  family: FamilyMember[]
 }
 export const emptyMaster: MasterData = {
   condoFeeCents: 32000, condoOccupied: false, condo: [], apartment: [], market: [], assets: [],
   empresa: [], delivery: [], achadinhos: [], health: [], workouts: [], agenda: [], fiscal: [],
   courses: {}, waterMl: 0, bottleMl: 710, tickerManual: '', tickerSource: '', tickerAt: '',
-  ideasDone: [], diary: [], travel: [],
+  ideasDone: [], diary: [], travel: [], family: [],
 }
+
+export const EVOLUTION_VERSIONS: [string, string, string][] = [
+  ['Fase 1', 'Núcleo instalável', 'PIN/login, dashboard, lançamentos, contas, Minhas Despesas, Caixinhas, temas, sons, offline e backup JSON.'],
+  ['Visual + 20 Melhorias', 'Galaxy Premium', 'Interface das referências, resumo roxo, Gasparzinho flutuante, 41 temas, 6 layouts e tela 20 Melhorias com dados reais.'],
+  ['MASTER', 'Departamentos 2027–2030', 'Apartamento/condomínio, mercado, investimentos, empresa/delivery/achadinhos, saúde/academia, Academy, fiscal, agenda, gráficos e 10 ideias novas.'],
+  ['Pacote ZIP', 'Extras do FinanceKR-Pacote.zip', 'Galaxy Edition, temas sazonais, fonte e claro/escuro, Família/árvore, Evolution e 11 tipos de condomínio.'],
+]
+export const EVOLUTION_ROADMAP: [string, string][] = [
+  ['2027', 'Patrimônio: apartamento, consórcio, investimentos e empresa/delivery completos com seus valores reais.'],
+  ['2028', 'Vida: Achadinhos, fitness/academia, agenda e fiscal com registros do dia a dia.'],
+  ['2029', 'Academy e Biblioteca: aulas completas em texto e áudio, player e progresso.'],
+  ['2030', 'Inteligência: Gasparzinho, scanner com revisão, busca universal e simuladores — só integrações autorizadas e testadas.'],
+]
 
 export const PHRASES = [
   '“De moeda em moeda, construindo patrimônio.”',

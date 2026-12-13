@@ -104,3 +104,31 @@ button.big { width:100%; padding:15px; font-size:17px; margin-top:8px; }
 .linkbtn{padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);color:var(--text);text-decoration:none}
 .calc-fab{position:fixed;right:88px;bottom:96px;z-index:15;width:52px;height:52px;border-radius:50%;font-size:24px;background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent)}
 .cover-img{width:100%;border-radius:22px;margin:12px 0 0;display:block;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:0 0 26px color-mix(in srgb,var(--accent) 40%,transparent)}
+
+/* Pacote ZIP: Galaxy Edition, sazonais, fonte e família */
+:root { --font-scale: 1; }
+body { font-size: calc(16px * var(--font-scale)); }
+label { font-size: calc(14px * var(--font-scale)); }
+input, select { font-size: calc(16px * var(--font-scale)); }
+button { font-size: calc(15px * var(--font-scale)); }
+.hint { font-size: calc(14px * var(--font-scale)); }
+.drawer-item { font-size: calc(16px * var(--font-scale)); }
+.check { font-size: calc(16px * var(--font-scale)); }
+.app { min-height: 100dvh; }
+.theme-galaxy-edition {
+  background:
+    radial-gradient(620px 340px at 85% -5%, rgba(255,93,162,.38), transparent 65%),
+    radial-gradient(700px 420px at -10% 22%, rgba(124,58,237,.45), transparent 65%),
+    radial-gradient(520px 300px at 55% 105%, rgba(212,175,55,.28), transparent 65%),
+    radial-gradient(1.5px 1.5px at 18% 12%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 72% 8%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 42% 30%, #ffe9a8 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 42%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 8% 58%, #ffd1e8 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 64% 76%, #fff 50%, transparent 51%),
+    linear-gradient(180deg, #050816, #0a0f2e 55%, #050816);
+}
+.theme-galaxy-edition .topbar { background: transparent; }
+.theme-sazonal { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, var(--bg)), var(--bg) 340px); }
+.theme-sazonal .topbar { background: transparent; }
+.family-row { margin-left: 10px; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); padding-left: 12px; }

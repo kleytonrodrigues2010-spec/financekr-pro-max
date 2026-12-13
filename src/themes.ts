@@ -1,4 +1,4 @@
-export interface Theme { id: string; name: string; emoji: string; bg: string; surface: string; text: string; muted: string; accent: string; accent2: string; coverImage?: string }
+export interface Theme { id: string; name: string; emoji: string; bg: string; surface: string; text: string; muted: string; accent: string; accent2: string; coverImage?: string; group?: 'principal' | 'sazonal'; description?: string }
 export const THEMES: Theme[] = [
   { id: 'galaxy', name: 'Galaxy OS', emoji: '🌌', bg: '#0b1026', surface: '#161d42', text: '#f2f4ff', muted: '#9aa6d8', accent: '#7c5cff', accent2: '#22d3ee' },
   { id: 'rosa', name: 'Rosa Fantasminha', emoji: '👻', bg: '#fff0f6', surface: '#ffffff', text: '#4a1030', muted: '#a05a7d', accent: '#ec4899', accent2: '#f9a8d4' },
@@ -48,3 +48,15 @@ THEMES.push(
 
 // Interface com imagem gerada (2026-12-13): capa selecionável, salva ao escolher
 THEMES.push({ id: 'mapa-master-galaxy', name: 'Mapa Master Galaxy 💙👻', emoji: '💙', bg: '#04122e', surface: '#0a2150', text: '#eaf2ff', muted: '#93b4e8', accent: '#2563eb', accent2: '#22d3ee', coverImage: 'mapa-master-galaxy.webp' })
+
+// Pacote FinanceKR-Pacote.zip (2026-12-13): Galaxy Edition + temas sazonais selecionáveis
+THEMES.push(
+  { id: 'galaxy-edition', name: 'Galaxy Edition', emoji: '🚀', bg: '#050816', surface: '#101736', text: '#f4f1ff', muted: '#a7a8d8', accent: '#d4af37', accent2: '#ff5da2', description: 'Azul-marinho, preto, dourado e rosa, com estrelas e nebulosa roxa 🪐' },
+  { id: 'sazonal-natal', name: 'Natal', emoji: '🎄', bg: '#071a12', surface: '#0f2f20', text: '#f2fff6', muted: '#9fd8b4', accent: '#dc2626', accent2: '#f5c518', group: 'sazonal' },
+  { id: 'sazonal-festas', name: 'Festas', emoji: '🎉', bg: '#1c0b2e', surface: '#31154d', text: '#fff7ed', muted: '#d8b4e8', accent: '#f59e0b', accent2: '#ec4899', group: 'sazonal' },
+  { id: 'sazonal-maes', name: 'Dia das Mães', emoji: '💐', bg: '#2b1020', surface: '#451a33', text: '#fff0f6', muted: '#e8a7c8', accent: '#ec4899', accent2: '#f9a8d4', group: 'sazonal' },
+  { id: 'sazonal-pais', name: 'Dia dos Pais', emoji: '👔', bg: '#0a1a2e', surface: '#142c47', text: '#eaf4ff', muted: '#93b8d8', accent: '#2563eb', accent2: '#38bdf8', group: 'sazonal' },
+  { id: 'sazonal-criancas', name: 'Dia das Crianças', emoji: '🧸', bg: '#10233b', surface: '#1b3a5f', text: '#fffbeb', muted: '#a8c8e8', accent: '#facc15', accent2: '#fb7185', group: 'sazonal' },
+  { id: 'sazonal-namorados', name: 'Dia dos Namorados', emoji: '❤️', bg: '#2b0a14', surface: '#471426', text: '#fff0f3', muted: '#e8a7b8', accent: '#e11d48', accent2: '#fb7185', group: 'sazonal' },
+)
+export const SEASONAL_THEMES = THEMES.filter((t) => t.group === 'sazonal')
