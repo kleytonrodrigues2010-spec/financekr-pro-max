@@ -151,3 +151,23 @@ button { font-size: calc(15px * var(--font-scale)); }
 .fachada-placa{margin:-34px 12px 10px;position:relative;background:rgba(5,8,22,.88);color:#ffea00;border:2px solid #00ff9d;border-radius:12px;padding:8px 12px;font-weight:900;letter-spacing:.08em;text-align:center;text-shadow:0 0 10px #ffea00}
 .hero-img{width:100%;max-height:300px;object-fit:cover;object-position:top;border-radius:16px;display:block;margin-bottom:14px}
 .radio-next{position:fixed;left:14px;bottom:96px;z-index:60;border-radius:999px;padding:8px 12px;font-size:17px;background:rgba(5,8,22,.82);border:1.5px solid #00ff9d;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+
+/* Layouts das 10 referências */
+.theme-ref-kr90-vermelho .cover{background:linear-gradient(120deg,#0a0505 35%,#7f1d1d),radial-gradient(600px 220px at 85% 20%,#e11d2e,#0a0505 60%)}
+.theme-ref-kr90-vermelho .card{border-color:rgba(225,29,46,.55)}
+.theme-ref-patrimonio-azul-ouro .cover{background:linear-gradient(120deg,#04122e 35%,#0a2150),radial-gradient(600px 220px at 85% 20%,#f5c518,#04122e 60%)}
+.theme-ref-patinhas-verde-ouro .cover{background:linear-gradient(120deg,#06231a 35%,#0d3d2c),radial-gradient(600px 220px at 85% 20%,#f5c518,#06231a 60%)}
+.theme-ref-galaxy-roxo{background:radial-gradient(900px 500px at 80% -10%,#4c1d95,transparent),var(--bg)}
+.theme-ref-god-war-gelo .cover{background:linear-gradient(120deg,#08131d 35%,#164e63),radial-gradient(600px 220px at 85% 20%,#bae6fd,#08131d 60%)}
+.theme-ref-miami-neon .card{box-shadow:0 0 18px rgba(255,46,154,.35),0 0 18px rgba(0,229,255,.25)}
+.theme-ref-street-fighter .card{border-width:2px;transform:none}
+.theme-ref-finest-laranja .card{border-radius:26px;box-shadow:0 10px 28px rgba(249,115,22,.18)}
+.theme-ref-finest-laranja .cover{background:linear-gradient(120deg,#f97316,#facc15);color:#2b1605}
+.theme-ref-galaxy-elite-saude .card{border-radius:28px}
+.theme-ref-bolhas{background:radial-gradient(circle at 15% 20%,rgba(34,211,238,.35) 0 60px,transparent 61px),radial-gradient(circle at 85% 30%,rgba(167,139,250,.35) 0 90px,transparent 91px),radial-gradient(circle at 70% 80%,rgba(34,211,238,.25) 0 50px,transparent 51px),var(--bg)}
+.theme-ref-bolhas .card{border-radius:32px;background:color-mix(in srgb,var(--surface) 82%,transparent)}
+.finest-card{border:2px solid #f97316}
+
+.logo-griffe{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:10px;vertical-align:middle;margin-right:8px}
+.oferta-texto{white-space:pre-wrap;background:rgba(0,0,0,.35);padding:12px;border-radius:12px}
+.btnlink{padding:10px 14px;border:1.5px solid var(--accent);border-radius:12px;color:var(--text);text-decoration:none;font-weight:700}

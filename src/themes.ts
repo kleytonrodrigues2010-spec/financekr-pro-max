@@ -1,4 +1,4 @@
-export interface Theme { id: string; name: string; emoji: string; bg: string; surface: string; text: string; muted: string; accent: string; accent2: string; cover?: 'mapa-master-galaxy'; group?: 'principal' | 'sazonal'; description?: string }
+export interface Theme { id: string; name: string; emoji: string; bg: string; surface: string; text: string; muted: string; accent: string; accent2: string; cover?: 'mapa-master-galaxy'; group?: 'principal' | 'sazonal' | 'referencias'; description?: string }
 export const THEMES: Theme[] = [
   { id: 'galaxy', name: 'Galaxy OS', emoji: '🌌', bg: '#0b1026', surface: '#161d42', text: '#f2f4ff', muted: '#9aa6d8', accent: '#7c5cff', accent2: '#22d3ee' },
   { id: 'rosa', name: 'Rosa Fantasminha', emoji: '👻', bg: '#fff0f6', surface: '#ffffff', text: '#4a1030', muted: '#a05a7d', accent: '#ec4899', accent2: '#f9a8d4' },
@@ -83,3 +83,28 @@ THEMES.push(
   { id: 'champagne-luxury', name: 'Champagne Luxury', emoji: '🥂', bg: '#211a08', surface: '#3a2f12', text: '#fffbeb', muted: '#d8c58a', accent: '#d4af37', accent2: '#fde68a' },
   { id: 'tricolor-kr', name: 'Tricolor KR', emoji: '🔴', bg: '#12060a', surface: '#241016', text: '#fff5f5', muted: '#d8a7b0', accent: '#e11d2e', accent2: '#111827' },
 )
+
+// 10 referências de interface enviadas em 2026-12-13 (referencias/ref-01..10).
+// Valores nas imagens são exemplos de interface, nunca saldos reais.
+THEMES.push(
+  { id: 'ref-kr90-vermelho', name: 'FinanceKR PRO 9.0 Carro KR', emoji: '🏎️', bg: '#0a0505', surface: '#1f0a0a', text: '#fff5f5', muted: '#d8a7a7', accent: '#e11d2e', accent2: '#facc15', group: 'referencias', description: 'Vermelho/preto carro KR' },
+  { id: 'ref-patrimonio-azul-ouro', name: 'Patrimônio Dourado/Azul', emoji: '🏆', bg: '#04122e', surface: '#0a2150', text: '#fff7dd', muted: '#a8bde0', accent: '#f5c518', accent2: '#2563eb', group: 'referencias' },
+  { id: 'ref-patinhas-verde-ouro', name: 'Tio Patinhas Verde/Dourado', emoji: '💰', bg: '#06231a', surface: '#0d3d2c', text: '#fffbeb', muted: '#a7d8b8', accent: '#22c55e', accent2: '#f5c518', group: 'referencias' },
+  { id: 'ref-galaxy-roxo', name: 'Galaxy Roxo', emoji: '🌌', bg: '#150733', surface: '#261254', text: '#f3eaff', muted: '#b79ae8', accent: '#8b5cf6', accent2: '#e879f9', group: 'referencias' },
+  { id: 'ref-god-war-gelo', name: 'God of War Gelo', emoji: '❄️', bg: '#08131d', surface: '#12283a', text: '#eaf6ff', muted: '#93b8cc', accent: '#7dd3fc', accent2: '#e11d2e', group: 'referencias' },
+  { id: 'ref-miami-neon', name: 'Miami Neon Ref', emoji: '🌴', bg: '#1b0533', surface: '#2d0a52', text: '#fff0fa', muted: '#d8a7e8', accent: '#ff2e9a', accent2: '#00e5ff', group: 'referencias' },
+  { id: 'ref-street-fighter', name: 'Street Fighter Ref', emoji: '🥊', bg: '#17051f', surface: '#2b0a3d', text: '#fff3e6', muted: '#d8a7c4', accent: '#ff6b00', accent2: '#facc15', group: 'referencias' },
+  { id: 'ref-finest-laranja', name: 'Finest Laranja', emoji: '🧡', bg: '#fff7ed', surface: '#ffffff', text: '#2b1605', muted: '#9a6a4a', accent: '#f97316', accent2: '#facc15', group: 'referencias', description: 'Dashboard pessoal: gastos fixos/variáveis e evolução ondulada' },
+  { id: 'ref-galaxy-elite-saude', name: 'Galaxy Elite Saúde', emoji: '💜', bg: '#1e0a3d', surface: '#2f1460', text: '#f5efff', muted: '#bfa8e8', accent: '#a855f7', accent2: '#22c55e', group: 'referencias' },
+  { id: 'ref-bolhas', name: 'Bolhas Galaxy', emoji: '🫧', bg: '#0c1a24', surface: '#17303f', text: '#ecfeff', muted: '#8fc4d4', accent: '#22d3ee', accent2: '#a78bfa', group: 'referencias' },
+)
+
+// Referências lote 2 (2026-12-13)
+THEMES.push(
+  { id: 'ref2-galaxy-carro', name: 'Galaxy Carro KR', emoji: '🏎️', bg: '#120826', surface: '#221040', text: '#f4ffe6', muted: '#b8a7e0', accent: '#a3e635', accent2: '#a855f7', group: 'referencias' },
+  { id: 'ref2-elite-saude-clima', name: 'Galaxy Elite Saúde/Clima', emoji: '🌤️', bg: '#1e0a3d', surface: '#2f1460', text: '#f5efff', muted: '#bfa8e8', accent: '#38bdf8', accent2: '#a855f7', group: 'referencias' },
+  { id: 'ref2-street-fighter', name: 'Street Fighter Arena', emoji: '🥊', bg: '#1a0510', surface: '#330a1e', text: '#fff3e6', muted: '#d8a7b8', accent: '#ff6b00', accent2: '#e11d2e', group: 'referencias' },
+  { id: 'ref2-meu-ape-tricolor', name: 'Meu Apê Tricolor', emoji: '🏢', bg: '#12060a', surface: '#241016', text: '#fff5f5', muted: '#d8a7b0', accent: '#e11d2e', accent2: '#ffffff', group: 'referencias' },
+)
+
+export const REFERENCE_THEMES = THEMES.filter((t) => t.group === 'referencias')

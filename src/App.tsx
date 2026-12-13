@@ -18,6 +18,36 @@ import { supabase, supabaseConfigured } from './supabase'
 const DATA_KEY = 'financekr-max-data-v1'
 const SETTINGS_KEY = 'financekr-max-settings-v1'
 const PIN_KEY = 'financekr-max-pin-hash'
+const PASSKEY_KEY = 'financekr-max-passkey-id'
+export async function passkeyRegister(): Promise<boolean> {
+  try {
+    if (!window.PublicKeyCredential) return false
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: 'FinanceKR PRO MAX' },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'kleyton', displayName: 'Kleyton' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+      timeout: 60000,
+    } }) as PublicKeyCredential | null
+    if (!cred) return false
+    localStorage.setItem(PASSKEY_KEY, btoa(String.fromCharCode(...new Uint8Array(cred.rawId))))
+    return true
+  } catch { return false }
+}
+export async function passkeyUnlock(): Promise<boolean> {
+  try {
+    const saved = localStorage.getItem(PASSKEY_KEY)
+    if (!saved || !window.PublicKeyCredential) return false
+    const id = Uint8Array.from(atob(saved), (c) => c.charCodeAt(0))
+    const cred = await navigator.credentials.get({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: [{ type: 'public-key', id }],
+      userVerification: 'required', timeout: 60000,
+    } })
+    return Boolean(cred)
+  } catch { return false }
+}
 const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 type Tab = 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'ajustes'
@@ -191,6 +221,8 @@ function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => voi
             <p className="hint">Modo local: seus dados ficam neste aparelho, com salvamento automático e backup em arquivo. Para login com e-mail e senha e sincronização, conecte o Supabase gratuito (veja o README).</p>
           </>
         )}
+        {localStorage.getItem(PASSKEY_KEY) && <button className="primary big" onClick={async () => { if (await passkeyUnlock()) onUnlock(); else setError('Face ID/passkey não confirmado — use PIN ou e-mail/senha.') }}>🔓 Entrar com Face ID / passkey</button>}
+        <p className="hint">Face ID/passkey (WebAuthn) quando o aparelho e navegador suportam; no PWA pode variar — PIN e e-mail/senha continuam como alternativa honesta.</p>
         {error && <p className="error">{error}</p>}
       </div>
     </div>
@@ -316,7 +348,16 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, showCov
           </div>
         )}
       </div>
-       {!settings.cleanMode && <>
+       <div className="card finest-card">
+        <h3>🧡 Finest — gastos fixos x variáveis</h3>
+        {(() => { const fixas = ['Aluguel','Apartamento','Contas','Assinaturas','Caixa Habitação','Cartão Caixa','Cartão Nubank','Cartão Mercado Pago','Cartão PicPay','Cartão Itaú','Cartão Santander','Cartão Inter','Cartão Koin']
+          const doMes = data.txs.filter((t) => t.type === 'despesa' && monthKey(t.date) === month)
+          const fixo = doMes.filter((t) => fixas.includes(t.category)).reduce((a, t) => a + t.amountCents, 0)
+          const variavel = doMes.reduce((a, t) => a + t.amountCents, 0) - fixo
+          return <div className="grid2"><div><small>Fixos do mês</small><strong>{money(fixo)}</strong></div><div><small>Variáveis do mês</small><strong>{money(variavel)}</strong></div></div> })()}
+        <p className="hint">Evolução do saldo ondulada logo abaixo. Valores das imagens de referência são exemplos, não seus saldos.</p>
+      </div>
+      {!settings.cleanMode && <>
       <div className="card"><WaveChart title="🌊 Saldo ondulado (fluxo acumulado)" points={balanceSeries(data)} /></div>
       <div className="card"><FlowBars rows={monthlyFlow(data)} /></div>
       <div className="card"><DonutChart title="🍩 Saldo por banco" items={data.accounts.map((a) => ({ label: a.name, cents: a.balanceCents }))} /></div>
@@ -624,7 +665,17 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
         <h3>🎨 Temas</h3>
         <p className="hint">Inclui 🚀 Galaxy Edition (azul-marinho, preto, dourado e rosa, estrelas e nebulosa) e os temas sazonais do pacote.</p>
         <div className="themes">
-          {THEMES.filter((t) => t.group !== 'sazonal').map((t) => (
+          {THEMES.filter((t) => t.group !== 'sazonal' && t.group !== 'referencias').map((t) => (
+            <button key={t.id} className={settings.themeId === t.id ? 'theme active' : 'theme'}
+              style={{ background: t.surface, color: t.text, borderColor: t.accent }}
+              onClick={() => setSettings({ ...settings, themeId: t.id })}>
+              <span>{t.emoji}</span><small>{t.name}</small>
+            </button>
+          ))}
+        </div>
+        <h3 style={{ marginTop: 18 }}>🖼️ Interfaces das suas referências (10)</h3>
+        <div className="themes">
+          {THEMES.filter((t) => t.group === 'referencias').map((t) => (
             <button key={t.id} className={settings.themeId === t.id ? 'theme active' : 'theme'}
               style={{ background: t.surface, color: t.text, borderColor: t.accent }}
               onClick={() => setSettings({ ...settings, themeId: t.id })}>
@@ -679,6 +730,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
         <p className="hint">{supabaseConfigured ? `Conectado${userEmail ? ` como ${userEmail}` : ''} (Supabase).` : 'Modo local com PIN. Conecte o Supabase gratuito para e-mail/senha e sincronização (README).'}</p>
         <div className="row">
           {!supabaseConfigured && <button onClick={changePin}>Trocar PIN</button>}
+          <button onClick={async () => notify(await passkeyRegister() ? '🔐 Face ID/passkey cadastrado neste aparelho!' : '⚠️ Este aparelho/navegador não permitiu passkey agora.')}>Cadastrar Face ID / passkey</button>
           <button onClick={signOut}>Bloquear o app</button>
         </div>
         <p className="hint">No iPhone instalado na Tela de Início, o Face ID do aparelho protege a abertura. Face ID dentro do app só existe em app de loja.</p>

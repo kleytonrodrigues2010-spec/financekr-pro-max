@@ -1,5 +1,5 @@
 import { MELHORIAS_10, YoutubeSpotify } from './Media'
-import { FACHADA_IMG } from './images'
+import { FACHADA_IMG, LOGO_IMG } from './images'
 import { useMemo, useState } from 'react'
 import { applyTxToAccounts, brl, parseMoney, playMoneySound, playSound, todayISO, totalBalance, uid, type AppData, type Tx } from './lib'
 import {
@@ -11,8 +11,9 @@ import {
 import { DonutChart, FlowBars, WaveChart } from './Charts'
 import { ConsorcioCard, Financiamento } from './Financiamento'
 import Entregas from './Entregas'
+import Scanner from './Scanner'
 
-type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution'
+type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution' | 'mei' | 'exportacao' | 'enxoval' | 'ofertas' | 'educacao' | 'scanner'
 const SECTIONS: [Section, string, string][] = [
   ['apartamento', '🏢', 'Apartamento + Condomínio'], ['mercado', '🛒', 'Mercado'],
   ['investimentos', '📈', 'Investimentos'], ['empresa', '🏍️', 'Empresa · Delivery · Achadinhos'],
@@ -20,6 +21,9 @@ const SECTIONS: [Section, string, string][] = [
   ['fiscal', '🦁', 'Fiscal PRO'], ['agenda', '📅', 'Organização e Agenda'],
   ['familia', '🌳', 'Família e Árvore Genealógica'], ['evolution', '🚀', 'Evolution 2027–2030'],
   ['graficos', '🌊', 'Gráficos de Banco e Saldo'], ['ideias', '💡', '10 Ideias Novas'],
+  ['mei', '🦁', 'Painel MEI + Achadinhos'], ['exportacao', '💾', 'Central Exportação e Backup'],
+  ['enxoval', '🛋️', 'Vitrine Enxoval Achadinhos'], ['ofertas', '🔗', 'Gerador Ofertas e Links IA'],
+  ['educacao', '🎧', 'Educação Hub e Audiolivros'], ['scanner', '👻', 'Gasparzinho Voz e Comprovante'],
 ]
 
 export default function Master({ data, setData, master, setMaster, sound, notify }: {
@@ -44,6 +48,12 @@ export default function Master({ data, setData, master, setMaster, sound, notify
         {section === 'graficos' && <Graficos data={data} master={master} />}
         {section === 'familia' && <Familia master={master} set={set} notify={notify} />}
         {section === 'evolution' && <Evolution />}
+        {section === 'mei' && <PainelMei master={master} set={set} notify={notify} />}
+        {section === 'exportacao' && <Exportacao data={data} master={master} notify={notify} />}
+        {section === 'enxoval' && <RecList title="🛋️ Vitrine Enxoval Achadinhos" hint="Itens do enxoval/reforma com preço e link de afiliado na observação. Valores das imagens são exemplos." items={master.achadinhos} onChange={(achadinhos) => set({ achadinhos })} notify={notify} />}
+        {section === 'ofertas' && <GeradorOfertas notify={notify} />}
+        {section === 'educacao' && <EducacaoHub />}
+        {section === 'scanner' && <Scanner data={data} setData={setData} notify={notify} />}
         {section === 'ideias' && <><YoutubeSpotify /><Ideias10 /><Ideias data={data} master={master} set={set} notify={notify} /></>}
       </section>
     )
@@ -155,7 +165,7 @@ function Apartamento({ data, setData, master, set, notify }: { data: AppData; se
     <>
       <div className="card hero apto-hero">
         <img className="fachada-img" src={FACHADA_IMG} alt="Fachada do condomínio Griffe Club Sapopemba" />
-        <div className="fachada-placa">🏢 GRIFFE CLUB SAPOPEMBA</div>
+        <div className="fachada-placa"><img className="logo-griffe" src={LOGO_IMG} alt="Logo Griffe Club Sapopemba" /> GRIFFE CLUB SAPOPEMBA · EPH · Torre B · Unidade 712</div>
         <small>🏠 Griffe Club Sapopemba · 38,2 m²</small><h2>Apartamento</h2>
         <p>CAIXA PRICE 420 meses e INCC são referências do MASTER a confirmar no contrato. Valores do seu backup já vêm preenchidos e editáveis abaixo.</p></div>
       <Financiamento master={master} set={set} notify={notify} />
@@ -500,4 +510,55 @@ function Ideias({ data, master, set, notify }: { data: AppData; master: MasterDa
       <RecList title="✈️ Modo Viagem" hint="Orçamento e gastos da viagem separados do mês." items={master.travel} onChange={(travel) => set({ travel })} notify={notify} />
     </>
   )
+}
+
+function PainelMei({ master, set, notify }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
+  const [limite, setLimite] = useState(() => localStorage.getItem('kr-mei-limite') || '')
+  const [das, setDas] = useState(() => localStorage.getItem('kr-mei-das') || '')
+  const comissoes = master.achadinhos.reduce((a, i) => a + i.amountCents, 0)
+  const limiteCents = parseMoney(limite)
+  const pct = limiteCents > 0 ? Math.min(100, Math.round((comissoes / limiteCents) * 100)) : 0
+  return (<>
+    <div className="card hero"><small>🦁 Painel MEI</small><h2>Termômetro do limite</h2>
+      <p>Comissões Achadinhos registradas: <b>{brl(comissoes)}</b>. Confira o teto oficial do ano no Portal do Empreendedor — não uso valor de imagem como real.</p>
+      <div className="bar"><span style={{ width: pct + '%' }} /></div><p>{pct}% do limite informado</p>
+      <label>Limite MEI anual informado por você (R$)<input inputMode="decimal" value={limite} onChange={(e) => { setLimite(e.target.value); localStorage.setItem('kr-mei-limite', e.target.value) }} placeholder="Confira o teto oficial" /></label>
+      <label>DAS mensal (R$)<input inputMode="decimal" value={das} onChange={(e) => { setDas(e.target.value); localStorage.setItem('kr-mei-das', e.target.value) }} placeholder="Valor do seu DAS" /></label>
+      <p className="hint">DAS vence todo mês (geralmente dia 20) — confirme no PGMEI oficial. Bancos: Nubank · Itaú · Caixa · Mercado Pago.</p>
+    </div>
+    <RecList title="🛍️ Achadinhos — comissões" hint="Registre cada comissão recebida/pendente (Shopee, Mercado Livre, TikTok Shop). Soma alimenta o termômetro MEI acima." items={master.achadinhos} onChange={(achadinhos) => set({ achadinhos })} notify={notify} />
+  </>)
+}
+function Exportacao({ data, master, notify }: { data: AppData; master: MasterData; notify: (m: string) => void }) {
+  const baixar = (nome: string, conteudo: string, tipo: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo })); a.download = nome; a.click(); URL.revokeObjectURL(a.href); notify('💾 Arquivo baixado!') }
+  const csv = 'descricao;categoria;valor;data;pago\n' + data.txs.map((t) => [t.description, t.category, (t.amountCents / 100).toFixed(2).replace('.', ','), t.date, t.paid ? 'sim' : 'nao'].join(';')).join('\n')
+  return <div className="card"><h3>💾 Central de Exportação e Backup</h3>
+    <p className="hint">Backup completo também em Ajustes. Aqui: exportação rápida dos seus dados reais deste aparelho.</p>
+    <div className="row">
+      <button className="primary" onClick={() => baixar('financekr-backup.json', JSON.stringify({ data, master }, null, 2), 'application/json')}>Backup JSON</button>
+      <button onClick={() => baixar('financekr-lancamentos.csv', csv, 'text/csv')}>Lançamentos CSV</button>
+      <button onClick={() => baixar('financekr-resumo.txt', `Contas: ${data.accounts.length} · Lançamentos: ${data.txs.length} · Caixinhas: ${data.pots.length}`, 'text/plain')}>Resumo TXT</button>
+    </div></div>
+}
+function GeradorOfertas({ notify }: { notify: (m: string) => void }) {
+  const [produto, setProduto] = useState(''); const [preco, setPreco] = useState(''); const [link, setLink] = useState('')
+  const texto = produto ? `🔥 ${produto}${preco ? ' por ' + preco : ''}!\n👉 ${link || 'link de afiliado aqui'}\n⚠️ Link de afiliado: posso ganhar comissão, sem custo extra pra você.` : ''
+  return <div className="card"><h3>🔗 Gerador de Ofertas e Links IA</h3>
+    <label>Produto<input value={produto} onChange={(e) => setProduto(e.target.value)} placeholder="Nome do achadinho" /></label>
+    <label>Preço (confira na loja)<input value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="R$ 19,00" /></label>
+    <label>Seu link de afiliado<input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Cole seu link Shopee/TikTok/Mercado Livre" /></label>
+    {texto && <><pre className="oferta-texto">{texto}</pre><button className="primary" onClick={() => { void navigator.clipboard?.writeText(texto); notify('📋 Oferta copiada!') }}>Copiar oferta</button></>}
+    <p className="hint">Preço e comissão só os reais da loja — nada inventado.</p></div>
+}
+function EducacaoHub() {
+  return <div className="card"><h3>🎧 Educação Hub — cursos e audiolivros</h3>
+    <p className="hint">Cursos completos na seção KR Academy. Audiolivros e leitura gratuitos oficiais:</p>
+    <div className="row">
+      <a className="btnlink" href="https://librivox.org" target="_blank" rel="noreferrer">🎧 LibriVox</a>
+      <a className="btnlink" href="https://www.gutenberg.org" target="_blank" rel="noreferrer">📚 Gutenberg</a>
+      <a className="btnlink" href="https://www.dominiopublico.gov.br" target="_blank" rel="noreferrer">🇧🇷 Domínio Público</a>
+      <a className="btnlink" href="https://www.ev.org.br" target="_blank" rel="noreferrer">🎓 Fundação Bradesco</a>
+      <a className="btnlink" href="https://sebrae.com.br" target="_blank" rel="noreferrer">🚀 Sebrae</a>
+    </div>
+    <p className="hint">👻 Gasparzinho OCR/voz: scanner de comprovante e comando de voz completos dependem de integração autorizada; hoje o lançamento rápido por texto no Gasparzinho já funciona. Bancos do hub: Nubank · Itaú · Caixa · Mercado Pago.</p></div>
 }

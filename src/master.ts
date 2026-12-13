@@ -220,15 +220,29 @@ export const EVOLUTION_ROADMAP: [string, string][] = [
   ['2030', 'Inteligência: Gasparzinho, scanner com revisão, busca universal e simuladores — só integrações autorizadas e testadas.'],
 ]
 
-export const PHRASES = [
-  '“De moeda em moeda, construindo patrimônio.”',
-  '“O Senhor é o meu pastor; nada me faltará.” — Salmo 23:1',
-  '“Quem guarda um pouco todo mês, um dia guarda muito.”',
-  '“Antes de comprar, pergunte: cabe no meu limite?”',
-  '“Reserva primeiro, gasto depois.”',
-  '“Aprender 5 minutos por dia muda o ano inteiro.”',
+export const DAILY_MESSAGES: { tema: string; texto: string; fonte: string }[] = [
+  { tema: '💰 Finanças', texto: 'De moeda em moeda, construindo patrimônio.', fonte: 'FinanceKR PRO MAX' },
+  { tema: '📈 Investimentos', texto: 'O tempo no mercado costuma vencer tentar adivinhar o mercado.', fonte: 'Princípio clássico de investimentos' },
+  { tema: '🚀 Empreendedorismo', texto: 'Comece pequeno, venda todo dia, reinvista no que funciona.', fonte: 'Sebrae — gestão de pequenos negócios' },
+  { tema: '📚 Livro', texto: 'Pague-se primeiro: guarde antes de gastar.', fonte: 'O Homem Mais Rico da Babilônia — George S. Clason' },
+  { tema: '💰 Finanças', texto: 'Reserva primeiro, gasto depois.', fonte: 'FinanceKR PRO MAX' },
+  { tema: '🌎 Economia', texto: 'Inflação é o imposto silencioso: dinheiro parado perde poder de compra.', fonte: 'Banco Central — educação financeira' },
+  { tema: '📚 Livro', texto: 'Hábitos pequenos, repetidos, viram resultado grande.', fonte: 'Hábitos Atômicos — James Clear' },
+  { tema: '📈 Investimentos', texto: 'Diversificar é não depender de uma única fonte.', fonte: 'B3 Educação' },
+  { tema: '🚀 Empreendedorismo', texto: 'Quem conhece o cliente, vende sem empurrar.', fonte: 'Sebrae — marketing para pequenos negócios' },
+  { tema: '📚 Livro', texto: 'Ativos colocam dinheiro no bolso; passivos tiram.', fonte: 'Pai Rico, Pai Pobre — Robert Kiyosaki' },
+  { tema: '💰 Finanças', texto: 'Antes de comprar, pergunte: cabe no meu limite?', fonte: 'FinanceKR PRO MAX' },
+  { tema: '🌎 Economia', texto: 'Juros compostos trabalham a favor de quem guarda e contra quem deve.', fonte: 'Banco Central — educação financeira' },
+  { tema: '📚 Livro', texto: 'Aprender 5 minutos por dia muda o ano inteiro.', fonte: 'KR Academy' },
+  { tema: '🙏 Fé', texto: 'O Senhor é o meu pastor; nada me faltará.', fonte: 'Salmo 23:1' },
 ]
-export const phraseOfDay = (d = new Date()) => PHRASES[(d.getDate() + d.getMonth()) % PHRASES.length]
+export const PHRASES = DAILY_MESSAGES.map((m) => `${m.tema}: “${m.texto}” — ${m.fonte}`)
+export const dailyMessage = (d = new Date()) => {
+  const start = new Date(d.getFullYear(), 0, 0)
+  const day = Math.floor((d.getTime() - start.getTime()) / 86400000)
+  return DAILY_MESSAGES[day % DAILY_MESSAGES.length]
+}
+export const phraseOfDay = (d = new Date()) => { const m = dailyMessage(d); return `${m.tema}: “${m.texto}” — ${m.fonte}` }
 
 /** Série de saldo acumulado por mês (receitas − despesas pagas), para gráfico ondulado. */
 export function balanceSeries(data: AppData, months = 6) {
