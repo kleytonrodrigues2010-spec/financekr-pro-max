@@ -60,3 +60,24 @@ THEMES.push(
   { id: 'sazonal-namorados', name: 'Dia dos Namorados', emoji: '❤️', bg: '#2b0a14', surface: '#471426', text: '#fff0f3', muted: '#e8a7b8', accent: '#e11d48', accent2: '#fb7185', group: 'sazonal' },
 )
 export const SEASONAL_THEMES = THEMES.filter((t) => t.group === 'sazonal')
+
+// 6.0.21: 9 imersivos + Signature (2026-12-13)
+THEMES.push(
+  { id: 'pink-fusion', name: 'Pink Fusion', emoji: '🩷', bg: '#2b0718', surface: '#47102a', text: '#fff0f6', muted: '#e8a7c8', accent: '#ED197B', accent2: '#f9a8d4' },
+  { id: 'blue-ocean', name: 'Blue Ocean', emoji: '🌊', bg: '#04122e', surface: '#0a2150', text: '#eaf2ff', muted: '#93b4e8', accent: '#1254DB', accent2: '#38bdf8' },
+  { id: 'purple-galaxy', name: 'Purple Galaxy', emoji: '🪐', bg: '#150733', surface: '#261254', text: '#f3eaff', muted: '#b79ae8', accent: '#6324CE', accent2: '#e879f9' },
+  { id: 'orange-fire', name: 'Orange Fire', emoji: '🔥', bg: '#240d02', surface: '#3d1a05', text: '#fff4e6', muted: '#e0b48f', accent: '#DF4B08', accent2: '#f59e0b' },
+  { id: 'emerald-life', name: 'Emerald Life', emoji: '💚', bg: '#03231a', surface: '#073d2c', text: '#eafff5', muted: '#8fd8b8', accent: '#087F59', accent2: '#34d399' },
+  { id: 'red-passion', name: 'Red Passion', emoji: '❤️', bg: '#26040e', surface: '#420a1a', text: '#fff0f3', muted: '#e8a7b8', accent: '#BE123C', accent2: '#fb7185' },
+  { id: 'cyan-electric', name: 'Cyan Electric', emoji: '⚡', bg: '#03202b', surface: '#073647', text: '#e6fbff', muted: '#8fc4d4', accent: '#087F9C', accent2: '#22d3ee' },
+  { id: 'gold-luxury', name: 'Gold Luxury', emoji: '🏆', bg: '#1c1503', surface: '#33270a', text: '#fff7dd', muted: '#d8c58a', accent: '#987020', accent2: '#f5c518' },
+  { id: 'burgundy-royal', name: 'Burgundy Royal', emoji: '🍷', bg: '#22060f', surface: '#3a0f1e', text: '#fff0f3', muted: '#d8a7b8', accent: '#9f1239', accent2: '#d4af37' },
+  { id: 'midnight-sapphire', name: 'Midnight Sapphire', emoji: '💙', bg: '#050d24', surface: '#0d1c42', text: '#eaf0ff', muted: '#93a8d8', accent: '#2563eb', accent2: '#93c5fd' },
+  { id: 'sunset-copper', name: 'Sunset Copper', emoji: '🌇', bg: '#240f04', surface: '#3d1e0a', text: '#fff4e6', muted: '#e0b48f', accent: '#c2703d', accent2: '#f59e0b' },
+  { id: 'amethyst-crystal', name: 'Amethyst Crystal', emoji: '🔮', bg: '#1a0a33', surface: '#2d1454', text: '#f3eaff', muted: '#bfa8e8', accent: '#8b5cf6', accent2: '#e9d5ff' },
+  { id: 'forest-gold', name: 'Forest Gold', emoji: '🌲', bg: '#071a10', surface: '#0f2f1e', text: '#f2fff6', muted: '#9fd8b4', accent: '#16a34a', accent2: '#d4af37' },
+  { id: 'carbon-red', name: 'Carbon Red', emoji: '🏎️', bg: '#0a0a0a', surface: '#1c1c1c', text: '#fafafa', muted: '#a3a3a3', accent: '#dc2626', accent2: '#7f1d1d' },
+  { id: 'ocean-aurora', name: 'Ocean Aurora', emoji: '🌌', bg: '#02181f', surface: '#06303d', text: '#e6fffa', muted: '#8fd8cc', accent: '#14b8a6', accent2: '#a78bfa' },
+  { id: 'champagne-luxury', name: 'Champagne Luxury', emoji: '🥂', bg: '#211a08', surface: '#3a2f12', text: '#fffbeb', muted: '#d8c58a', accent: '#d4af37', accent2: '#fde68a' },
+  { id: 'tricolor-kr', name: 'Tricolor KR', emoji: '🔴', bg: '#12060a', surface: '#241016', text: '#fff5f5', muted: '#d8a7b0', accent: '#e11d2e', accent2: '#111827' },
+)

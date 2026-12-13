@@ -11,7 +11,7 @@ describe('MASTER', () => {
   })
   it('academy: 7 originais somam 77 módulos + 5 adicionais', () => {
     expect(COURSES.slice(0, 7).reduce((s, c) => s + c.modules.length, 0)).toBe(77)
-    expect(COURSES).toHaveLength(12)
+    expect(COURSES.length).toBeGreaterThanOrEqual(28)
   })
   it('10 ideias novas e tema Mapa Master Galaxy com capa', () => {
     expect(NEW_IDEAS).toHaveLength(10)

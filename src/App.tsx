@@ -7,6 +7,7 @@ import {
 import { THEMES } from './themes'
 import Melhorias from './Melhorias'
 import Master from './Master'
+import MediaBar, { Ticker, MELHORIAS_10 } from './Media'
 import { emptyMaster, phraseOfDay, balanceSeries, monthlyFlow, type MasterData } from './master'
 import { WaveChart, FlowBars, DonutChart } from './Charts'
 import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, type Extras } from './improvements'
@@ -86,6 +87,8 @@ export default function App() {
         </div>
         <button className="iconbtn" onClick={() => go('ajustes')} aria-label="Ajustes e temas">🎨</button>
       </header>
+      <Ticker />
+      <MediaBar notify={notify} />
 
       <main>
         {tab === 'painel' && <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} coverImage={theme.coverImage} />}

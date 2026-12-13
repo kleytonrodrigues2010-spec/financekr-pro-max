@@ -132,3 +132,16 @@ button { font-size: calc(15px * var(--font-scale)); }
 .theme-sazonal { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, var(--bg)), var(--bg) 340px); }
 .theme-sazonal .topbar { background: transparent; }
 .family-row { margin-left: 10px; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); padding-left: 12px; }
+.ticker{position:relative;overflow:hidden;background:#000;border-block:2px solid #00ff9d;padding:6px 34px 6px 0}
+.ticker-track{display:flex;gap:36px;width:max-content;animation:ticker-move 22s linear infinite;font-weight:900;font-size:17px;letter-spacing:.5px;white-space:nowrap}
+@keyframes ticker-move{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tick-usd{color:#00ff41;text-shadow:0 0 8px #00ff41}.tick-eur{color:#00e5ff;text-shadow:0 0 8px #00e5ff}.tick-btc{color:#ffea00;text-shadow:0 0 8px #ffea00}.tick-real{color:#ff2e9a;text-shadow:0 0 8px #ff2e9a}.tick-hora{color:#ff6d00;text-shadow:0 0 8px #ff6d00}.tick-fonte{color:#e879f9;text-shadow:0 0 8px #e879f9;font-size:13px}
+.ticker-x{position:absolute;right:4px;top:2px;background:#000;color:#00ff9d;border:1px solid #00ff9d;border-radius:8px}
+.ticker-show{background:#000;color:#00ff9d;border:1px solid #00ff9d;width:100%;padding:4px;font-weight:700}
+@media (prefers-reduced-motion: reduce){.ticker-track{animation:none;flex-wrap:wrap;width:auto}}
+.media-fab{position:fixed;right:16px;bottom:170px;z-index:60;width:54px;height:54px;border-radius:50%;font-size:24px;background:var(--surface);border:2px solid var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.media-bar{position:fixed;top:118px;right:10px;left:10px;z-index:65;background:var(--surface);border:2px solid var(--accent);border-radius:18px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.5);max-width:520px;margin-inline:auto}
+.media-bar.mini{left:auto;width:230px}
+.media-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.media-tabs{display:flex;gap:8px;margin:10px 0}.media-tabs button{flex:1;padding:10px;border-radius:12px}.media-tabs .active{background:var(--accent);color:#fff;font-weight:800}
+.media-body{display:grid;gap:10px}.media-body iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}

@@ -1,3 +1,4 @@
+import { MELHORIAS_10 } from './Media'
 import { useMemo, useState } from 'react'
 import { applyTxToAccounts, brl, parseMoney, playMoneySound, todayISO, totalBalance, uid, type AppData, type Tx } from './lib'
 import {
@@ -40,7 +41,7 @@ export default function Master({ data, setData, master, setMaster, sound, notify
         {section === 'graficos' && <Graficos data={data} master={master} />}
         {section === 'familia' && <Familia master={master} set={set} notify={notify} />}
         {section === 'evolution' && <Evolution />}
-        {section === 'ideias' && <Ideias data={data} master={master} set={set} notify={notify} />}
+        {section === 'ideias' && <><Ideias10 /><Ideias data={data} master={master} set={set} notify={notify} /></>}
       </section>
     )
   }
@@ -468,6 +469,7 @@ function Evolution() {
   )
 }
 
+function Ideias10() { return (<div className="card"><h3>🚀 10 Melhorias dos arquivos 2026-12-13</h3>{MELHORIAS_10.map((m) => <p key={m}>{m}</p>)}</div>) }
 function Ideias({ data, master, set, notify }: { data: AppData; master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
   const sunday = master.delivery.filter((d) => new Date(d.date + 'T12:00:00').getDay() === 0).reduce((s, d) => s + d.amountCents, 0)
   const speak = () => {
