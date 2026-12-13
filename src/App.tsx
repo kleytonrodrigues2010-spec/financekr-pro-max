@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BANK_KINDS, CATEGORIES, applyTxToAccounts, brl, categoryTotals, hashPin, monthKey, monthTotals,
-  mergeSeedData, parseMoney, playMoneySound, playSound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
+  mergeSeedData, parseMoney, playMoneySound, playSound, unlockSound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
   type Account, type AppData, type Pot, type Tx, type TxType,
 } from './lib'
 import { THEMES } from './themes'
+import { SOUND_EVENTS, SOUND_PACKS, getSoundPrefs, setSoundPrefs, type SoundPrefs } from './sounds'
 import Melhorias from './Melhorias'
 import Master from './Master'
+import Planning2027 from './Planning2027'
+import { seedPlanning, type Planning2027 as Planning } from './planning2027'
 import MediaBar, { Ticker, MELHORIAS_10 } from './Media'
 import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, type MasterData } from './master'
 import MapaMasterGalaxyCover from './Cover'
@@ -50,7 +53,8 @@ export async function passkeyUnlock(): Promise<boolean> {
 }
 const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
-type Tab = 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'ajustes'
+const PLANNING_KEY = 'financekr-max-planning2027-v1'
+type Tab = 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
 
 interface Settings { themeId: string; sound: boolean; generalTheme?: 'classico' | 'galaxy-os2'; hideValues?: boolean; cleanMode?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro' }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
@@ -69,6 +73,7 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [extras, setExtras] = useState<Extras>(() => ({ ...emptyExtras, ...load(EXTRAS_KEY, emptyExtras) }))
   const [master, setMaster] = useState<MasterData>(() => normalizeMaster(load(MASTER_KEY, emptyMaster)))
+  const [planning, setPlanning] = useState<Planning>(() => seedPlanning(load(PLANNING_KEY, null)))
   const [calc, setCalc] = useState(false)
   const [drawer, setDrawer] = useState(false)
   const [gaspar, setGaspar] = useState(false)
@@ -79,6 +84,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) }, [settings])
   useEffect(() => { localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras)) }, [extras])
   useEffect(() => { localStorage.setItem(MASTER_KEY, JSON.stringify(master)) }, [master])
+  useEffect(() => { localStorage.setItem(PLANNING_KEY, JSON.stringify(planning)) }, [planning])
   useEffect(() => {
     const r = document.documentElement.style
     const mode = settings.colorMode || 'tema'
@@ -101,6 +107,12 @@ export default function App() {
     })
   }, [])
 
+  useEffect(() => {
+    const unlock = () => unlockSound()
+    document.addEventListener('pointerdown', unlock)
+    document.addEventListener('touchstart', unlock, { passive: true })
+    return () => { document.removeEventListener('pointerdown', unlock); document.removeEventListener('touchstart', unlock) }
+  }, [])
   useEffect(() => {
     if (!settings.sound || !unlocked) return
     const onClick = (e: MouseEvent) => { if ((e.target as HTMLElement).closest('button')) playSound('botao') }
@@ -138,8 +150,9 @@ export default function App() {
         {tab === 'caixinhas' && <Pots data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id })} notify={notify} />}
         {tab === 'master' && <Master data={data} setData={setData} master={master} setMaster={setMaster} sound={settings.sound} notify={notify} />}
+        {tab === 'planejamento2027' && <Planning2027 data={data} setData={setData} master={master} planning={planning} setPlanning={setPlanning} sound={settings.sound} notify={notify} />}
         {tab === 'ajustes' && (
-          <SettingsScreen data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} settings={settings} setSettings={setSettings}
+          <SettingsScreen data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} planning={planning} setPlanning={setPlanning} settings={settings} setSettings={setSettings}
             userEmail={userEmail} notify={notify}
             onLock={() => { setUnlocked(false); setHistory([]); setTab('painel') }} />
         )}
@@ -152,7 +165,7 @@ export default function App() {
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
-            {([['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias'],['master','💎','Departamentos MASTER'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
+            {([['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
             ))}
             <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>
@@ -454,7 +467,7 @@ function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: 
 
   const save = () => {
     const cents = parseMoney(amount)
-    if (!description.trim() || cents <= 0) { notify('Preencha o que foi e o valor.'); return }
+    if (!description.trim() || cents <= 0) { if (sound) playSound('erro'); notify('Preencha o que foi e o valor.'); return }
     if (type === 'transferencia' && (!accountId || !toAccountId || accountId === toAccountId)) { notify('Escolha a conta de origem e a de destino.'); return }
     const tx: Tx = {
       id: uid(), type, description: description.trim(), category: type === 'transferencia' ? 'Transferência' : category,
@@ -463,7 +476,16 @@ function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: 
       createdAt: new Date().toISOString(),
     }
     setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
-    if (sound) playSound(type === 'receita' ? 'depositar' : type === 'despesa' && !paid ? 'divida' : type === 'despesa' ? 'pagamento' : 'moedas')
+    if (sound) { const d = (description + ' ' + category).toLowerCase()
+      playSound(type === 'transferencia' ? 'pix-enviado'
+        : /pix/.test(d) && type === 'receita' ? 'pix-recebido'
+        : /pix/.test(d) ? 'pix-enviado'
+        : /dividendo|provento/.test(d) ? 'dividendo'
+        : /renda extra|bico|extra/.test(d) ? 'renda-extra'
+        : /dinheiro|espécie|especie/.test(d) ? 'dinheiro'
+        : /crédito|credito|fatura/.test(d) ? 'credito'
+        : /débito|debito/.test(d) ? 'debito'
+        : type === 'receita' ? 'receita' : !paid ? 'despesa' : 'conta-paga') }
     setDescription(''); setAmount('')
     notify(type === 'receita' ? `💰 Recebeu ${brl(cents)} — salvo!` : type === 'transferencia' ? '🔁 Transferência salva!' : `🧾 Gasto de ${brl(cents)} salvo!`)
   }
@@ -536,7 +558,7 @@ function Expenses({ data, setData, sound, notify }: { data: AppData; setData: (d
     let accounts = applyTxToAccounts(data.accounts, tx, -1)
     accounts = applyTxToAccounts(accounts, updated, 1)
     setData({ ...data, txs: data.txs.map((t) => (t.id === tx.id ? updated : t)), accounts })
-    if (sound) playSound(updated.paid ? 'pagamento' : 'divida')
+    if (sound) playSound(updated.paid ? 'conta-paga' : 'a-vencer')
     if (updated.paid) notify('✅ Pagamento concluído!')
   }
   const saveEdit = () => {
@@ -650,7 +672,7 @@ function Pots({ data, setData, sound, notify }: { data: AppData; setData: (d: Ap
   const [emoji, setEmoji] = useState('🎯')
   const [goal, setGoal] = useState('')
   const add = () => {
-    if (!name.trim() || parseMoney(goal) <= 0) { notify('Dê um nome e uma meta para a caixinha.'); return }
+    if (!name.trim() || parseMoney(goal) <= 0) { if (sound) playSound('erro'); notify('Dê um nome e uma meta para a caixinha.'); return }
     const pot: Pot = { id: uid(), name: name.trim(), emoji: emoji || '🎯', goalCents: parseMoney(goal), savedCents: 0 }
     setData({ ...data, pots: [...data.pots, pot] }); setName(''); setGoal(''); notify('😎 Caixinha criada!')
   }
@@ -661,7 +683,7 @@ function Pots({ data, setData, sound, notify }: { data: AppData; setData: (d: Ap
     if (cents <= 0) return
     const saved = Math.max(0, pot.savedCents + dir * cents)
     setData({ ...data, pots: data.pots.map((p) => (p.id === pot.id ? { ...p, savedCents: saved } : p)) })
-    if (sound) playSound(dir === 1 ? 'depositar' : 'retirar')
+    if (sound) playSound(dir === 1 ? (pot.goalCents > 0 && saved >= pot.goalCents && pot.savedCents < pot.goalCents ? 'meta' : 'aporte') : 'retirada')
     notify(dir === 1 ? `💰 Guardou ${brl(cents)} em ${pot.name}!` : `Retirou ${brl(cents)} de ${pot.name}.`)
   }
   const remove = (pot: Pot) => { if (confirm(`Excluir a caixinha ${pot.name}?`)) setData({ ...data, pots: data.pots.filter((p) => p.id !== pot.id) }) }
@@ -692,24 +714,56 @@ function Pots({ data, setData, sound, notify }: { data: AppData; setData: (d: Ap
   )
 }
 
-function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, settings, setSettings, userEmail, notify, onLock }: {
-  data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; master: MasterData; setMaster: (m: MasterData) => void; settings: Settings; setSettings: (s: Settings) => void
+
+function SoundSettings({ settings, setSettings }: { settings: Settings; setSettings: (s: Settings) => void }) {
+  const [prefs, setPrefs] = useState<SoundPrefs>(() => getSoundPrefs())
+  const update = (p: Partial<SoundPrefs>) => setPrefs({ ...setSoundPrefs(p) })
+  return (
+    <div className="card">
+      <h3>🍄 Sons — Super Mario Sound Engine 2027</h3>
+      <p className="hint">Um toque diferente para cada situação financeira, sintetizado no aparelho (funciona offline). Se não ouvir, confira o volume do iPhone e a chavinha de silencioso. Preferências salvas automaticamente.</p>
+      <label className="check"><input type="checkbox" checked={settings.sound && prefs.enabled}
+        onChange={(e) => { setSettings({ ...settings, sound: e.target.checked }); update({ enabled: e.target.checked }) }} /> Sons ligados</label>
+      <label className="check"><input type="checkbox" checked={prefs.silent} onChange={(e) => update({ silent: e.target.checked })} /> 🔇 Modo silencioso</label>
+      <label className="check"><input type="checkbox" checked={prefs.buttonTap} onChange={(e) => update({ buttonTap: e.target.checked })} /> Toque nos botões (tipo teclado do celular)</label>
+      <label>Volume {Math.round(prefs.volume * 100)}%<input type="range" min={0} max={100} value={Math.round(prefs.volume * 100)}
+        onChange={(e) => { update({ volume: Number(e.target.value) / 100 }); playSound('salvo', { force: true }) }} /></label>
+      <h4>Pacote sonoro (independente do tema visual)</h4>
+      <div className="row">{SOUND_PACKS.map((pk) => (
+        <button key={pk.id} className={prefs.pack === pk.id ? 'primary' : ''} title={pk.desc}
+          onClick={() => { update({ pack: pk.id }); unlockSound(); setTimeout(() => playSound('pix-recebido', { force: true }), 30) }}>{pk.label}</button>))}</div>
+      <h4>Testar e ligar/desligar cada efeito</h4>
+      {SOUND_EVENTS.map((ev) => (
+        <div key={ev.id} className="txrow">
+          <span>{ev.label}<br /><small>{ev.desc}</small></span>
+          <span className="row">
+            <button onClick={() => { unlockSound(); playSound(ev.id, { force: true }) }}>▶️ Testar</button>
+            <label className="check"><input type="checkbox" checked={!prefs.disabled[ev.id]}
+              onChange={(e) => update({ disabled: { ...prefs.disabled, [ev.id]: !e.target.checked } })} /> Ligado</label>
+          </span>
+        </div>))}
+    </div>
+  )
+}
+
+function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, planning, setPlanning, settings, setSettings, userEmail, notify, onLock }: {
+  data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; master: MasterData; setMaster: (m: MasterData) => void; planning: Planning; setPlanning: (p: Planning) => void; settings: Settings; setSettings: (s: Settings) => void
   userEmail: string | null; notify: (m: string) => void; onLock: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 4, exportedAt: new Date().toISOString(), data, extras, master, settings }, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 5, exportedAt: new Date().toISOString(), data, extras, master, planning2027: planning, settings }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob); a.download = `financekr-backup-${todayISO()}.json`; a.click()
     URL.revokeObjectURL(a.href); notify('💾 Backup baixado. Guarde esse arquivo!')
   }
   const importBackup = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData; settings?: Settings }
+      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData; planning2027?: Planning; settings?: Settings }
       const d = parsed.data
       if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.txs) || !Array.isArray(d.pots)) throw new Error('formato')
       if (!confirm('Importar esse backup? Ele substitui os dados atuais deste aparelho.')) return
-      setData(mergeSeedData(d)); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); notify('✅ Backup restaurado!')
+      setData(mergeSeedData(d)); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.planning2027) setPlanning(seedPlanning(parsed.planning2027)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); notify('✅ Backup restaurado!')
     } catch { notify('Esse arquivo não é um backup válido do FinanceKR.') }
   }
   const changePin = async () => {
@@ -786,11 +840,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
           ))}
         </div>
       </div>
-      <div className="card">
-        <h3>🔊 Som de dinheiro</h3>
-        <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => setSettings({ ...settings, sound: e.target.checked })} /> Sons arcade diferenciados (depositar, dívida, pagamento, botão)</label>
-        {(['depositar','divida','pagamento','botao','moedas'] as const).map((k) => <button key={k} onClick={() => playSound(k)}>🔊 {k}</button>)}
-      </div>
+      <SoundSettings settings={settings} setSettings={setSettings} />
       <div className="card">
         <h3>💾 Backup</h3>
         <p className="hint">Salvamento automático neste aparelho. O backup JSON (versão 4) inclui financiamento do apartamento, consórcio e entregas por plataforma. Baixe de vez em quando e guarde no seu e-mail ou nuvem.</p>

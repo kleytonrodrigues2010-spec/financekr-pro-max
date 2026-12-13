@@ -1,20 +1,20 @@
 import { MELHORIAS_10, YoutubeSpotify } from './Media'
 import { FACHADA_IMG, LOGO_IMG } from './images'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { applyTxToAccounts, brl, parseMoney, playMoneySound, playSound, todayISO, totalBalance, uid, type AppData, type Tx } from './lib'
 import {
-  CONDO_TYPES, COURSES, EVOLUTION_ROADMAP, EVOLUTION_VERSIONS, FAMILY_RELATIONS, KM_BANDS,
-  LIBRARY_LINKS, NEW_IDEAS, assetValue, balanceSeries, deliveryProfit,
+  CONDO_TYPES, COURSES, COURSE_CATEGORIES, EVOLUTION_ROADMAP, EVOLUTION_VERSIONS, FAMILY_RELATIONS, KM_BANDS,
+  LIBRARY_LINKS, NEW_IDEAS, NOTE_COLORS, NOTE_EMOJIS, SHOPPING_EXAMPLE, assetValue, balanceSeries, deliveryProfit, dueNotes, noteStatus, shoppingExampleByCategory,
   dividendsTotal, marketByStore, marketTotal, monthlyFlow, portfolioTotal,
   ultragazByDiscountMonth, ultragazPendingCents,
-  type Asset, type FamilyMember, type MarketItem, type MasterData, type Rec, type Ultragaz,
+  type Asset, type FamilyMember, type MarketItem, type MasterData, type Note, type Rec, type Ultragaz,
 } from './master'
 import { DonutChart, FlowBars, WaveChart } from './Charts'
 import { ConsorcioCard, Financiamento } from './Financiamento'
 import Entregas from './Entregas'
 import Scanner from './Scanner'
 
-type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution' | 'mei' | 'exportacao' | 'enxoval' | 'ofertas' | 'educacao' | 'scanner'
+type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution' | 'mei' | 'exportacao' | 'enxoval' | 'ofertas' | 'educacao' | 'scanner' | 'notas'
 const SECTIONS: [Section, string, string][] = [
   ['apartamento', '🏢', 'Apartamento + Condomínio'], ['mercado', '🛒', 'Mercado'],
   ['investimentos', '📈', 'Investimentos'], ['empresa', '🏍️', 'Empresa · Delivery · Achadinhos'],
@@ -25,6 +25,7 @@ const SECTIONS: [Section, string, string][] = [
   ['mei', '🦁', 'Painel MEI + Achadinhos'], ['exportacao', '💾', 'Central Exportação e Backup'],
   ['enxoval', '🛋️', 'Vitrine Enxoval Achadinhos'], ['ofertas', '🔗', 'Gerador Ofertas e Links IA'],
   ['educacao', '🎧', 'Educação Hub e Audiolivros'], ['scanner', '👻', 'Gasparzinho Voz e Comprovante'],
+  ['notas', '📌', 'Notas Coloridas e Lembretes 🔔'],
 ]
 
 export default function Master({ data, setData, master, setMaster, sound, notify }: {
@@ -33,6 +34,20 @@ export default function Master({ data, setData, master, setMaster, sound, notify
 }) {
   const [section, setSection] = useState<Section>('hub')
   const set = (patch: Partial<MasterData>) => setMaster({ ...master, ...patch })
+  const due = dueNotes(master.notes || [])
+  const notifiedRef = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    const check = () => {
+      for (const n of dueNotes(master.notes || [])) {
+        if (notifiedRef.current.has(n.id)) continue
+        notifiedRef.current.add(n.id)
+        if (sound) playSound('a-vencer')
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') continue
+        try { new Notification(`${n.emoji} ${n.title}`, { body: 'Lembrete do FinanceKR: vai vencer ou já venceu.' }) } catch { /* sem push */ }
+      }
+    }
+    check(); const t = setInterval(check, 60000); return () => clearInterval(t)
+  }, [master.notes, sound])
   if (section !== 'hub') {
     return (
       <section>
@@ -42,7 +57,7 @@ export default function Master({ data, setData, master, setMaster, sound, notify
         {section === 'investimentos' && <Investimentos master={master} set={set} notify={notify} />}
         {section === 'empresa' && <Empresa master={master} set={set} notify={notify} />}
         {section === 'saude' && <Saude master={master} set={set} notify={notify} />}
-        {section === 'academy' && <Academy master={master} set={set} notify={notify} />}
+        {section === 'academy' && <Academy master={master} set={set} notify={notify} sound={sound} />}
         {section === 'fiscal' && <Fiscal master={master} set={set} notify={notify} />}
         {section === 'agenda' && <RecList title="📅 Organização e Agenda" hint="Contas, metas, treino, estudos, dividendos e compromissos. Valor opcional (0 = só lembrete)."
           items={master.agenda} onChange={(agenda) => set({ agenda })} notify={notify} amountLabel="Valor (R$, opcional)" />}
@@ -55,6 +70,7 @@ export default function Master({ data, setData, master, setMaster, sound, notify
         {section === 'ofertas' && <GeradorOfertas notify={notify} />}
         {section === 'educacao' && <EducacaoHub />}
         {section === 'scanner' && <Scanner data={data} setData={setData} notify={notify} />}
+        {section === 'notas' && <Notas master={master} set={set} notify={notify} sound={sound} />}
         {section === 'ideias' && <><YoutubeSpotify /><Ideias10 /><Ideias data={data} master={master} set={set} notify={notify} /></>}
       </section>
     )
@@ -62,7 +78,8 @@ export default function Master({ data, setData, master, setMaster, sound, notify
   return (
     <section>
       <div className="card hero"><small>💎 MASTER 2027–2030</small><h2>Departamentos</h2>
-        <p>Tudo do seu documento que dá para usar aqui, com seus dados reais. O que depende de integração ou recuperação original fica marcado como pendente, nunca fingido.</p></div>
+        <p>Tudo do seu documento que dá para usar aqui, com seus dados reais. O que depende de integração ou recuperação original fica marcado como pendente, nunca fingido.</p>
+        <button onClick={() => setSection('notas')}>🔔 Lembretes{due.length ? ` — ${due.length} vai vencer/venceu!` : ' em dia'}</button></div>
       <div className="agents">
         {SECTIONS.map(([id, icon, label]) => (
           <button key={id} className="agent" onClick={() => setSection(id)}><span>{icon}</span><strong>{label}</strong></button>
@@ -138,7 +155,7 @@ function Apartamento({ data, setData, master, set, notify }: { data: AppData; se
     const tx: Tx = { id: uid(), type: 'despesa', description: `Condomínio: ${rec.kind || rec.title}`, category: 'Apartamento', amountCents: rec.amountCents, date: todayISO(), paid: true, createdAt: new Date().toISOString() }
     setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
     set({ condo: master.condo.map((x) => x.id === rec.id ? { ...x, status: 'pago', txId: tx.id } : x) })
-    playSound('pagamento'); notify('✅ Pago e lançado uma única vez em Minhas Despesas.')
+    playSound('conta-paga'); notify('✅ Pago e lançado uma única vez em Minhas Despesas.')
   }
   const removeCondo = (rec: Rec) => {
     reverseTx(rec)
@@ -220,20 +237,26 @@ function Mercado({ data, setData, master, set, notify }: { data: AppData; setDat
   }
   const launch = () => {
     if (total <= 0) { notify('Lista vazia ou sem preços.'); return }
+    if (!confirm('Lançar o total da lista como despesa de Mercado? A lista de exemplo é demonstração — só lance se você comprou de verdade.')) return
     const tx: Tx = { id: uid(), type: 'despesa', description: 'Mercado (lista)', category: 'Mercado', amountCents: total, date: todayISO(), paid: true, createdAt: new Date().toISOString() }
     setData({ ...data, txs: [tx, ...data.txs] }); notify(`🧾 Lançamento único de ${brl(total)} em Mercado.`)
   }
   return (
     <div className="card">
       <h3>🛒 Mercado</h3>
-      <p className="hint">Lista semanal/mensal com preço e mercado para comparar. Orçamento histórico de R$ 776,69 do MASTER é referência a conferir, não meta imposta.</p>
+      <p className="hint">🧪 <b>Lista de compras de exemplo (demonstração editável)</b>, da foto que você mandou: total de referência <b>R$ 776,69</b>. Ela é <b>fictícia</b>: não é gasto real e <b>não entra nas despesas automaticamente</b>. Edite quantidades/preços, exclua o que não for comprar e só lance se comprar de verdade.</p>
       <p>Total da lista: <b>{brl(total)}</b></p>
+      {shoppingExampleByCategory(master.market).map((g) => <p key={g.category} className="hint">{g.category}: <b>{brl(g.cents)}</b></p>)}
+      <div className="row">
+        <button onClick={() => { set({ market: SHOPPING_EXAMPLE.map((i) => ({ ...i })) }); notify('🧪 Exemplo restaurado (demonstração, sem lançar gasto).') }}>Restaurar exemplo R$ 776,69</button>
+        <button onClick={() => { set({ market: master.market.filter((i) => !i.example) }); notify('🧹 Itens de exemplo removidos.') }}>Limpar exemplo</button>
+      </div>
       {byStore.length > 1 && <p>Comparando: {byStore.map((s) => `${s.store} ${brl(s.cents)}`).join(' · ')} — mais barato: <b className="green">{byStore[0].store}</b></p>}
       {master.market.length === 0 && <p className="empty">Lista vazia. Adicione o primeiro item.</p>}
       {master.market.map((i) => (
         <div key={i.id} className="txrow recrow">
           <label className="check"><input type="checkbox" checked={i.bought} onChange={() => set({ market: master.market.map((x) => x.id === i.id ? { ...x, bought: !x.bought } : x) })} />
-            <span style={{ textDecoration: i.bought ? 'line-through' : 'none' }}>{i.name} × {i.qty}{i.store ? ` · ${i.store}` : ''}</span></label>
+            <span style={{ textDecoration: i.bought ? 'line-through' : 'none' }}>{i.category ? `${i.category} · ` : ''}{i.name} × {i.qty}{i.example ? ' · 🧪 exemplo' : ''}{i.store ? ` · ${i.store}` : ''}</span></label>
           <div className="txside"><b>{brl(Math.round(i.qty * i.priceCents))}</b>
             <div className="row small"><button onClick={() => set({ market: master.market.filter((x) => x.id !== i.id) })}>Excluir</button></div></div>
         </div>
@@ -246,7 +269,7 @@ function Mercado({ data, setData, master, set, notify }: { data: AppData; setDat
       <label>Mercado<input value={store} onChange={(e) => setStore(e.target.value)} placeholder="Ex.: Assaí, Atacadão…" /></label>
       <div className="row"><button className="primary" onClick={add}>Adicionar</button><button onClick={launch}>Lançar total em despesas</button>
         <button onClick={() => { const text = master.market.map((i) => `• ${i.name} x${i.qty} — ${brl(Math.round(i.qty * i.priceCents))}`).join('\n'); void navigator.clipboard?.writeText(text); notify('📋 Lista copiada para colar no WhatsApp.') }}>Copiar p/ WhatsApp</button></div>
-      <p className="hint">Scanner de nota fiscal: pendente de OCR autorizado com revisão — não simulo leitura.</p>
+      <p className="hint">Foto da nota fiscal: use o Gasparzinho (Departamentos → Voz e Comprovante) e revise antes de salvar.</p>
     </div>
   )
 }
@@ -418,43 +441,118 @@ function Saude({ master, set, notify }: { master: MasterData; set: (p: Partial<M
       <RecList title="❤️ Saúde e Fitness 24H" hint="Peso, medidas, passos, sono, suplementos — registro manual. Sem diagnóstico. Relógio/balança/Apple Saúde: pendente de autorização e teste real."
         items={master.health} onChange={(health) => set({ health })} notify={notify} amountLabel="Valor (ex.: peso kg ×100)" statuses={['registrado']} />
       <RecList title="💪 Academia — treinos A–E" hint="Treino pertence à data em que começou, mesmo passando da meia-noite. Anote séries, cargas e repetições na observação."
-        items={master.workouts} onChange={(workouts) => set({ workouts })} notify={notify} amountLabel="Carga total (kg, opcional)" statuses={['feito', 'planejado']} />
+        items={master.workouts} onChange={(workouts) => { set({ workouts }); if (workouts.some((w) => w.status === 'feito')) playSound('treino') }} notify={notify} amountLabel="Carga total (kg, opcional)" statuses={['feito', 'planejado']} />
     </>
   )
 }
 
-function Academy({ master, set, notify }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
+function Academy({ master, set, notify, sound }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void; sound: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
+  const [cat, setCat] = useState('Todas')
+  const [q, setQ] = useState('')
   const toggle = (courseId: string, idx: number) => {
     const cur = master.courses[courseId]?.doneModules || []
     const done = cur.includes(idx) ? cur.filter((i) => i !== idx) : [...cur, idx]
     set({ courses: { ...master.courses, [courseId]: { doneModules: done } } })
-    if (!cur.includes(idx)) notify('🎓 Módulo concluído! Progresso salvo.')
+    if (!cur.includes(idx)) { if (sound) playSound('licao'); notify('🎓 Módulo concluído! Progresso salvo.') }
   }
   const totalModules = COURSES.reduce((s, c) => s + c.modules.length, 0)
   const doneModules = Object.values(master.courses).reduce((s, c) => s + c.doneModules.length, 0)
+  const visible = COURSES.filter((c) => (cat === 'Todas' || (c.category || '🧠 Desenvolvimento Pessoal') === cat)
+    && (!q.trim() || (c.name + ' ' + (c.provider || '')).toLowerCase().includes(q.trim().toLowerCase())))
   return (
     <>
-      <div className="card hero"><small>🎓 KR Academy Plus</small><h2>{doneModules}/{totalModules} módulos</h2>
-        <p>7 cursos originais (77 módulos) + 5 adicionais. Estrutura e progresso reais; aulas completas entram por fases, sem declarar curso pronto só com título.</p>
-        <div className="bar"><span style={{ width: `${totalModules ? (doneModules / totalModules) * 100 : 0}%` }} /></div></div>
-      {COURSES.map((c) => {
+      <div className="card hero"><small>🎓 KR Academy Plus — repaginada</small><h2>{doneModules}/{totalModules} módulos · {COURSES.length} cursos</h2>
+        <p>IA, agentes pessoais, criação de aplicativos, desenvolvimento e criador de conteúdo — gratuitos, com link oficial. Estrutura e progresso reais; aulas completas entram por fases, sem declarar curso pronto só com título. Preço/gratuidade: confira sempre no site oficial.</p>
+        <div className="bar"><span style={{ width: `${totalModules ? (doneModules / totalModules) * 100 : 0}%` }} /></div>
+        <label>Buscar curso<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ex.: Claude, agentes, conteúdo…" /></label>
+        <div className="row">{COURSE_CATEGORIES.map((c) => (
+          <button key={c} className={cat === c ? 'primary' : ''} onClick={() => setCat(c)}>{c}</button>))}</div>
+      </div>
+      {visible.length === 0 && <p className="empty card">Nenhum curso nessa busca/categoria.</p>}
+      {visible.map((c) => {
         const done = master.courses[c.id]?.doneModules || []
+        const pct = c.modules.length ? Math.round((done.length / c.modules.length) * 100) : 0
         return (
           <div key={c.id} className="card">
             <button className="course-head" onClick={() => setOpen(open === c.id ? null : c.id)}>
-              <strong>{c.name}{c.hours ? ` · ${c.hours}` : ''}</strong><span>{done.length}/{c.modules.length} {open === c.id ? '▲' : '▼'}</span>
+              <strong>{c.name}{c.hours ? ` · ${c.hours}` : ''}</strong><span>{done.length}/{c.modules.length} · {pct}% {open === c.id ? '▲' : '▼'}</span>
             </button>
-            <div className="bar small"><span style={{ width: `${(done.length / c.modules.length) * 100}%` }} /></div>
-            {open === c.id && c.modules.map((m, i) => (
-              <label key={m} className="check"><input type="checkbox" checked={done.includes(i)} onChange={() => toggle(c.id, i)} /> {i + 1}. {m}</label>
-            ))}
+            <div className="bar small"><span style={{ width: `${pct}%` }} /></div>
+            {(c.category || c.provider) && <p className="hint">{c.category || '🧠 Desenvolvimento Pessoal'}{c.provider ? ` · ${c.provider}` : ''}</p>}
+            {open === c.id && <>
+              {c.desc && <p className="hint">{c.desc}</p>}
+              {c.url && <p><a className="linkbtn" href={c.url} target="_blank" rel="noreferrer">🌐 Abrir curso oficial gratuito</a></p>}
+              {c.modules.map((m, i) => (
+                <label key={m} className="check"><input type="checkbox" checked={done.includes(i)} onChange={() => toggle(c.id, i)} /> {i + 1}. {m}</label>
+              ))}
+            </>}
           </div>
         )
       })}
       <div className="card"><h3>📚 Biblioteca gratuita oficial</h3>
-        <p className="hint">Links oficiais gratuitos — confira sempre no site. Player minimizável e rádio: fase seguinte.</p>
+        <p className="hint">Links oficiais gratuitos — confira sempre no site.</p>
         <div className="row">{LIBRARY_LINKS.map(([name, url]) => <a key={name} className="linkbtn" href={url} target="_blank" rel="noreferrer">{name}</a>)}</div></div>
+    </>
+  )
+}
+
+function Notas({ master, set, notify, sound }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void; sound: boolean }) {
+  const notes = master.notes || []
+  const [title, setTitle] = useState(''); const [body, setBody] = useState('')
+  const [emoji, setEmoji] = useState('📌'); const [color, setColor] = useState(NOTE_COLORS[0])
+  const [reminderAt, setReminderAt] = useState(''); const [editingId, setEditingId] = useState<string | null>(null)
+  const due = dueNotes(notes)
+  const sorted = [...notes].sort((a, b) => Number(a.done) - Number(b.done) || (a.reminderAt || '9999').localeCompare(b.reminderAt || '9999'))
+  const save = () => {
+    if (!title.trim()) { if (sound) playSound('erro'); notify('Escreva o título da nota.'); return }
+    const note: Note = { id: editingId || uid(), title: title.trim(), body: body.trim(), emoji, color, reminderAt,
+      done: editingId ? Boolean(notes.find((n) => n.id === editingId)?.done) : false,
+      createdAt: editingId ? (notes.find((n) => n.id === editingId)?.createdAt || new Date().toISOString()) : new Date().toISOString() }
+    set({ notes: editingId ? notes.map((n) => n.id === editingId ? note : n) : [note, ...notes] })
+    setTitle(''); setBody(''); setReminderAt(''); setEditingId(null)
+    if (sound) playSound(reminderAt ? 'a-vencer' : 'salvo')
+    notify(reminderAt ? '🔔 Nota salva com lembrete!' : '📌 Nota salva!')
+  }
+  const edit = (n: Note) => { setEditingId(n.id); setTitle(n.title); setBody(n.body); setEmoji(n.emoji); setColor(n.color); setReminderAt(n.reminderAt) }
+  const enableNotifications = async () => {
+    if (typeof Notification === 'undefined') { notify('Este aparelho/navegador não suporta notificação — o sininho no app continua avisando.'); return }
+    const perm = await Notification.requestPermission()
+    notify(perm === 'granted' ? '🔔 Notificações ativadas neste aparelho (com o app aberto).' : '🔕 Sem permissão: o sininho dentro do app continua avisando.')
+  }
+  return (
+    <>
+      <div className="card hero"><small>📌 Notas e Lembretes</small>
+        <h2>🔔 {due.length ? `${due.length} lembrete(s) vai vencer/venceu!` : 'Nenhum lembrete vencendo'}</h2>
+        <p>Notas coloridas com emoji e lembrete com data/hora. O sininho sinaliza aqui no app; notificação do aparelho só com sua permissão e com o app aberto — push com app fechado não é prometido.</p>
+        <button onClick={enableNotifications}>🔔 Ativar notificações neste aparelho</button></div>
+      {sorted.length === 0 && <p className="empty card">Nenhuma nota ainda. Crie a primeira abaixo 👇</p>}
+      <div className="notes-grid">
+        {sorted.map((n) => (
+          <div key={n.id} className="note-card" style={{ background: n.color, opacity: n.done ? .55 : 1 }}>
+            <strong>{n.emoji} {n.title}</strong>
+            {n.body && <p>{n.body}</p>}
+            <small>{noteStatus(n)}{n.reminderAt ? ` · ${new Date(n.reminderAt).toLocaleString('pt-BR')}` : ''}</small>
+            <div className="row small">
+              <button onClick={() => { if (!n.done && sound) playSound('licao'); set({ notes: notes.map((x) => x.id === n.id ? { ...x, done: !x.done } : x) }) }}>{n.done ? 'Reabrir' : '✅ Feito'}</button>
+              <button onClick={() => edit(n)}>Editar</button>
+              <button onClick={() => set({ notes: notes.filter((x) => x.id !== n.id) })}>Excluir</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="card">
+        <h3>{editingId ? '✏️ Editar nota' : '➕ Nova nota colorida'}</h3>
+        <label>Título<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Pagar Yes Fibra" /></label>
+        <label>Texto<textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Detalhes (opcional)" rows={3} /></label>
+        <p>Emoji</p><div className="row">{NOTE_EMOJIS.map((e) => (
+          <button key={e} className={emoji === e ? 'primary' : ''} onClick={() => setEmoji(e)}>{e}</button>))}</div>
+        <p>Cor</p><div className="row">{NOTE_COLORS.map((c) => (
+          <button key={c} aria-label={`Cor ${c}`} className="note-swatch" style={{ background: c, outline: color === c ? '3px solid currentColor' : 'none' }} onClick={() => setColor(c)} />))}</div>
+        <label>🔔 Lembrete (data e hora, opcional)<input type="datetime-local" value={reminderAt} onChange={(e) => setReminderAt(e.target.value)} /></label>
+        <button className="primary big" onClick={save}>{editingId ? 'Salvar alteração' : 'Salvar nota'}</button>
+        {editingId && <button className="big" onClick={() => setEditingId(null)}>Cancelar edição</button>}
+      </div>
     </>
   )
 }

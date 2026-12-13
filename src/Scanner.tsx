@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { brl, parseMoney, playSound, todayISO, uid, type AppData, type Tx } from './lib'
+import { CATEGORIES, brl, parseMoney, playSound, todayISO, uid, type AppData, type Tx } from './lib'
+import { scanImage, type ScannedItem } from './ocr'
 
-declare global { interface Window { webkitSpeechRecognition?: unknown; SpeechRecognition?: unknown; Tesseract?: { recognize: (img: string, lang: string) => Promise<{ data: { text: string } }> } } }
+declare global { interface Window { webkitSpeechRecognition?: unknown; SpeechRecognition?: unknown } }
 
 export function parseSpoken(text: string) {
   const m = text.replace(',', '.').match(/(\d+(?:\.\d{1,2})?)/)
@@ -10,68 +11,115 @@ export function parseSpoken(text: string) {
   return { cents, isIncome, description: text }
 }
 
+interface Draft { name: string; value: string; date: string; category: string; isIncome: boolean }
+
+/**
+ * Gasparzinho — voz e foto/print/Pix.
+ * Nunca mostra texto bruto do OCR: só itens estruturados para revisão,
+ * ou formulário manual pré-preenchido com mensagem simples se falhar.
+ */
 export default function Scanner({ data, setData, notify }: { data: AppData; setData: (d: AppData) => void; notify: (m: string) => void }) {
-  const [text, setText] = useState('')
+  const [draft, setDraft] = useState<Draft>({ name: '', value: '', date: todayISO(), category: 'Outros', isIncome: false })
+  const [items, setItems] = useState<ScannedItem[]>([])
   const [img, setImg] = useState('')
-  const [ocr, setOcr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
-  const parsed = parseSpoken(text)
+  const cents = parseMoney(draft.value)
 
   const falar = () => {
     const Ctor = (window.SpeechRecognition || window.webkitSpeechRecognition) as (new () => { lang: string; onresult: (e: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void; onerror: () => void; start: () => void }) | undefined
     if (!Ctor) { notify('🎙️ Voz não suportada neste navegador — digite ou use o teclado de voz do iPhone.'); return }
     const rec = new Ctor(); rec.lang = 'pt-BR'
-    rec.onresult = (e) => setText(e.results[0][0].transcript)
+    rec.onresult = (e) => {
+      const t = e.results[0][0].transcript
+      const p = parseSpoken(t)
+      setDraft((d) => ({ ...d, name: t, value: p.cents ? (p.cents / 100).toFixed(2).replace('.', ',') : d.value, isIncome: p.isIncome }))
+      setMessage('Ouvi você! Confira nome e valor antes de salvar. 👻')
+    }
     rec.onerror = () => notify('🎙️ Não ouvi direito, tenta de novo.')
     rec.start(); notify('🎙️ Ouvindo… fala assim: gastei 23,50 no Uber')
   }
-  const lerFoto = async () => {
-    if (!img) return
-    setBusy(true)
-    try {
-      if (!window.Tesseract) {
-        await new Promise<void>((resolve, reject) => {
-          const sc = document.createElement('script')
-          sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'
-          sc.onload = () => resolve(); sc.onerror = () => reject(new Error('cdn'))
-          document.head.appendChild(sc)
-        })
-      }
-      const r = await window.Tesseract!.recognize(img, 'por')
-      setOcr(r.data.text)
-      const m = r.data.text.replace(/\./g, '').replace(',', '.').match(/(\d+\.\d{2})/)
-      if (m) setText(`gastei ${m[1].replace('.', ',')} comprovante`)
-      notify('🔎 Texto lido! Confira e corrija antes de salvar.')
-    } catch { notify('⚠️ OCR não carregou (internet/biblioteca). Use a fila de revisão manual abaixo — nada é fingido.') }
+
+  const lerFoto = async (dataUrl: string) => {
+    setBusy(true); setItems([]); setMessage('🔎 Lendo sua foto, um instante…')
+    const r = await scanImage(dataUrl)
     setBusy(false)
+    setMessage(r.message)
+    if (r.ok && r.items.length) {
+      setItems(r.items)
+      const first = r.items[0]
+      setDraft((d) => ({
+        ...d, name: first.name, value: (first.amountCents / 100).toFixed(2).replace('.', ','),
+        date: first.dateISO || d.date, category: first.category,
+      }))
+    }
+    // se falhar: formulário manual continua visível e editável, sem código na tela
   }
+
+  const onFile = (f: File) => {
+    if (f.type === 'application/pdf') {
+      setImg(''); setItems([])
+      setMessage('📄 PDF recebido. Por enquanto eu não leio PDF direto — preencha nome e valor no formulário abaixo que eu salvo. 👻')
+      return
+    }
+    const r = new FileReader()
+    r.onload = () => { const url = String(r.result); setImg(url); void lerFoto(url) }
+    r.onerror = () => setMessage('Não consegui abrir essa imagem. Tente outra foto ou preencha abaixo. 👻')
+    r.readAsDataURL(f)
+  }
+
+  const usarItem = (it: ScannedItem) => setDraft((d) => ({
+    ...d, name: it.name, value: (it.amountCents / 100).toFixed(2).replace('.', ','),
+    date: it.dateISO || d.date, category: it.category,
+  }))
+
   const salvar = () => {
-    if (parsed.cents <= 0) { notify('Confira o valor antes de salvar.'); return }
-    const tx: Tx = { id: uid(), type: parsed.isIncome ? 'receita' : 'despesa', description: text.trim() || 'Comprovante', category: 'Outros', amountCents: parsed.cents, date: todayISO(), paid: true, createdAt: new Date().toISOString() }
+    if (!draft.name.trim() || cents <= 0) { notify('Preencha nome e valor antes de salvar.'); return }
+    const tx: Tx = {
+      id: uid(), type: draft.isIncome ? 'receita' : 'despesa', description: draft.name.trim(),
+      category: draft.category, amountCents: cents, date: draft.date || todayISO(), paid: true,
+      createdAt: new Date().toISOString(),
+    }
     setData({ ...data, txs: [tx, ...data.txs] })
-    playSound(parsed.isIncome ? 'depositar' : 'pagamento')
-    setText(''); setOcr(''); setImg('')
-    notify(`✅ Salvo após revisão: ${brl(parsed.cents)}`)
+    playSound(draft.isIncome ? 'pix-recebido' : 'conta-paga')
+    setDraft({ name: '', value: '', date: todayISO(), category: 'Outros', isIncome: false })
+    setItems([]); setImg(''); setMessage('')
+    notify(`✅ Salvo após revisão: ${tx.description} · ${brl(cents)}`)
   }
+
   return (
     <div className="card">
-      <h3>👻 Gasparzinho — voz e comprovante</h3>
-      <p className="hint">Fale a despesa ou envie foto/print/comprovante Pix. Tudo passa por <b>revisão sua</b> antes de salvar. OCR roda no navegador quando a biblioteca carrega; se não carregar, revisão manual honesta.</p>
+      <h3>👻 Gasparzinho — voz e foto</h3>
+      <p className="hint">Fale a despesa ou tire foto do caderno, print ou comprovante Pix. Eu leio nome, valor e data e mostro para você <b>conferir antes de salvar</b>. Se a foto não der para ler, o formulário abaixo salva do mesmo jeito.</p>
       <div className="row">
         <button className="primary" onClick={falar}>🎙️ Falar despesa</button>
-        <button onClick={() => fileRef.current?.click()}>📷 Foto / print / Pix</button>
-        <input ref={fileRef} type="file" accept="image/*,.pdf" hidden onChange={(e) => {
-          const f = e.target.files?.[0]; if (!f) return
-          if (f.type === 'application/pdf') { notify('📄 PDF recebido para revisão manual: digite valor e descrição abaixo.'); setText('gastei 0,00 comprovante PDF'); return }
-          const r = new FileReader(); r.onload = () => setImg(String(r.result)); r.readAsDataURL(f)
-        }} />
+        <button onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? '🔎 Lendo foto…' : '📷 Tirar foto / print / Pix'}</button>
+        <input ref={fileRef} type="file" accept="image/*,.pdf" capture="environment" hidden
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = '' }} />
       </div>
-      {img && <><img className="fachada-img" src={img} alt="Comprovante enviado para revisão" />
-        <button onClick={lerFoto} disabled={busy}>{busy ? '🔎 Lendo…' : '🔎 Ler texto da foto (OCR)'}</button></>}
-      {ocr && <pre className="oferta-texto">{ocr.slice(0, 800)}</pre>}
-      <label>Revisão — confira e corrija<input value={text} onChange={(e) => setText(e.target.value)} placeholder="gastei 23,50 no Uber" /></label>
-      {parsed.cents > 0 && <p>Vai salvar: <b>{parsed.isIncome ? 'Receita' : 'Despesa'} de {brl(parsed.cents)}</b></p>}
+      {img && <img className="fachada-img" src={img} alt="Foto enviada para leitura" />}
+      {message && <p className="hint" role="status">{message}</p>}
+      {items.length > 1 && (
+        <div>
+          <strong>Itens lidos da foto — toque para usar:</strong>
+          {items.map((it, i) => (
+            <button key={i} className="drawer-item" onClick={() => usarItem(it)}>
+              {it.name} · {brl(it.amountCents)}{it.dueDay ? ` · vence dia ${it.dueDay}` : ''}{it.confidence === 'baixa' ? ' · confira ⚠️' : ''}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="grid2">
+        <label>Nome<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex.: Yes Fibra" /></label>
+        <label>Valor (R$)<input inputMode="decimal" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} placeholder="84,00" /></label>
+        <label>Data<input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} /></label>
+        <label>Categoria<select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
+          {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+        </select></label>
+      </div>
+      <label className="check"><input type="checkbox" checked={draft.isIncome} onChange={(e) => setDraft({ ...draft, isIncome: e.target.checked })} /> É dinheiro que recebi (receita)</label>
+      {cents > 0 && draft.name.trim() && <p>Vai salvar: <b>{draft.isIncome ? 'Receita' : 'Despesa'} · {draft.name.trim()} · {brl(cents)}</b></p>}
       <button className="primary big" onClick={salvar}>Salvar após revisão ✅</button>
     </div>
   )

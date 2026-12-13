@@ -8,7 +8,19 @@ export const CONDO_TYPES = [
   'Taxa condominial', 'Água', 'Gás', 'Energia comum', 'Fundo de reserva', 'Manutenção',
   'Segurança e portaria', 'Limpeza', 'Taxa extraordinária', 'Multas e juros', 'Outras cobranças',
 ]
-export interface MarketItem { id: string; name: string; qty: number; priceCents: number; store: string; bought: boolean }
+export interface MarketItem { id: string; name: string; qty: number; priceCents: number; store: string; bought: boolean; category?: string; example?: boolean }
+export interface Note { id: string; title: string; body: string; emoji: string; color: string; reminderAt: string; done: boolean; createdAt: string }
+export const NOTE_COLORS = ['#facc15','#22c55e','#38bdf8','#f472b6','#a78bfa','#fb923c','#f87171','#2dd4bf']
+export const NOTE_EMOJIS = ['📌','🔔','💰','🏠','🏍️','🛒','🎓','❤️','⭐','⚠️']
+/** Notas vencidas ou vencendo em até 24h (não concluídas), para o sininho. */
+export function dueNotes(notes: Note[], now = new Date()) {
+  return notes.filter((n) => !n.done && n.reminderAt && new Date(n.reminderAt).getTime() <= now.getTime() + 24*3600*1000)
+    .sort((a,b)=>a.reminderAt.localeCompare(b.reminderAt))
+}
+export const noteStatus = (n: Note, now = new Date()) => n.done ? '✅ feito'
+  : !n.reminderAt ? '📌 sem lembrete'
+  : new Date(n.reminderAt).getTime() < now.getTime() ? '🔴 venceu'
+  : new Date(n.reminderAt).getTime() <= now.getTime()+24*3600*1000 ? '🟠 vai vencer' : '🔔 agendado'
 export interface Asset { id: string; ticker: string; kind: string; qty: number; avgCents: number; priceCents: number; dividendCents: number }
 
 // ── Financiamento do apartamento + consórcio + entregas (2026-12-13) ──────────
@@ -210,6 +222,38 @@ export const emptyUltragaz: Ultragaz = {
 }
 export const ultragazPendingCents = (u: Ultragaz) => u.vales.filter(v=>v.status==='a-descontar').reduce((s,v)=>s+v.amountCents,0)
 export const ultragazByDiscountMonth = (u: Ultragaz) => { const m=new Map<string,number>(); for(const v of u.vales) if(v.status==='a-descontar') m.set(v.discountMonth,(m.get(v.discountMonth)||0)+v.amountCents); return [...m.entries()].sort().map(([month,cents])=>({month,cents})) }
+
+// ── Lista de compras de EXEMPLO (foto enviada por ele, total R$ 776,69) ──────
+// Fictícia/demonstração editável: NÃO é gasto real, NÃO entra nas despesas
+// automaticamente. Só vira lançamento se ele tocar em "Lançar" no Mercado.
+const ex = (category: string, name: string, qty: number, priceCents: number): MarketItem =>
+  ({ id: `exemplo-${category}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, qty, priceCents, store: '', bought: false, category, example: true })
+export const SHOPPING_EXAMPLE: MarketItem[] = [
+  ex('🥦 Alimentos básicos','Arroz (5 kg)',1,1695), ex('🥦 Alimentos básicos','Feijão (1 kg)',4,399),
+  ex('🥦 Alimentos básicos','Macarrão (400 g)',1,399), ex('🥦 Alimentos básicos','Espaguete (1 kg)',1,549),
+  ex('🥦 Alimentos básicos','Café (500 g)',1,1998), ex('🥦 Alimentos básicos','Açúcar (1 kg)',5,369),
+  ex('🥦 Alimentos básicos','Achocolatado',1,990), ex('🥦 Alimentos básicos','Molho de tomate (6 sachês)',6,99),
+  ex('🥦 Alimentos básicos','Óleo',3,699), ex('🥦 Alimentos básicos','Azeite',1,2290),
+  ex('🥦 Alimentos básicos','Sal',1,347), ex('🥦 Alimentos básicos','Vinagre',1,229),
+  ex('🥩 Carnes e proteínas','Ovos (cartela c/20)',2,899), ex('🥩 Carnes e proteínas','Frango a passarinho (kg)',1.212,990),
+  ex('🥩 Carnes e proteínas','Fígado bovino (kg)',1.054,1598), ex('🥩 Carnes e proteínas','Acém em pedaço (kg)',1.55,3699),
+  ex('🥩 Carnes e proteínas','Acém moído (kg)',1.2,3699), ex('🥩 Carnes e proteínas','Contra filé (kg)',1.5,4999),
+  ex('🥩 Carnes e proteínas','Coxa (kg)',1.503,699), ex('🥩 Carnes e proteínas','Coxinha da asa (kg)',1.98,1098),
+  ex('🥩 Carnes e proteínas','Peito de frango (kg)',2.43,1098),
+  ex('🥬 Hortifruti','Hortifruti — legumes e frutas (média prevista, R$ 50/semana)',1,20000),
+  ex('🥛 Laticínios','Leite em pó',2,1099), ex('🥛 Laticínios','Margarina',1,399),
+  ex('🧼 Limpeza e higiene','Detergente',3,189), ex('🧼 Limpeza e higiene','Sabão em pasta',1,598),
+  ex('🧼 Limpeza e higiene','Sabão em pó',2,1098), ex('🧼 Limpeza e higiene','Amaciante',1,549),
+  ex('🧼 Limpeza e higiene','Água sanitária',1,699), ex('🧼 Limpeza e higiene','Desinfetante',1,699),
+  ex('🧼 Limpeza e higiene','Papel higiênico (12 rolos)',2,899), ex('🧼 Limpeza e higiene','Sabonete',4,199),
+  ex('🧼 Limpeza e higiene','Shampoo/condicionador kit',2,1699), ex('🧼 Limpeza e higiene','Creme dental',3,299),
+]
+export const shoppingExampleByCategory = (items: MarketItem[]) => {
+  const m = new Map<string, number>()
+  for (const i of items) m.set(i.category || 'Outros', (m.get(i.category || 'Outros') || 0) + Math.round(i.qty * i.priceCents))
+  return [...m.entries()].map(([category, cents]) => ({ category, cents }))
+}
+
 export interface CourseProgress { doneModules: number[] }
 export interface MasterData {
   condoFeeCents: number; condoOccupied: boolean; condo: Rec[]
@@ -223,14 +267,16 @@ export interface MasterData {
   family: FamilyMember[]
   financing: Financing; consorcio: Consorcio; ultragaz: Ultragaz
   deliveryRuns: DeliveryRun[]; deliveryCostPerKmCents: number
+  notes: Note[]; seededMarketExample?: boolean
 }
 export const emptyMaster: MasterData = {
-  condoFeeCents: 32000, condoOccupied: false, condo: [], apartment: [], market: [], assets: [],
+  condoFeeCents: 32000, condoOccupied: false, condo: [], apartment: [], market: SHOPPING_EXAMPLE.map(i=>({...i})), assets: [],
   empresa: [], delivery: [], achadinhos: [], health: [], workouts: [], agenda: [], fiscal: [],
   courses: {}, waterMl: 0, bottleMl: 710, tickerManual: '', tickerSource: '', tickerAt: '',
   ideasDone: [], diary: [], travel: [], family: [],
   financing: { ...emptyFinancing, jurosObraHistorico: emptyFinancing.jurosObraHistorico.map((r) => ({ ...r })) },
   consorcio: { ...emptyConsorcio }, deliveryRuns: [], deliveryCostPerKmCents: 40,
+  notes: [], seededMarketExample: true,
   ultragaz: { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), pix: emptyUltragaz.pix.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents], receivedDetails: emptyUltragaz.receivedDetails.map(d=>({...d})) },
 }
 
@@ -244,6 +290,12 @@ export function normalizeMaster(raw: Partial<MasterData> | undefined | null): Ma
     deliveryRuns: Array.isArray(raw?.deliveryRuns) ? raw.deliveryRuns : [],
     deliveryCostPerKmCents: raw?.deliveryCostPerKmCents ?? 40,
     family: Array.isArray(raw?.family) ? raw.family : [],
+    notes: Array.isArray(raw?.notes) ? raw.notes : [],
+    // Exemplo de compras entra uma única vez (quem já usa o app também recebe);
+    // se ele excluir, a flag impede voltar. Nunca lança em despesas sozinho.
+    market: raw?.seededMarketExample ? (Array.isArray(raw?.market) ? raw.market : [])
+      : [...SHOPPING_EXAMPLE.map(i=>({...i})), ...(Array.isArray(raw?.market) ? raw.market : [])],
+    seededMarketExample: true,
     ultragaz: (() => {
       const rawU = raw?.ultragaz
       if (!rawU) return { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), pix: emptyUltragaz.pix.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents], receivedDetails: emptyUltragaz.receivedDetails.map(d=>({...d})) }
@@ -349,21 +401,22 @@ export function deliveryProfit(grossCents: number, km: number, fuelPerKmCents = 
 }
 export const KM_BANDS = [110, 150, 190] // baixo/médio/cheio R$/km em centavos (MASTER)
 
-export interface Course { id: string; name: string; modules: string[]; hours?: string }
+export interface Course { id: string; name: string; modules: string[]; hours?: string; category?: string; provider?: string; url?: string; desc?: string }
+export const COURSE_CATEGORIES = ['Todas','🤖 IA e Agentes','📱 Apps e Desenvolvimento','🎬 Criador de Conteúdo','💰 Finanças e Negócios','❤️ Saúde e Vida','🧠 Desenvolvimento Pessoal']
 export const COURSES: Course[] = [
-  { id: 'edfisica', name: '🏋️ Educação Física / Personal', modules: ['Introdução','Anatomia','Músculos','Esqueleto','Articulações','Fisiologia','Biomecânica','Avaliação','Musculação','Hipertrofia','Força','Emagrecimento','Cardio','Pernas','Mobilidade','Nutrição','Recuperação','Lesões','Periodização','Planejamento'] },
-  { id: 'ia', name: '🤖 Inteligência Artificial', modules: ['Fundamentos','IA generativa','Prompts','ChatGPT','Imagens','Vídeos','Automação','Programação','Negócios','Agentes'] },
-  { id: 'financas', name: '💰 Finanças Pessoais', modules: ['Mentalidade','Orçamento','Receitas e despesas','Dívidas','Reserva','Juros','Inflação, Selic e CDI','Metas','Crédito','Financiamento e consórcio','Patrimônio','Independência'] },
-  { id: 'investidor', name: '📈 Investidor', modules: ['Fundamentos','Renda fixa','Tesouro','CDB, LCI e LCA','FIIs','Ações','ETFs e BDRs','Dividendos','Análise','Carteira'] },
-  { id: 'afiliados', name: '🛍️ Marketing de Afiliados', modules: ['Fundamentos','Programas','Nichos','Produtos','Público','Orgânico','Sem rosto e sem voz','Vídeos com IA','Redes e conversão','Comissões','Automação'] },
+  { id: 'edfisica', category: '❤️ Saúde e Vida', name: '🏋️ Educação Física / Personal', modules: ['Introdução','Anatomia','Músculos','Esqueleto','Articulações','Fisiologia','Biomecânica','Avaliação','Musculação','Hipertrofia','Força','Emagrecimento','Cardio','Pernas','Mobilidade','Nutrição','Recuperação','Lesões','Periodização','Planejamento'] },
+  { id: 'ia', category: '🤖 IA e Agentes', provider: 'Fundação Bradesco (grátis)', url: 'https://www.ev.org.br/', desc: 'Comece grátis e avance no seu ritmo; confira a gratuidade no site oficial.', name: '🤖 Inteligência Artificial', modules: ['Fundamentos','IA generativa','Prompts','ChatGPT','Imagens','Vídeos','Automação','Programação','Negócios','Agentes'] },
+  { id: 'financas', category: '💰 Finanças e Negócios', provider: 'Fundação Bradesco / Banco Central (grátis)', url: 'https://www.ev.org.br/', name: '💰 Finanças Pessoais', modules: ['Mentalidade','Orçamento','Receitas e despesas','Dívidas','Reserva','Juros','Inflação, Selic e CDI','Metas','Crédito','Financiamento e consórcio','Patrimônio','Independência'] },
+  { id: 'investidor', category: '💰 Finanças e Negócios', provider: 'B3 Educação (grátis)', url: 'https://edu.b3.com.br/', name: '📈 Investidor', modules: ['Fundamentos','Renda fixa','Tesouro','CDB, LCI e LCA','FIIs','Ações','ETFs e BDRs','Dividendos','Análise','Carteira'] },
+  { id: 'afiliados', category: '🎬 Criador de Conteúdo', provider: 'Sebrae (grátis)', url: 'https://www.sebrae.com.br/', name: '🛍️ Marketing de Afiliados', modules: ['Fundamentos','Programas','Nichos','Produtos','Público','Orgânico','Sem rosto e sem voz','Vídeos com IA','Redes e conversão','Comissões','Automação'] },
   { id: 'produtividade', name: '⏰ Produtividade', modules: ['Organização','Planejamento','Prioridades','Hábitos','Foco','Procrastinação','Automação','Sustentabilidade'] },
   { id: 'emocional', name: '🧠 Inteligência Emocional', modules: ['Autoconhecimento','Controle emocional','Comunicação','Resiliência','Relacionamentos','Desenvolvimento'] },
-  { id: 'mei', name: '🏢 Empreendedorismo e MEI', hours: '40h', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
-  { id: 'excel', name: '📊 Excel e Power BI', hours: '50h', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
+  { id: 'mei', category: '💰 Finanças e Negócios', provider: 'Sebrae (grátis)', url: 'https://www.sebrae.com.br/', name: '🏢 Empreendedorismo e MEI', hours: '40h', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
+  { id: 'excel', category: '📱 Apps e Desenvolvimento', provider: 'Fundação Bradesco (grátis)', url: 'https://www.ev.org.br/', name: '📊 Excel e Power BI', hours: '50h', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
   { id: 'imobiliario', name: '🏠 Imobiliário, CAIXA e Consórcio', hours: '40h', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
-  { id: 'motofrete', name: '🏍️ Motofrete e Logística', hours: '40h', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
-  { id: 'programacao', name: '💻 Programação, Apps e Automação', hours: '60h', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
-  { id: 'claude', name: '🤖 Claude IA Master', modules: Array.from({length:15},(_,i)=>`Lição ${i+1}`) },
+  { id: 'motofrete', category: '💰 Finanças e Negócios', provider: 'SEST SENAT (grátis)', url: 'https://www.sestsenat.org.br/', name: '🏍️ Motofrete e Logística', hours: '40h', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
+  { id: 'programacao', category: '📱 Apps e Desenvolvimento', provider: 'freeCodeCamp + MDN (grátis)', url: 'https://www.freecodecamp.org/', name: '💻 Programação, Apps e Automação', hours: '60h', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
+  { id: 'claude', category: '🤖 IA e Agentes', provider: 'Anthropic — cursos oficiais (grátis)', url: 'https://anthropic.skilljar.com/', desc: '100 lições em 10 blocos (imagem dele) + plano de 12 semanas, 15 min/dia: sem.1-2 noções básicas (32 aulas), 3-4 prompts (45), 5-6 documentos (21), 7-8 conteúdo (28), 9-10 produtividade (24), 11-12 projetos (20). Confira no site oficial.', name: '🤖 Claude IA Master — 100 lições / 12 semanas', modules: ['1. Getting Started — lições 1–10','2. Prompting — lições 11–20','3. Content Creation — lições 21–30','4. Skills — lições 31–40','5. Collaboration — lições 41–50','6. Integrations — lições 51–60','7. Automation — lições 61–70','8. Claude Code — lições 71–80','9. Use Cases — lições 81–90','10. Advanced User — lições 91–100'] },
   { id: 'rh', name: '👥 RH', modules: Array.from({length:12},(_,i)=>`Módulo ${i+1}`) },
   { id: 'administracao', name: '🏢 Administração', modules: Array.from({length:15},(_,i)=>`Módulo ${i+1}`) },
   { id: 'empresa-virtual', name: '🏭 Empresa Virtual (simulação)', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
@@ -384,6 +437,11 @@ export const COURSES: Course[] = [
   { id: 'disciplina', name: '🎯 Disciplina', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
   { id: 'lideranca', name: '👑 Liderança', modules: Array.from({length:12},(_,i)=>`Módulo ${i+1}`) },
   { id: 'cultura-digital', name: '🌐 Cultura Digital', modules: Array.from({length:10},(_,i)=>`Módulo ${i+1}`) },
+  { id: 'agentes-pessoais', category: '🤖 IA e Agentes', provider: 'Sites oficiais de cada agente', url: 'https://muse.ai', desc: 'Das imagens dele (Ana de Castro): Muse grátis+planos na nuvem da Meta, o mais simples; OpenBot grátis p/ uso pessoal no seu computador; Grok Bot na nuvem, só com assinatura; Hermes plano grátis, modelos pagos; OpenClaw grátis código aberto, técnico. Preço/acesso mudam: confira no site oficial. Nunca compartilhe senha/chave.', name: '🤖 Agentes Pessoais de IA (Muse, OpenBot, Grok Bot, Hermes, OpenClaw)', modules: ['Muse — nuvem da Meta, o mais simples (muse.ai)','OpenBot — equipe de agentes no seu computador (openbot.run)','Grok Bot — bots na nuvem, com assinatura (grok.com)','Hermes — agente que aprende e lembra (hermesagent.com)','OpenClaw — código aberto no seu computador (openclaw.ai)','Segurança: senhas, chaves e permissões','Exercício prático no FinanceKR/Achadinhos'] },
+  { id: 'ia-gratis', category: '🤖 IA e Agentes', provider: 'Fundação Bradesco + Escola Virtual de Governo (grátis)', url: 'https://www.ev.org.br/', desc: 'IA do zero, em português e grátis, com certificado conforme a instituição.', name: '🤖 IA na Prática — cursos gratuitos', modules: ['O que é IA','Prompts no dia a dia','IA para finanças','IA para vendas e Achadinhos','Imagens e vídeos com IA','Automação simples','Segurança e limites da IA'] },
+  { id: 'criar-apps', category: '📱 Apps e Desenvolvimento', provider: 'freeCodeCamp + MDN + web.dev (grátis)', url: 'https://www.freecodecamp.org/', desc: 'Do HTML ao primeiro app publicado, grátis e no seu ritmo.', name: '📱 Criação de Aplicativos do Zero', modules: ['HTML e CSS','JavaScript','React','PWA instalável (igual este app)','GitHub e publicação grátis','Banco de dados e login','Publicar e atualizar seu app'] },
+  { id: 'desenvolvedor', category: '📱 Apps e Desenvolvimento', provider: 'freeCodeCamp + GitHub Skills + MDN (grátis)', url: 'https://skills.github.com/', desc: 'Trilha de desenvolvedor iniciante, 100% gratuita.', name: '💻 Desenvolvedor — trilha gratuita', modules: ['Lógica de programação','HTML, CSS e JavaScript','Git e GitHub','APIs','Banco de dados','Testes','Portfólio e primeiros projetos'] },
+  { id: 'criador-conteudo', category: '🎬 Criador de Conteúdo', provider: 'Sebrae + YouTube Creators (grátis)', url: 'https://www.youtube.com/creators/', desc: 'Reels, TikTok e YouTube sem gastar: roteiro, gravação no celular e IA.', name: '🎬 Criador de Conteúdo do Zero', modules: ['Nicho e público','Roteiro curto que prende','Gravar no celular','Editar grátis (CapCut)','Reels e TikTok Shop','YouTube e Shorts','Calendário de postagens'] },
   { id: 'alimentar', name: '🥗 Educação Alimentar (trilha complementar)', modules: Array.from({length:8},(_,i)=>`Módulo ${i+1}`) },
 ]
 export const LIBRARY_LINKS: [string, string][] = [

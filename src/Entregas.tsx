@@ -1,3 +1,4 @@
+import { playSound } from './sounds'
 import { useState } from 'react'
 import { brl, parseMoney, todayISO, uid } from './lib'
 import {
@@ -39,7 +40,7 @@ export default function Entregas({ master, set, notify }: {
     }
     set({ deliveryRuns: [run, ...master.deliveryRuns] })
     setGross(''); setTip(''); setBonus(''); setRepasse(''); setMinutes(''); setNotes('')
-    notify(`🛵 Corrida ${platform} salva! Lucro ${brl(deliveryRunTotals(run, costPerKm).netCents)}.`)
+    playSound('entrega'); notify(`🛵 Corrida ${platform} salva! Lucro ${brl(deliveryRunTotals(run, costPerKm).netCents)}.`)
   }
 
   return (
