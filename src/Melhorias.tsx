@@ -8,6 +8,8 @@ import {
 import { THEMES } from './themes'
 import Gestao from './Gestao'
 import RadarCdi from './RadarCdi'
+import Ideias20 from './Ideias20'
+import type { MasterData } from './master'
 import type { Planning2027 } from './planning2027'
 
 interface Props {
@@ -15,10 +17,11 @@ interface Props {
   extras: Extras; setExtras: (e: Extras) => void
   themeId: string; setTheme: (id: string) => void
   planning: Planning2027
+  master: MasterData; setMaster: (m: MasterData) => void
   notify: (m: string) => void
 }
 
-export default function Melhorias({ data, setData, extras, setExtras, themeId, setTheme, planning, notify }: Props) {
+export default function Melhorias({ data, setData, extras, setExtras, themeId, setTheme, planning, master, setMaster, notify }: Props) {
   const month = monthKey(todayISO())
   const score = useMemo(() => krScore(data, extras, month), [data, extras, month])
   const light = monthTrafficLight(data, extras, month)
@@ -90,6 +93,8 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
       <Gestao data={data} extras={extras} setExtras={setExtras} planning={planning} notify={notify} />
 
       <RadarCdi extras={extras} setExtras={setExtras} notify={notify} />
+
+      <Ideias20 data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} planning={planning} notify={notify} />
 
       <div className="grid2">
         <div className="card"><h3>🚦 Semáforo do Mês</h3><strong className="big-num">{light.pct}%</strong><p>{light.status}</p></div>

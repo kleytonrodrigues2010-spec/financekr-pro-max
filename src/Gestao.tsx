@@ -40,7 +40,7 @@ export default function Gestao({ data, extras, setExtras, planning, notify }: Pr
   const backupDone = useRef(false)
 
   const downloadBackup = (auto = false) => {
-    const payload = { app: 'financekr-pro-max', version: 8, exportedAt: new Date().toISOString(), data, extras, planning2027: planning }
+    const payload = { app: 'financekr-pro-max', version: 9, exportedAt: new Date().toISOString(), data, extras, planning2027: planning }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob); a.download = `financekr-backup-${today}.json`; a.click()
