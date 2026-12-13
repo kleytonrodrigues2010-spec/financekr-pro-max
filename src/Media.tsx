@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { RADIO_CATALOG, RADIO_CATEGORIES, filterStations, parseRadioCommand, playableStations, type RadioStation } from './radio'
-import { OPEN_VIDEOLITE_EVENT, VIDEO_LITE_APP_STORE_URL, formatDuration, searchYoutube, youtubeEmbedUrl, youtubeId, youtubeSearchUrl, type YoutubeResult } from './videolite'
+import { MUSIC_GENRES, OPEN_VIDEOLITE_EVENT, VIDEO_LITE_APP_STORE_URL, fetchSuggestions, formatDuration, searchCacheKey, searchYoutube, similarQueries, youtubeEmbedUrl, youtubeId, youtubeSearchUrl, type YoutubeResult } from './videolite'
 
 /** Compatibilidade: estações que realmente tocam (stream validado), Kiss primeiro. */
 export const STATIONS = playableStations(RADIO_CATALOG)
@@ -386,6 +386,9 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
   const [view, setView] = useState<'closed' | 'open' | 'mini'>('closed')
   const [busca, setBusca] = useState(() => localStorage.getItem('kr-yt-busca') || '')
   const [results, setResults] = useState<YoutubeResult[]>([])
+  const [suggestions, setSuggestions] = useState<string[]>([])
+  const [genre, setGenre] = useState('')
+  const [reserva, setReserva] = useState(false)
   const [current, setCurrent] = useState<YoutubeResult | null>(() => {
     const saved = localStorage.getItem('kr-yt')
     const id = saved ? youtubeId(saved) : ''
@@ -394,6 +397,8 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const generation = useRef(0)
+  const lastSearched = useRef('')
 
   useEffect(() => {
     const open = () => { setView('open'); setTimeout(() => inputRef.current?.focus(), 60) }
@@ -401,19 +406,50 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
     return () => window.removeEventListener(OPEN_VIDEOLITE_EVENT, open)
   }, [])
 
-  const buscar = async () => {
-    const q = busca.trim()
-    if (!q || loading) return
+  const buscar = async (term?: string) => {
+    const q = (term ?? busca).trim()
+    if (!q) return
+    const gen = ++generation.current
+    lastSearched.current = q
     localStorage.setItem('kr-yt-busca', q)
-    setLoading(true); setError('')
+    setLoading(true); setError(''); setReserva(false)
     try {
       const found = await searchYoutube(q)
-      setResults(found)
-      if (!found.length) setError('Nada encontrado para essa busca. Tenta outro nome.')
+      if (gen !== generation.current) return
+      setResults(found); setSuggestions([])
+      if (found.length) saveJSON(searchCacheKey(q), found)
+      else setError('Nada encontrado para essa busca. Tenta outro nome ou um gênero abaixo.')
     } catch {
-      setResults([])
-      setError('A busca interna não respondeu agora. Tenta de novo em instantes, cola o link do vídeo aqui, ou usa a reserva abaixo.')
-    } finally { setLoading(false) }
+      if (gen !== generation.current) return
+      // Reserva tocável: última lista boa desta busca, guardada no aparelho.
+      const cached = loadJSON<YoutubeResult[]>(searchCacheKey(q), [])
+      if (cached.length) {
+        setResults(cached); setReserva(true)
+        setError('Servidor de busca demorou — mostrando a última lista desta busca, dá para tocar nela. Toca em buscar de novo para atualizar.')
+      } else {
+        setResults([])
+        setError('A busca demorou demais agora. Toca em buscar de novo (na 2ª vez costuma responder), escolhe um gênero, cola o link do vídeo ou usa a reserva abaixo.')
+      }
+    } finally { if (gen === generation.current) setLoading(false) }
+  }
+
+  // Busca automática ao digitar (debounce) + sugestões semelhantes.
+  useEffect(() => {
+    if (view !== 'open') return
+    const q = busca.trim()
+    if (q.length < 3 || q === lastSearched.current) { setSuggestions([]); return }
+    const gen = generation.current
+    const suggestTimer = setTimeout(() => {
+      void fetchSuggestions(q).then((s) => { if (gen === generation.current) setSuggestions(s) })
+    }, 300)
+    const searchTimer = setTimeout(() => { void buscar(q) }, 750)
+    return () => { clearTimeout(suggestTimer); clearTimeout(searchTimer) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busca, view])
+
+  const escolher = (term: string, genreId = '') => {
+    setGenre(genreId); setBusca(term); setSuggestions([])
+    void buscar(term)
   }
 
   const tocar = (r: YoutubeResult) => {
@@ -422,6 +458,8 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
     window.dispatchEvent(new Event('kr-video-play')) // pausa a rádio p/ não misturar
     notify(`▶️ Tocando aqui dentro: ${r.title}`)
   }
+
+  const semelhantes = similarQueries(busca, results, current)
 
   if (view === 'closed') {
     return <button className="video-fab" onClick={() => { setView('open'); setTimeout(() => inputRef.current?.focus(), 60) }} aria-label="Abrir YouTube Video Lite: buscar música">▶️</button>
@@ -437,18 +475,34 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
       </div>
       {current
         ? <iframe key={current.videoId} title={current.title} src={youtubeEmbedUrl(current.videoId, true)} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-        : <p className="hint video-lite-empty">Pesquisa a música abaixo e toca nela — toca aqui dentro, sem sair do FinanceKR.</p>}
+        : <p className="hint video-lite-empty">Digita o nome de quem você quer ouvir — a busca é automática — ou toca num gênero. A música toca aqui dentro, sem sair do FinanceKR.</p>}
       {view === 'open' && (
         <div className="video-lite-body">
-          <label>🔍 Pesquisar música ou vídeo
-            <input ref={inputRef} value={busca} onChange={(e) => setBusca(e.target.value)}
+          <label>🔍 Pesquisar música, artista ou gênero
+            <input ref={inputRef} value={busca} onChange={(e) => { setBusca(e.target.value); setGenre('') }}
               onKeyDown={(e) => { if (e.key === 'Enter') void buscar() }}
-              placeholder="Ex.: sertanejo ao vivo, nome da música…" aria-label="Pesquisar música no YouTube" />
+              placeholder="Ex.: Funk 2027, MC Tuto, sertanejo…" aria-label="Pesquisar música no YouTube" />
           </label>
+          <div className="music-chips" aria-label="Gêneros musicais">
+            {MUSIC_GENRES.map((g) => (
+              <button key={g.id} className={genre === g.id ? 'music-chip active' : 'music-chip'} onClick={() => escolher(g.query, g.id)}>
+                {g.emoji} {g.label}
+              </button>
+            ))}
+          </div>
+          {suggestions.length > 0 && (
+            <div className="music-suggestions" aria-label="Sugestões semelhantes">
+              <small>✨ Parecido com o que você procura:</small>
+              <div className="music-chips">
+                {suggestions.map((s) => <button key={s} className="music-chip suggest" onClick={() => escolher(s)}>🔎 {s}</button>)}
+              </div>
+            </div>
+          )}
           <button className="primary big" disabled={!busca.trim() || loading} onClick={() => void buscar()}>
-            {loading ? '🔍 Buscando…' : '🔍 Buscar aqui dentro'}
+            {loading ? '🔍 Buscando… (1ª vez pode demorar um pouco)' : '🔍 Buscar aqui dentro'}
           </button>
           {error && <p className="error">{error}</p>}
+          {reserva && <p className="hint">📦 Lista de reserva guardada no aparelho — toca na música para ouvir.</p>}
           <div className="video-results">
             {results.map((r) => (
               <button key={r.videoId} className={current?.videoId === r.videoId ? 'video-result active' : 'video-result'} onClick={() => tocar(r)}>
@@ -458,6 +512,14 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
               </button>
             ))}
           </div>
+          {results.length > 0 && semelhantes.length > 0 && (
+            <div className="music-suggestions" aria-label="Músicas semelhantes">
+              <small>🎵 Semelhantes — mais de quem você quer ouvir:</small>
+              <div className="music-chips">
+                {semelhantes.map((s) => <button key={s} className="music-chip suggest" onClick={() => escolher(s)}>{s}</button>)}
+              </div>
+            </div>
+          )}
           <p className="hint">Minimizar mantém tocando enquanto você usa o app. Com a tela bloqueada o iOS/YouTube pode pausar — isso é limite do iPhone, não do FinanceKR.</p>
           <div className="row small">
             {busca.trim() && <a className="btnlink" href={youtubeSearchUrl(busca)} target="_blank" rel="noreferrer">Reserva: buscar no site do YouTube</a>}

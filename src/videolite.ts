@@ -5,6 +5,28 @@
 export const VIDEO_LITE_APP_STORE_URL = 'https://apps.apple.com/app/video-lite-media-browser/id1598997500'
 export const OPEN_VIDEOLITE_EVENT = 'kr-open-videolite'
 
+/** Chips de gênero: tocar já busca músicas daquele estilo, sem digitar. */
+export const MUSIC_GENRES = [
+  { id: 'funk', label: 'Funk', emoji: '🔥', query: 'funk músicas lançamento' },
+  { id: 'sertanejo', label: 'Sertanejo', emoji: '🤠', query: 'sertanejo músicas ao vivo' },
+  { id: 'pagode', label: 'Pagode', emoji: '🥁', query: 'pagode músicas ao vivo' },
+  { id: 'gospel', label: 'Gospel', emoji: '🙏', query: 'gospel louvores músicas' },
+  { id: 'rock', label: 'Rock', emoji: '🎸', query: 'rock músicas clássicas' },
+  { id: 'pop', label: 'Pop', emoji: '🎧', query: 'pop músicas hits' },
+] as const
+
+/**
+ * Servidor público de busca validado em 13/12/2026 (API + CORS, respondeu
+ * "Funk 2027"). Entra como reserva se a descoberta de servidores falhar —
+ * a lista oficial continua sendo a fonte principal, sem inventar servidor.
+ */
+export const FALLBACK_SEARCH_INSTANCES = ['https://yt.chocolatemoo53.com']
+
+/** Chave estável p/ guardar resultados tocáveis de reserva no aparelho. */
+export function searchCacheKey(query: string): string {
+  return `kr-yt-cache:${(query || '').trim().toLowerCase().replace(/\s+/g, ' ')}`
+}
+
 /** ID de vídeo a partir de link do YouTube (watch, youtu.be, embed, shorts, live) ou ID puro. */
 export function youtubeId(input: string): string {
   const raw = (input || '').trim()
@@ -91,27 +113,108 @@ async function fetchJson(fetchFn: FetchFn, url: string, timeoutMs: number): Prom
 }
 
 /**
- * Pesquisa músicas/vídeos sem sair do app. Descobre servidores públicos de
- * busca, tenta um a um (pulando os que falham) e devolve a lista para tocar
- * no player embutido. Lança erro se nenhum responder (a tela oferece reserva).
+ * Servidores de busca: lista oficial (https + API + CORS) + reserva validada.
+ * Se a descoberta falhar, a reserva ainda permite buscar — era uma das causas
+ * do "busca interna não respondeu" no print do Funk 2027.
  */
-export async function searchYoutube(query: string, fetchFn: FetchFn = fetch): Promise<YoutubeResult[]> {
+export async function discoverSearchInstances(fetchFn: FetchFn = fetch): Promise<string[]> {
+  let found: string[] = []
+  try {
+    const list = await fetchJson(fetchFn, 'https://api.invidious.io/instances.json?sort_by=type,users', 8000)
+    found = parseSearchInstances(list)
+  } catch { /* usa só a reserva validada */ }
+  return [...new Set([...found, ...FALLBACK_SEARCH_INSTANCES])]
+}
+
+/** Primeira resposta boa vence; servidor lento/travado não segura os outros. */
+async function raceInstances<T>(instances: string[], run: (base: string) => Promise<T>, ok: (v: T) => boolean): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let pending = instances.length
+    let lastError: unknown = new Error('busca indisponível agora')
+    if (!pending) { reject(lastError); return }
+    for (const base of instances) {
+      run(base).then((value) => {
+        if (ok(value)) resolve(value)
+        else if (--pending === 0) reject(lastError)
+      }).catch((e) => { lastError = e; if (--pending === 0) reject(lastError) })
+    }
+  })
+}
+
+export interface SearchOptions { timeoutMs?: number; retries?: number; instances?: string[] }
+
+/**
+ * Pesquisa músicas/vídeos sem sair do app. Servidores em paralelo, timeout
+ * generoso (o servidor frio levou ~18s no teste do "Funk 2027"; cortar em 7s
+ * era o erro do print) e uma nova tentativa automática se todos falharem.
+ */
+export async function searchYoutube(query: string, fetchFn: FetchFn = fetch, opts: SearchOptions = {}): Promise<YoutubeResult[]> {
   const q = (query || '').trim()
   if (!q) return []
   const id = youtubeId(q)
   if (id) return [{ videoId: id, title: 'Vídeo do link colado', author: '', lengthSeconds: 0, thumbnail: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` }]
-  const list = await fetchJson(fetchFn, 'https://api.invidious.io/instances.json?sort_by=type,users', 8000)
-  const instances = parseSearchInstances(list)
-  if (!instances.length) throw new Error('sem servidor de busca disponível agora')
+  const instances = opts.instances?.length ? opts.instances : await discoverSearchInstances(fetchFn)
+  const timeoutMs = opts.timeoutMs ?? 25000
+  const attempts = (opts.retries ?? 1) + 1
   let lastError: unknown = null
-  for (const base of instances) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
-      const raw = await fetchJson(fetchFn, `${base}/api/v1/search?q=${encodeURIComponent(q)}&type=video&hl=pt-BR&region=BR`, 7000)
-      const results = parseYoutubeResults(raw)
-      if (results.length) return results
-    } catch (e) { lastError = e }
+      return await raceInstances(instances, async (base) => {
+        const raw = await fetchJson(fetchFn, `${base}/api/v1/search?q=${encodeURIComponent(q)}&type=video&hl=pt-BR&region=BR`, timeoutMs)
+        return parseYoutubeResults(raw)
+      }, (results) => results.length > 0)
+    } catch (e) {
+      lastError = e
+      if (attempt + 1 < attempts) await new Promise((r) => setTimeout(r, 800))
+    }
   }
   throw lastError instanceof Error ? lastError : new Error('busca indisponível agora')
+}
+
+/** Sugestões enquanto digita (artista, música, gênero) — tocar busca direto. */
+export function parseSuggestions(raw: unknown, query = ''): string[] {
+  const list = Array.isArray(raw) ? raw
+    : Array.isArray((raw as { suggestions?: unknown })?.suggestions) ? (raw as { suggestions: unknown[] }).suggestions : []
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const item of list) {
+    const text = typeof item === 'string' ? item.trim() : ''
+    const key = text.toLowerCase()
+    if (!text || key === query.trim().toLowerCase() || seen.has(key)) continue
+    seen.add(key); out.push(text)
+    if (out.length >= 8) break
+  }
+  return out
+}
+
+export async function fetchSuggestions(query: string, fetchFn: FetchFn = fetch, opts: SearchOptions = {}): Promise<string[]> {
+  const q = (query || '').trim()
+  if (q.length < 2 || youtubeId(q)) return []
+  const instances = opts.instances?.length ? opts.instances : await discoverSearchInstances(fetchFn)
+  try {
+    return await raceInstances(instances, async (base) => {
+      const raw = await fetchJson(fetchFn, `${base}/api/v1/search/suggestions?q=${encodeURIComponent(q)}&hl=pt-BR`, opts.timeoutMs ?? 8000)
+      return parseSuggestions(raw, q)
+    }, (s) => s.length > 0)
+  } catch { return [] }
+}
+
+/**
+ * "Parecidas com quem eu quero ouvir": artistas que apareceram nos resultados
+ * + variações do gênero/busca, para tocar e já buscar semelhantes.
+ */
+export function similarQueries(query: string, results: YoutubeResult[], current?: YoutubeResult | null): string[] {
+  const out: string[] = []
+  const add = (text: string) => {
+    const t = text.trim()
+    if (t && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t)
+  }
+  if (current?.author) add(`${current.author} músicas`)
+  for (const r of results) { if (r.author) add(`${r.author} músicas`); if (out.length >= 5) break }
+  const genre = MUSIC_GENRES.find((g) => query.toLowerCase().includes(g.id))
+  if (genre) { add(`${genre.label} lançamento`); add(`${genre.label} ao vivo`); add(`playlist ${genre.label}`) }
+  else if (query.trim()) { add(`${query.trim()} ao vivo`); add(`${query.trim()} playlist`) }
+  return out.slice(0, 8)
 }
 
 export function formatDuration(totalSeconds: number): string {

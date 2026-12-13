@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  VIDEO_LITE_APP_STORE_URL, formatDuration, parseSearchInstances, parseYoutubeResults,
-  searchYoutube, youtubeEmbedUrl, youtubeId, youtubeOpenUrl, youtubeSearchUrl,
+  FALLBACK_SEARCH_INSTANCES, MUSIC_GENRES, VIDEO_LITE_APP_STORE_URL, discoverSearchInstances,
+  fetchSuggestions, formatDuration, parseSearchInstances, parseSuggestions, parseYoutubeResults,
+  searchCacheKey, searchYoutube, similarQueries, youtubeEmbedUrl, youtubeId, youtubeOpenUrl, youtubeSearchUrl,
 } from './videolite'
 
 describe('YouTube Video Lite direto no app', () => {
@@ -58,5 +59,41 @@ describe('YouTube Video Lite direto no app', () => {
     const results = await searchYoutube('https://youtu.be/pyq80Q6uziQ', fetchFn as unknown as typeof fetch)
     expect(results[0].videoId).toBe('pyq80Q6uziQ')
     expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('chips de gênero pedidos: Funk, Sertanejo, Pagode, Gospel, Rock e Pop', () => {
+    expect(MUSIC_GENRES.map((g) => g.label)).toEqual(['Funk', 'Sertanejo', 'Pagode', 'Gospel', 'Rock', 'Pop'])
+    expect(MUSIC_GENRES[0].query).toContain('funk')
+  })
+  it('descoberta falhando ainda usa servidor reserva validado', async () => {
+    const fetchFn = vi.fn(async () => { throw new Error('sem rede') })
+    await expect(discoverSearchInstances(fetchFn as unknown as typeof fetch)).resolves.toEqual(FALLBACK_SEARCH_INSTANCES)
+  })
+  it('busca tenta de novo sozinha se o servidor frio falhar (print Funk 2027)', async () => {
+    let calls = 0
+    const fetchFn = vi.fn(async () => {
+      calls++
+      if (calls === 1) throw new Error('timeout frio')
+      return { ok: true, json: async () => [{ type: 'video', videoId: 'jHq4ik-xQDI', title: 'MC Tuto - 2027', author: 'MC Tuto', lengthSeconds: 180 }] }
+    })
+    const results = await searchYoutube('Funk 2027', fetchFn as unknown as typeof fetch, { instances: ['https://ok.exemplo'] })
+    expect(results[0].title).toContain('2027')
+    expect(calls).toBe(2)
+  })
+  it('sugestões semelhantes ao digitar, sem repetir a própria busca', async () => {
+    expect(parseSuggestions({ suggestions: ['funk', 'funk 2026', 'funk 2026', 'mc tuto'] }, 'funk')).toEqual(['funk 2026', 'mc tuto'])
+    const fetchFn = vi.fn(async (url: string) => {
+      expect(url).toContain('/api/v1/search/suggestions?q=mc%20tu')
+      return { ok: true, json: async () => ({ query: 'mc tu', suggestions: ['mc tuto', 'mc tuto 2027'] }) }
+    })
+    await expect(fetchSuggestions('mc tu', fetchFn as unknown as typeof fetch, { instances: ['https://ok.exemplo'] }))
+      .resolves.toEqual(['mc tuto', 'mc tuto 2027'])
+  })
+  it('semelhantes traz mais do artista e variações do gênero', () => {
+    const results = [{ videoId: 'jHq4ik-xQDI', title: 'MC Tuto - 2027', author: 'MC Tuto', lengthSeconds: 1, thumbnail: '' }]
+    const sim = similarQueries('funk músicas lançamento', results, results[0])
+    expect(sim[0]).toBe('MC Tuto músicas')
+    expect(sim).toContain('Funk lançamento')
+    expect(searchCacheKey('  Funk   2027 ')).toBe('kr-yt-cache:funk 2027')
   })
 })

@@ -431,3 +431,9 @@ textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:12px;font:i
 .video-result strong{font-size:14px;line-height:1.3}
 .video-result small{color:var(--muted)}
 @media(min-width:700px){.video-lite.open{left:auto;width:480px}}
+.music-chips{display:flex;flex-wrap:wrap;gap:7px}
+.music-chip{padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,0,51,.5);color:inherit}
+.music-chip.active{background:linear-gradient(90deg,#ff0033,#ff7a00);border-color:#ffb347;color:#fff}
+.music-chip.suggest{border-color:rgba(0,255,157,.45);font-weight:600;text-align:left}
+.music-suggestions{display:grid;gap:6px}
+.music-suggestions small{color:var(--muted);font-weight:700}
