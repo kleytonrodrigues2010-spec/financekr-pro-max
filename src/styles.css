@@ -210,7 +210,13 @@ textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:12px;font:i
 .mini-card{background:var(--surface);border:1px solid var(--border,#2d3748);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
 
 .radio-controls{position:fixed;left:10px;right:10px;bottom:92px;z-index:60;background:rgba(5,8,22,.9);border:1.5px solid #00ff9d;border-radius:16px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
-.radio-name{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
+.radio-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.radio-name{display:block;flex:1;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radio-minimize{flex:none;font-size:13px;font-weight:800;padding:7px 10px;border-radius:999px;background:#00ff9d;color:#04150c;border:0}
+.radio-pick{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-bottom:6px}
+.radio-pick select{flex:1;min-width:0;padding:8px;border-radius:10px;background:rgba(255,255,255,.1);color:inherit;border:1px solid rgba(0,255,157,.5)}
+.radio-mini{position:fixed;left:12px;bottom:96px;z-index:60;width:52px;height:52px;border-radius:50%;font-size:24px;background:rgba(5,8,22,.92);border:1.5px solid #00ff9d;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.radio-mini-dot{position:absolute;top:7px;right:7px;width:10px;height:10px;border-radius:50%;background:#00ff9d;box-shadow:0 0 8px #00ff9d}
 .radio-btns{display:flex;gap:6px;justify-content:space-between}
 .radio-btns button{flex:1;font-size:20px;padding:8px 0;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(0,255,157,.5)}
 .radio-btns button:active{transform:scale(.94)}

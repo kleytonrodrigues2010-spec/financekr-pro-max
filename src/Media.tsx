@@ -74,6 +74,8 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   const [playing, setPlaying] = useState(false)
   const [searching, setSearching] = useState(false)
   const [progress, setProgress] = useState('')
+  const [minimized, setMinimized] = useState(() => localStorage.getItem('kr-radio-minimizada') === '1')
+  const setMin = (v: boolean) => { setMinimized(v); localStorage.setItem('kr-radio-minimizada', v ? '1' : '0'); notify(v ? '📻 Rádio minimizada — continua tocando' : '📻 Rádio aberta — escolha a estação') }
   const started = useRef(false)
   const generation = useRef(0)
   const searchingRef = useRef(false)
@@ -180,8 +182,22 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
         onStalled={() => { const a = audio.current; if (a && started.current && a.paused) void a.play().catch(() => {}) }}
         onWaiting={() => { if (started.current) setProgress('Carregando buffer…') }}
         onPlaying={() => setProgress('')} />
+      {minimized ? (
+        <button className="radio-mini" onClick={() => setMin(false)} aria-label={`Abrir rádio — atual: ${STATIONS[station].name}`} title="Abrir rádio para trocar de estação">
+          📻{playing ? <span className="radio-mini-dot" aria-hidden="true" /> : null}
+        </button>
+      ) : (
       <div className="radio-controls" aria-label={`Controles da rádio — atual: ${STATIONS[station].name}`}>
-        <span className="radio-name" title={STATIONS[station].name}>📻 {progress || STATIONS[station].name.replace(/^\S+\s/, '')}{searching ? ' 🔍…' : playing ? ' ▶️' : ' ⏸️'}</span>
+        <div className="radio-head">
+          <span className="radio-name" title={STATIONS[station].name}>📻 {progress || STATIONS[station].name.replace(/^\S+\s/, '')}{searching ? ' 🔍…' : playing ? ' ▶️' : ' ⏸️'}</span>
+          <button className="radio-minimize" onClick={() => setMin(true)} aria-label="Minimizar rádio e continuar tocando" title="Minimizar — continua tocando">➖ Minimizar</button>
+        </div>
+        <label className="radio-pick">
+          <span>Escolher estação</span>
+          <select value={station} aria-label="Escolher estação de rádio" onChange={(e) => { const idx = Number(e.target.value); void playStation(idx, true).then(ok => { if (ok) notify(`📻 ${STATIONS[idx].name}`); else { notify('⚠️ Essa travou — buscando outra automaticamente 🔍'); void autoSearch(idx) } }) }}>
+            {STATIONS.map((s, i) => <option key={s.url} value={i}>{s.name}</option>)}
+          </select>
+        </label>
         <div className="radio-btns">
           <button onClick={() => void go(-1)} aria-label="Estação anterior" title="Estação anterior">⏮️</button>
           <button onClick={() => seek(-10)} aria-label="Voltar 10 segundos" title="Voltar 10s">◀️</button>
@@ -192,6 +208,7 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
           <button onClick={() => void autoSearch(station)} aria-label="Busca automática de rádio" title="Busca automática em todas as estações">🔍</button>
         </div>
       </div>
+      )}
     </>
   )
 }
