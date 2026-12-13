@@ -40,11 +40,23 @@ describe('categorias e caixinhas', () => {
 
 import { DEC2026_DESPESAS_IDS, SEED_TXS_20261213, mergeSeedData } from './lib'
 describe('comprovantes 13/12/2026', () => {
-  it('lista dez/2026 soma 9.871,28 e saldo com Yes paga é 8.937,77', () => {
+  it('lista dez/2026 soma 9.871,28 e saldo a pagar é 8.007,77 após Supersom e obra pagos', () => {
     const lista = SEED_TXS_20261213.filter((t) => DEC2026_DESPESAS_IDS.includes(t.id))
     expect(lista).toHaveLength(15)
     expect(lista.reduce((a, t) => a + t.amountCents, 0)).toBe(987128)
-    expect(lista.filter((t) => !t.paid).reduce((a, t) => a + t.amountCents, 0)).toBe(893777)
+    expect(lista.filter((t) => !t.paid).reduce((a, t) => a + t.amountCents, 0)).toBe(800777)
+    expect(lista.find((t) => t.id === 'seed-desp-supersom-4-9')).toMatchObject({ amountCents: 29000, date: '2026-12-13', paid: true })
+    expect(lista.find((t) => t.id === 'seed-desp-evolucao-obra')).toMatchObject({ amountCents: 64000, date: '2026-12-13', paid: true })
+  })
+  it('marca Supersom e Evolução de Obra pagos no aparelho sem duplicar', () => {
+    const antigos = SEED_TXS_20261213.map((t) => ['seed-desp-supersom-4-9', 'seed-desp-evolucao-obra'].includes(t.id) ? { ...t, paid: false } : t)
+    const once = mergeSeedData({ accounts: [], txs: antigos, pots: [], seededComprovantes20261213: true, seededDiaria20261213: true, seededCofrinho2027: true })
+    const twice = mergeSeedData(once)
+    expect(twice.txs).toHaveLength(once.txs.length)
+    expect(once.txs.filter((t) => t.id === 'seed-desp-supersom-4-9')).toHaveLength(1)
+    expect(once.txs.filter((t) => t.id === 'seed-desp-evolucao-obra')).toHaveLength(1)
+    expect(once.txs.find((t) => t.id === 'seed-desp-supersom-4-9')?.paid).toBe(true)
+    expect(once.txs.find((t) => t.id === 'seed-desp-evolucao-obra')?.paid).toBe(true)
   })
   it('merge uma vez, sem duplicar Koin/César, com Pix empresa 3.200', () => {
     const once = mergeSeedData({ accounts: [], txs: [], pots: [] })

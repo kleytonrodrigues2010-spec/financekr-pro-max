@@ -8,15 +8,16 @@ export interface Tx {
   accountId?: string; toAccountId?: string; createdAt: string;
 }
 export interface Pot { id: string; name: string; emoji: string; goalCents: number; savedCents: number; destination?: string }
-export interface AppData { accounts: Account[]; txs: Tx[]; pots: Pot[]; seededComprovantes20261213?: boolean; seededDiaria20261213?: boolean; seededCofrinho2027?: boolean }
+export interface AppData { accounts: Account[]; txs: Tx[]; pots: Pot[]; seededComprovantes20261213?: boolean; seededDiaria20261213?: boolean; seededCofrinho2027?: boolean; pagosSupersomObra20261213?: boolean }
 
 
 // ── Dados iniciais dos comprovantes/fotos de 13/12/2026 (editáveis) ─────────
 // Minhas Despesas dez/2026: total R$ 9.871,28. Na foto o saldo a pagar era
 // R$ 9.021,35 (pagos: Cartão de todos, César, empréstimo e dim dim). O
 // comprovante da Yes Fibra (paga 09/12) é mais novo que a foto, então ela
-// entra paga e o saldo calculado fica R$ 8.937,77 — diferença de R$ 83,58
-// explicada, sem duplicar. Koin/César: uma única vez cada (Koin do
+// entra paga. Em 13/12 Kleyton confirmou Supersom e Evolução de Obra pagos,
+// então o saldo a pagar da lista fica R$ 8.007,77, sem duplicar.
+// Koin/César: uma única vez cada (Koin do
 // comprovante R$ 696,24 é lançamento distinto do "koin R$ 1.100" da lista).
 const seedTx = (id: string, type: TxType, description: string, category: string, amountCents: number, date: string, paid: boolean, dueDate?: string): Tx =>
   ({ id, type, description, category, amountCents, date, dueDate, paid, createdAt: '2026-12-13T00:00:00.000Z' })
@@ -27,8 +28,8 @@ export const SEED_TXS_20261213: Tx[] = [
   seedTx('seed-desp-emprestimo-4-15','despesa','Empréstimo 4/15','Contas',58645,'2026-12-02',true),
   seedTx('seed-desp-netflix','despesa','Netflix','Assinaturas',4490,'2026-12-04',false,'2026-12-04'),
   seedTx('seed-desp-yes-fibra','despesa','Yes Fibra (comprovante pago 09/12)','Contas',8358,'2026-12-09',true,'2026-12-10'),
-  seedTx('seed-desp-supersom-4-9','despesa','Supersom 4/9','Contas',29000,'2026-12-13',false,'2026-12-13'),
-  seedTx('seed-desp-evolucao-obra','despesa','Evolução de Obra','Apartamento',64000,'2026-12-13',false,'2026-12-13'),
+  seedTx('seed-desp-supersom-4-9','despesa','Supersom 4/9','Contas',29000,'2026-12-13',true,'2026-12-13'),
+  seedTx('seed-desp-evolucao-obra','despesa','Evolução de Obra','Apartamento',64000,'2026-12-13',true,'2026-12-13'),
   seedTx('seed-desp-cartao-caixa','despesa','Cartão Caixa','Cartão Caixa',136100,'2026-12-17',false,'2026-12-17'),
   seedTx('seed-desp-koin-lista','despesa','Koin','Cartão Koin',110000,'2026-12-17',false,'2026-12-17'),
   seedTx('seed-desp-claro-movel','despesa','Claro móvel','Contas',17490,'2026-12-22',false,'2026-12-22'),
@@ -67,12 +68,18 @@ export function mergeSeedData(data: AppData): AppData {
     txs = [...SEED_TXS_20261213.filter((t) => !ids.has(t.id)), ...txs]
   }
   if (!data.seededDiaria20261213 && !txs.some((t) => t.id === DIARIA_TX_20261213.id)) txs = [DIARIA_TX_20261213, ...txs]
+  // Kleyton confirmou em 13/12/2026: Supersom e Evolução de Obra pagos hoje.
+  // Atualiza os lançamentos já existentes no aparelho, sem duplicar.
+  if (!data.pagosSupersomObra20261213) {
+    const pagosHoje = new Set(['seed-desp-supersom-4-9', 'seed-desp-evolucao-obra'])
+    txs = txs.map((t) => pagosHoje.has(t.id) ? { ...t, paid: true, date: '2026-12-13' } : t)
+  }
   let pots = data.pots
   if (!data.seededCofrinho2027) {
     const ids = new Set(pots.map((p) => p.id))
     pots = [...pots, ...COFRINHO_2027_POTS.filter((p) => !ids.has(p.id)).map((p) => ({ ...p }))]
   }
-  return { ...data, txs, pots, seededComprovantes20261213: true, seededDiaria20261213: true, seededCofrinho2027: true }
+  return { ...data, txs, pots, seededComprovantes20261213: true, seededDiaria20261213: true, seededCofrinho2027: true, pagosSupersomObra20261213: true }
 }
 
 export const CATEGORIES = [
