@@ -6,6 +6,9 @@ import {
 } from './lib'
 import { THEMES } from './themes'
 import Melhorias from './Melhorias'
+import Master from './Master'
+import { emptyMaster, phraseOfDay, balanceSeries, monthlyFlow, type MasterData } from './master'
+import { WaveChart, FlowBars, DonutChart } from './Charts'
 import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, type Extras } from './improvements'
 import { supabase, supabaseConfigured } from './supabase'
 
@@ -13,9 +16,10 @@ const DATA_KEY = 'financekr-max-data-v1'
 const SETTINGS_KEY = 'financekr-max-settings-v1'
 const PIN_KEY = 'financekr-max-pin-hash'
 const EXTRAS_KEY = 'financekr-max-extras-v1'
-type Tab = 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'ajustes'
+const MASTER_KEY = 'financekr-max-master-v1'
+type Tab = 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'ajustes'
 
-interface Settings { themeId: string; sound: boolean }
+interface Settings { themeId: string; sound: boolean; hideValues?: boolean; cleanMode?: boolean }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
 
 function load<T>(key: string, fallback: T): T {
@@ -31,6 +35,8 @@ export default function App() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [toast, setToast] = useState('')
   const [extras, setExtras] = useState<Extras>(() => ({ ...emptyExtras, ...load(EXTRAS_KEY, emptyExtras) }))
+  const [master, setMaster] = useState<MasterData>(() => ({ ...emptyMaster, ...load(MASTER_KEY, emptyMaster) }))
+  const [calc, setCalc] = useState(false)
   const [drawer, setDrawer] = useState(false)
   const [gaspar, setGaspar] = useState(false)
 
@@ -39,6 +45,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem(DATA_KEY, JSON.stringify(data)) }, [data])
   useEffect(() => { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) }, [settings])
   useEffect(() => { localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras)) }, [extras])
+  useEffect(() => { localStorage.setItem(MASTER_KEY, JSON.stringify(master)) }, [master])
   useEffect(() => {
     const r = document.documentElement.style
     r.setProperty('--bg', theme.bg); r.setProperty('--surface', theme.surface)
@@ -73,14 +80,15 @@ export default function App() {
       </header>
 
       <main>
-        {tab === 'painel' && <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} />}
+        {tab === 'painel' && <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} coverImage={theme.coverImage} />}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
         {tab === 'caixinhas' && <Pots data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id })} notify={notify} />}
+        {tab === 'master' && <Master data={data} setData={setData} master={master} setMaster={setMaster} sound={settings.sound} notify={notify} />}
         {tab === 'ajustes' && (
-          <SettingsScreen data={data} setData={setData} extras={extras} setExtras={setExtras} settings={settings} setSettings={setSettings}
+          <SettingsScreen data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} settings={settings} setSettings={setSettings}
             userEmail={userEmail} notify={notify}
             onLock={() => { setUnlocked(false); setHistory([]); setTab('painel') }} />
         )}
@@ -93,7 +101,7 @@ export default function App() {
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
-            {([['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
+            {([['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias'],['master','💎','Departamentos MASTER'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
             ))}
             <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>
@@ -102,6 +110,8 @@ export default function App() {
       )}
 
       {gaspar && <Gasparzinho data={data} setData={setData} extras={extras} sound={settings.sound} notify={notify} close={() => setGaspar(false)} go={go} />}
+      {calc && <Calculator close={() => setCalc(false)} />}
+      <button className="calc-fab" onClick={() => setCalc(!calc)} aria-label="Calculadora">🧮</button>
       <button className="gaspar-fab" onClick={() => setGaspar(!gaspar)} aria-label="Gasparzinho IA">👻</button>
 
       <nav className="bottomnav">
@@ -167,7 +177,10 @@ function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => voi
   )
 }
 
-function Dashboard({ data, extras, setExtras, go }: { data: AppData; extras: Extras; setExtras: (e: Extras) => void; go: (t: Tab) => void }) {
+function Dashboard({ data, extras, setExtras, go, settings, setSettings, coverImage }: { data: AppData; extras: Extras; setExtras: (e: Extras) => void; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void; coverImage?: string }) {
+  const [search, setSearch] = useState('')
+  const hide = Boolean(settings.hideValues)
+  const money = (c: number) => hide ? 'R$ ••••' : brl(c)
   const month = monthKey(todayISO())
   const totals = useMemo(() => monthTotals(data.txs, month), [data.txs, month])
   const cats = useMemo(() => categoryTotals(data.txs, month).slice(0, 6), [data.txs, month])
@@ -191,10 +204,23 @@ function Dashboard({ data, extras, setExtras, go }: { data: AppData; extras: Ext
   const guardian = purchaseGuardian(data, extras, parseMoney(buyCheck), month)
   return (
     <section>
+      {coverImage && <img className="cover-img" src={`${import.meta.env.BASE_URL}${coverImage}`} alt="Mapa Master Galaxy — interface do app" onError={(e) => { e.currentTarget.style.display = 'none' }} />}
       <div className="cover">
         <h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2>
         <p>Suas finanças, saúde e metas em um só lugar.</p>
         <small>GALAXY PREMIUM · 2027–2030</small>
+      </div>
+      <p className="hint center">{phraseOfDay()}</p>
+      <div className="card">
+        <input placeholder="🔎 Busca universal: lançamento, conta, categoria…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {search.trim() && <div>{data.txs.filter((t) => (t.description + t.category).toLowerCase().includes(search.toLowerCase())).slice(0,5).map((t) => <p key={t.id}>{t.description} · {t.category} · <b>{money(t.amountCents)}</b></p>)}
+        {data.accounts.filter((a) => a.name.toLowerCase().includes(search.toLowerCase())).map((a) => <p key={a.id}>🏦 {a.name} · <b>{money(a.balanceCents)}</b></p>)}
+        {data.txs.length === 0 && data.accounts.length === 0 && <p className="empty">Nada cadastrado ainda para buscar.</p>}</div>}
+        <div className="row">
+          <button onClick={() => setSettings({ ...settings, hideValues: !hide })}>{hide ? '👁️ Mostrar valores' : '🙈 Ocultar valores'}</button>
+          <button onClick={() => setSettings({ ...settings, cleanMode: !settings.cleanMode })}>{settings.cleanMode ? '✨ Sair do modo Clean' : '🧹 Modo Clean'}</button>
+          <button onClick={() => go('master')}>💎 Departamentos</button>
+        </div>
       </div>
       <div className="resumo">
         <div className="resumo-head"><strong>Resumo</strong><span>{month.split('-').reverse().join('/')}</span></div>
@@ -269,9 +295,22 @@ function Dashboard({ data, extras, setExtras, go }: { data: AppData; extras: Ext
           </div>
         )}
       </div>
+       {!settings.cleanMode && <>
+      <div className="card"><WaveChart title="🌊 Saldo ondulado (fluxo acumulado)" points={balanceSeries(data)} /></div>
+      <div className="card"><FlowBars rows={monthlyFlow(data)} /></div>
+      <div className="card"><DonutChart title="🍩 Saldo por banco" items={data.accounts.map((a) => ({ label: a.name, cents: a.balanceCents }))} /></div>
+      </>}
       <p className="hint center">De moeda em moeda, construindo patrimônio. 👻💎</p>
     </section>
   )
+}
+
+function Calculator({ close }: { close: () => void }) {
+  const [expr, setExpr] = useState('')
+  const result = (() => { try { const clean = expr.replace(/[^0-9+\-*/.() ]/g, ''); if (!clean.trim()) return ''; const v = Function('"use strict"; return (' + clean + ')')() as number; return Number.isFinite(v) ? String(Math.round(v * 100) / 100) : 'erro' } catch { return '…' } })()
+  return <div className="gaspar-panel card"><div className="txrow"><strong>🧮 Calculadora</strong><button onClick={close}>Fechar</button></div>
+    <input value={expr} onChange={(e) => setExpr(e.target.value)} placeholder="Ex.: 320 + 450 * 2" inputMode="decimal" />
+    <p className="big-num">{result}</p></div>
 }
 
 function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: AppData) => void; sound: boolean; notify: (m: string) => void }) {
@@ -523,24 +562,24 @@ function Pots({ data, setData, sound, notify }: { data: AppData; setData: (d: Ap
   )
 }
 
-function SettingsScreen({ data, setData, extras, setExtras, settings, setSettings, userEmail, notify, onLock }: {
-  data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; settings: Settings; setSettings: (s: Settings) => void
+function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, settings, setSettings, userEmail, notify, onLock }: {
+  data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; master: MasterData; setMaster: (m: MasterData) => void; settings: Settings; setSettings: (s: Settings) => void
   userEmail: string | null; notify: (m: string) => void; onLock: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 1, exportedAt: new Date().toISOString(), data, extras }, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 2, exportedAt: new Date().toISOString(), data, extras, master }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob); a.download = `financekr-backup-${todayISO()}.json`; a.click()
     URL.revokeObjectURL(a.href); notify('💾 Backup baixado. Guarde esse arquivo!')
   }
   const importBackup = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras }
+      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData }
       const d = parsed.data
       if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.txs) || !Array.isArray(d.pots)) throw new Error('formato')
       if (!confirm('Importar esse backup? Ele substitui os dados atuais deste aparelho.')) return
-      setData(d); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); notify('✅ Backup restaurado!')
+      setData(d); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster({ ...emptyMaster, ...parsed.master }); notify('✅ Backup restaurado!')
     } catch { notify('Esse arquivo não é um backup válido do FinanceKR.') }
   }
   const changePin = async () => {
