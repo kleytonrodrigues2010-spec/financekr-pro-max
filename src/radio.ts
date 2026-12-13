@@ -34,6 +34,8 @@ const VALIDATED: Record<string, string> = {
   '96,9|BandNews FM': 'https://playerservices.streamtheworld.com/api/livestream-redirect/BANDNEWSFM_SPAAC.m3u8',
   '90,5|CBN': 'https://playerservices.streamtheworld.com/api/livestream-redirect/CBN_SPAAC.aac',
   '92,9|Massa FM': 'https://stm01.virtualcast.com.br:8000/massasaopaulo',
+  // Nativa FM 95,3 SP: stream público StreamTheWorld (mesma rede Band), validado 13/12/2026 (HLS AAC 64k, CORS *).
+  '95,3|Nativa FM': 'https://playerservices.streamtheworld.com/api/livestream-redirect/NATIVA_SPAAC.m3u8',
   '91,3|Rádio Disney': 'https://playerservices.streamtheworld.com/api/livestream-redirect/DISNEY_BRA_SP_ADP.aac',
   '107,9|Eldorado FM': 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_ELDORADOAAC.aac',
   '107,3|Rádio Bandeirantes': 'https://playerservices.streamtheworld.com/api/livestream-redirect/RadioBandeirantesAAC.m3u8',

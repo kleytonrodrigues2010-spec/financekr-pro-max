@@ -170,7 +170,9 @@ export { playSound, playMoneySound, unlockSound, getSoundVolume, setSoundVolume,
  * API oficial do WhatsApp (ou mandar para a Pipa, que registra por ele). */
 export interface WhatsParsed { type: 'despesa' | 'receita'; description: string; category: string; amountCents: number }
 const WHATS_CATEGORIES: [RegExp, string][] = [
-  [/uber|99|ônibus|onibus|metrô|metro|gasolina|combust|transporte|pedágio|pedagio|estacion/, 'Transporte'],
+  // Kleyton (13/12/2026): gasolina é despesa da moto, dentro de transporte.
+  [/gasolina|combust|moto|óleo|oleo|pneu/, 'Moto'],
+  [/uber|99|ônibus|onibus|metrô|metro|transporte|pedágio|pedagio|estacion/, 'Transporte'],
   [/mercado|feira|açougue|acougue|padaria/, 'Mercado'],
   [/ifood|restaurante|lanche|pizza|comida|almoço|almoco|janta|café|cafe/, 'Alimentação'],
   [/farmácia|farmacia|remédio|remedio|médico|medico|saúde|saude/, 'Saúde'],
@@ -180,7 +182,6 @@ const WHATS_CATEGORIES: [RegExp, string][] = [
   [/diária|diaria|vale|empresa|ultragaz|trabalho/, 'Trabalho'],
   [/salário|salario|pagamento da empresa/, 'Salário'],
   [/shopee|venda|achadinho|comissão|comissao/, 'Vendas'],
-  [/moto|óleo|oleo|pneu/, 'Moto'],
   [/curso|livro|estudo|escola/, 'Estudo'],
   [/cinema|lazer|jogo|futebol/, 'Lazer'],
 ]

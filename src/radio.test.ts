@@ -21,6 +21,10 @@ describe('KR Rádio FM — catálogo completo SP', () => {
     // Mix 106.3 SP e Nova Brasil 89.7 SP não herdam stream de outra cidade
     expect(RADIO_CATALOG.find((s) => s.freq === '106,3')?.validated).toBe(false)
     expect(RADIO_CATALOG.find((s) => s.freq === '89,7')?.validated).toBe(false)
+    // Nativa FM 95,3 SP validada 13/12/2026 (StreamTheWorld HLS) — toca no sertanejo
+    const nativa = RADIO_CATALOG.find((s) => s.freq === '95,3' && s.name === 'Nativa FM')
+    expect(nativa?.validated).toBe(true)
+    expect(nativa?.categories).toContain(RADIO_CATEGORIES[0])
   })
   it('busca e filtros por categoria/faixa/favoritas', () => {
     expect(filterStations(RADIO_CATALOG, 'kiss', '', '', [], false)).toHaveLength(1)
