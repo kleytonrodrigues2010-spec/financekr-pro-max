@@ -57,3 +57,17 @@ describe('ultragaz + cena por tema', () => {
     expect(sceneKind('spfc')).toBe('spfc')
   })
 })
+
+describe('empresa jan–dez 2026', () => {
+  it('preenche valores/banco/data e total anual', () => {
+    expect(emptyUltragaz.receivedByMonthCents).toEqual([350000,400000,350000,350000,350000,350000,350000,240000,350000,350000,400000,320000])
+    expect(emptyUltragaz.receivedByMonthCents.reduce((a,b)=>a+b,0)).toBe(4160000)
+    expect(emptyUltragaz.receivedDetails[0]).toMatchObject({ bank: 'Inter', date: '2026-01-15' })
+    expect(emptyUltragaz.receivedDetails[6].notes).toContain('Conferir')
+    expect(emptyUltragaz.receivedDetails[7].bank).toBe('')
+    expect(emptyUltragaz).toMatchObject({ razaoSocial: 'Ultra Leste Comércio de Gás Ltda', cargo: 'Ajudante geral', admissao: '2019-07-19', salarioContratualCents: 180400, lastPixCents: 320000 })
+    const migrated = normalizeMaster({ ultragaz: { ...emptyUltragaz, seededEmpresa20261213: false, receivedByMonthCents: Array(12).fill(0), receivedDetails: [], pix: [] } } as never)
+    expect(migrated.ultragaz.receivedByMonthCents[11]).toBe(320000)
+    expect(migrated.ultragaz.pix).toHaveLength(1)
+  })
+})

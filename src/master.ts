@@ -172,16 +172,41 @@ export function deliverySummary(runs: DeliveryRun[], costPerKmCents: number) {
 }
 
 export interface UltragazVale { id: string; date: string; amountCents: number; discountMonth: string; notes: string; status: 'a-descontar' | 'descontado' }
+export interface ReceivedDetail { bank: string; date: string; notes: string }
 export interface Ultragaz {
-  empresa: string; vales: UltragazVale[]; pix: Rec[]; diarias: Rec[]
-  receivedByMonthCents: number[]; receivedYear: number
+  empresa: string; razaoSocial: string; cargo: string; admissao: string
+  salarioContratualCents: number; localTrabalho: string
+  vales: UltragazVale[]; pix: Rec[]; diarias: Rec[]
+  receivedByMonthCents: number[]; receivedDetails: ReceivedDetail[]; receivedYear: number
   lastPixDate: string; lastPixCents: number; lastPixFrom: string; lastPixNotes: string
+  seededEmpresa20261213?: boolean
 }
+// Valores recebidos da empresa em 2026 (foto de planejamento + comprovante
+// Pix de dezembro). Julho estava com "?" na foto: marcado conferir. Agosto
+// sem banco anotado. Tudo editável na tela Empresa.
+export const EMPRESA_2026_CENTS = [350000,400000,350000,350000,350000,350000,350000,240000,350000,350000,400000,320000]
+export const EMPRESA_2026_DETAILS: ReceivedDetail[] = [
+  { bank: 'Inter', date: '2026-01-15', notes: '' },
+  { bank: 'Nubank', date: '2026-02-10', notes: '' },
+  { bank: 'Nubank', date: '2026-03-11', notes: '' },
+  { bank: 'Nubank', date: '2026-04-11', notes: '' },
+  { bank: 'Nubank', date: '2026-05-11', notes: '' },
+  { bank: 'Nubank', date: '2026-06-18', notes: '' },
+  { bank: 'Nubank', date: '2026-07-07', notes: 'Conferir — estava com ? na foto' },
+  { bank: '', date: '2026-08-13', notes: 'Banco não anotado na foto' },
+  { bank: 'Nubank', date: '2026-09-09', notes: '' },
+  { bank: 'Nubank', date: '2026-10-08', notes: '' },
+  { bank: 'Nubank', date: '2026-11-11', notes: '' },
+  { bank: 'Nubank', date: '2026-12-08', notes: 'Pix — comprovante de dezembro' },
+]
 export const emptyUltragaz: Ultragaz = {
-  empresa: 'Ultragaz',
+  empresa: 'Ultragaz', razaoSocial: 'Ultra Leste Comércio de Gás Ltda', cargo: 'Ajudante geral',
+  admissao: '2019-07-19', salarioContratualCents: 180400, localTrabalho: 'Vila Antonieta, São Paulo/SP',
   vales: [{ id: 'vale-2026-12-13-30', date: '2026-12-13', amountCents: 3000, discountMonth: '2027-01', notes: 'Vale de domingo, registrado por ele em 13/12/2026 — descontar no pagamento de janeiro/2027.', status: 'a-descontar' }],
-  pix: [], diarias: [], receivedByMonthCents: Array(12).fill(0), receivedYear: 2026,
-  lastPixDate: '', lastPixCents: 0, lastPixFrom: '', lastPixNotes: '',
+  pix: [{ id: 'pix-empresa-2026-12-08', title: 'Pix da empresa — Comércio de Gás Nossa Senhora Aparecida', amountCents: 320000, date: '2026-12-08', extra: 'Último comprovante de dezembro/2026', status: 'recebido' }],
+  diarias: [], receivedByMonthCents: [...EMPRESA_2026_CENTS], receivedDetails: EMPRESA_2026_DETAILS.map((d) => ({ ...d })), receivedYear: 2026,
+  lastPixDate: '2026-12-08', lastPixCents: 320000, lastPixFrom: 'Comércio de Gás Nossa Senhora Aparecida', lastPixNotes: 'Último comprovante de dezembro/2026',
+  seededEmpresa20261213: true,
 }
 export const ultragazPendingCents = (u: Ultragaz) => u.vales.filter(v=>v.status==='a-descontar').reduce((s,v)=>s+v.amountCents,0)
 export const ultragazByDiscountMonth = (u: Ultragaz) => { const m=new Map<string,number>(); for(const v of u.vales) if(v.status==='a-descontar') m.set(v.discountMonth,(m.get(v.discountMonth)||0)+v.amountCents); return [...m.entries()].sort().map(([month,cents])=>({month,cents})) }
@@ -206,7 +231,7 @@ export const emptyMaster: MasterData = {
   ideasDone: [], diary: [], travel: [], family: [],
   financing: { ...emptyFinancing, jurosObraHistorico: emptyFinancing.jurosObraHistorico.map((r) => ({ ...r })) },
   consorcio: { ...emptyConsorcio }, deliveryRuns: [], deliveryCostPerKmCents: 40,
-  ultragaz: { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents] },
+  ultragaz: { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), pix: emptyUltragaz.pix.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents], receivedDetails: emptyUltragaz.receivedDetails.map(d=>({...d})) },
 }
 
 /** Completa dados antigos/importados com os padrões novos (financiamento, consórcio, entregas). */
@@ -219,12 +244,31 @@ export function normalizeMaster(raw: Partial<MasterData> | undefined | null): Ma
     deliveryRuns: Array.isArray(raw?.deliveryRuns) ? raw.deliveryRuns : [],
     deliveryCostPerKmCents: raw?.deliveryCostPerKmCents ?? 40,
     family: Array.isArray(raw?.family) ? raw.family : [],
-    ultragaz: raw?.ultragaz ? { ...emptyUltragaz, ...raw.ultragaz,
-      vales: Array.isArray(raw.ultragaz.vales) ? raw.ultragaz.vales : [],
-      pix: Array.isArray(raw.ultragaz.pix) ? raw.ultragaz.pix : [],
-      diarias: Array.isArray(raw.ultragaz.diarias) ? raw.ultragaz.diarias : [],
-      receivedByMonthCents: Array.from({length:12},(_,i)=>raw.ultragaz?.receivedByMonthCents?.[i]||0) }
-      : { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents] },
+    ultragaz: (() => {
+      const rawU = raw?.ultragaz
+      if (!rawU) return { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), pix: emptyUltragaz.pix.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents], receivedDetails: emptyUltragaz.receivedDetails.map(d=>({...d})) }
+      const seeded = Boolean(rawU.seededEmpresa20261213)
+      const months = Array.from({length:12},(_,i)=>rawU.receivedByMonthCents?.[i]||0)
+      const details = Array.from({length:12},(_,i)=>rawU.receivedDetails?.[i] || { bank: '', date: '', notes: '' })
+      const pix = Array.isArray(rawU.pix) ? rawU.pix : []
+      return { ...emptyUltragaz, ...rawU,
+        vales: Array.isArray(rawU.vales) ? rawU.vales : [],
+        pix: seeded || pix.some((x) => x.id === 'pix-empresa-2026-12-08') ? pix : [...emptyUltragaz.pix.map(v=>({...v})), ...pix],
+        diarias: Array.isArray(rawU.diarias) ? rawU.diarias : [],
+        // Migração única: preenche jan–dez/empresa só onde estava vazio.
+        receivedByMonthCents: seeded ? months : months.map((v,i)=>v || EMPRESA_2026_CENTS[i]),
+        receivedDetails: seeded ? details : details.map((d,i)=>({ bank: d.bank || EMPRESA_2026_DETAILS[i].bank, date: d.date || EMPRESA_2026_DETAILS[i].date, notes: d.notes || EMPRESA_2026_DETAILS[i].notes })),
+        razaoSocial: rawU.razaoSocial || emptyUltragaz.razaoSocial,
+        cargo: rawU.cargo || emptyUltragaz.cargo,
+        admissao: rawU.admissao || emptyUltragaz.admissao,
+        salarioContratualCents: rawU.salarioContratualCents || emptyUltragaz.salarioContratualCents,
+        localTrabalho: rawU.localTrabalho || emptyUltragaz.localTrabalho,
+        lastPixDate: seeded ? (rawU.lastPixDate || '') : (rawU.lastPixDate || emptyUltragaz.lastPixDate),
+        lastPixCents: seeded ? (rawU.lastPixCents || 0) : (rawU.lastPixCents || emptyUltragaz.lastPixCents),
+        lastPixFrom: seeded ? (rawU.lastPixFrom || '') : (rawU.lastPixFrom || emptyUltragaz.lastPixFrom),
+        lastPixNotes: seeded ? (rawU.lastPixNotes || '') : (rawU.lastPixNotes || emptyUltragaz.lastPixNotes),
+        seededEmpresa20261213: true }
+    })(),
   }
 }
 

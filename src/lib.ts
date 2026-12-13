@@ -8,7 +8,52 @@ export interface Tx {
   accountId?: string; toAccountId?: string; createdAt: string;
 }
 export interface Pot { id: string; name: string; emoji: string; goalCents: number; savedCents: number }
-export interface AppData { accounts: Account[]; txs: Tx[]; pots: Pot[] }
+export interface AppData { accounts: Account[]; txs: Tx[]; pots: Pot[]; seededComprovantes20261213?: boolean }
+
+
+// ── Dados iniciais dos comprovantes/fotos de 13/12/2026 (editáveis) ─────────
+// Minhas Despesas dez/2026: total R$ 9.871,28. Na foto o saldo a pagar era
+// R$ 9.021,35 (pagos: Cartão de todos, César, empréstimo e dim dim). O
+// comprovante da Yes Fibra (paga 09/12) é mais novo que a foto, então ela
+// entra paga e o saldo calculado fica R$ 8.937,77 — diferença de R$ 83,58
+// explicada, sem duplicar. Koin/César: uma única vez cada (Koin do
+// comprovante R$ 696,24 é lançamento distinto do "koin R$ 1.100" da lista).
+const seedTx = (id: string, type: TxType, description: string, category: string, amountCents: number, date: string, paid: boolean, dueDate?: string): Tx =>
+  ({ id, type, description, category, amountCents, date, dueDate, paid, createdAt: '2026-12-13T00:00:00.000Z' })
+export const SEED_TXS_20261213: Tx[] = [
+  // Minhas Despesas — dezembro/2026 (lista das fotos)
+  seedTx('seed-desp-cartao-de-todos','despesa','Cartão de todos','Contas',3348,'2026-12-01',true),
+  seedTx('seed-desp-cesar-2-5','despesa','César 2/5','Outros',20000,'2026-12-01',true),
+  seedTx('seed-desp-emprestimo-4-15','despesa','Empréstimo 4/15','Contas',58645,'2026-12-02',true),
+  seedTx('seed-desp-netflix','despesa','Netflix','Assinaturas',4490,'2026-12-04',false,'2026-12-04'),
+  seedTx('seed-desp-yes-fibra','despesa','Yes Fibra (comprovante pago 09/12)','Contas',8358,'2026-12-09',true,'2026-12-10'),
+  seedTx('seed-desp-supersom-4-9','despesa','Supersom 4/9','Contas',29000,'2026-12-13',false,'2026-12-13'),
+  seedTx('seed-desp-evolucao-obra','despesa','Evolução de Obra','Apartamento',64000,'2026-12-13',false,'2026-12-13'),
+  seedTx('seed-desp-cartao-caixa','despesa','Cartão Caixa','Cartão Caixa',136100,'2026-12-17',false,'2026-12-17'),
+  seedTx('seed-desp-koin-lista','despesa','Koin','Cartão Koin',110000,'2026-12-17',false,'2026-12-17'),
+  seedTx('seed-desp-claro-movel','despesa','Claro móvel','Contas',17490,'2026-12-22',false,'2026-12-22'),
+  seedTx('seed-desp-shopee','despesa','Shopee','Outros',20000,'2026-12-22',false,'2026-12-22'),
+  seedTx('seed-desp-entrada-ap-12-36','despesa','Entrada AP parcelado 12/36','Apartamento',46039,'2026-12-25',false,'2026-12-25'),
+  seedTx('seed-desp-entrada-anual-ap','despesa','Entrada Anual AP','Apartamento',426658,'2026-12-25',false,'2026-12-25'),
+  seedTx('seed-desp-santander','despesa','Santander','Cartão Santander',40000,'2026-12-25',false,'2026-12-25'),
+  seedTx('seed-desp-dimdim-8-60','despesa','Dim dim Santander 8/60','Cartão Santander',3000,'2026-12-29',true,'2026-12-29'),
+  // Pagamentos efetuados (comprovantes) — Yes Fibra já está acima, sem duplicar
+  seedTx('seed-pago-ademicon','despesa','Ademicon Imóveis — consórcio (crédito em processamento)','Investimentos',27811,'2026-12-11',true),
+  seedTx('seed-pago-pix-maree','despesa','Pix Maree','Outros',17509,'2026-12-08',true),
+  seedTx('seed-pago-boleto-fidc','despesa','Boleto FIDC (venc. 14/12)','Contas',27202,'2026-12-09',true,'2026-12-14'),
+  seedTx('seed-pago-koin-pix','despesa','Koin — Pix','Cartão Koin',69624,'2026-12-09',true),
+  seedTx('seed-pago-cartoes-caixa-visa','despesa','Cartões Caixa Visa (venc. 17/12)','Cartão Caixa',166925,'2026-12-09',true,'2026-12-17'),
+  // Recebido da empresa — último comprovante de dezembro
+  seedTx('seed-recebido-empresa-dez','receita','Pix da empresa — Comércio de Gás Nossa Senhora Aparecida','Salário',320000,'2026-12-08',true),
+]
+export const DEC2026_DESPESAS_IDS = SEED_TXS_20261213.slice(0, 15).map((t) => t.id)
+/** Insere os dados iniciais uma única vez (por id), sem duplicar Koin/César. */
+export function mergeSeedData(data: AppData): AppData {
+  if (data.seededComprovantes20261213) return data
+  const ids = new Set(data.txs.map((t) => t.id))
+  const missing = SEED_TXS_20261213.filter((t) => !ids.has(t.id))
+  return { ...data, txs: [...missing, ...data.txs], seededComprovantes20261213: true }
+}
 
 export const CATEGORIES = [
   'Alimentação','Aluguel','Moto','Apartamento','Cartão Caixa','Cartão Nubank','Cartão Mercado Pago',

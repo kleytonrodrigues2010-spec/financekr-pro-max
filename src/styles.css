@@ -174,3 +174,29 @@ button { font-size: calc(15px * var(--font-scale)); }
 
 .theme-scene{width:100%;height:auto;border-radius:16px;display:block;margin-bottom:14px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent)}
 .ultra-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ultra-grid label{font-size:13px}
+
+/* Empresa jan–dez com banco/data */
+.ultra-months{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ultra-month{border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:14px;padding:10px;display:grid;gap:6px}
+.ultra-month label{font-size:13px}
+
+/* ── Tema geral alternativo: Galaxy OS (muda tudo) ─────────────────────── */
+.galaxy-os2{background:radial-gradient(900px 500px at 85% -10%,rgba(124,58,237,.55),transparent 65%),radial-gradient(700px 420px at -10% 30%,rgba(34,211,238,.35),transparent 65%),radial-gradient(600px 380px at 60% 110%,rgba(34,197,94,.25),transparent 65%),linear-gradient(180deg,#050816,#0b1030 55%,#050816)}
+.galaxy-os2 .topbar{background:rgba(5,8,22,.72);backdrop-filter:blur(14px);border-bottom:1px solid rgba(124,92,255,.55)}
+.galaxy-os2 .card{background:linear-gradient(160deg,rgba(30,27,75,.88),rgba(8,15,40,.92));border:1.5px solid rgba(124,92,255,.65);border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px rgba(124,92,255,.25);color:#eef2ff}
+.galaxy-os2 .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid rgba(34,211,238,.7);background:rgba(5,8,22,.88);backdrop-filter:blur(16px);box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px rgba(34,211,238,.35)}
+.galaxy-os2 .bottomnav button.active{color:#22d3ee;text-shadow:0 0 10px #22d3ee}
+.galaxy-os2 main{padding-bottom:110px}
+.gos-hero{border-radius:28px;padding:22px;margin-bottom:16px;color:#fff;background:linear-gradient(135deg,#4c1d95,#1d4ed8 55%,#0891b2);border:2px solid rgba(167,139,250,.8);box-shadow:0 18px 44px rgba(76,29,149,.55)}
+.gos-hero h2{margin:6px 0;font-size:30px}
+.gos-hero-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.gos-hero-grid>div{background:rgba(5,8,22,.45);border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:12px;display:grid;gap:4px}
+.gos-hero-grid strong{font-size:20px}
+.gos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.gos-missao{border-color:rgba(34,211,238,.8)!important}
+.gos-desafio{background:linear-gradient(160deg,rgba(6,60,40,.92),rgba(40,32,4,.92))!important;border-color:rgba(245,197,24,.75)!important}
+.gos-academy{border-color:rgba(232,121,249,.75)!important}
+.gos-biblio{border-color:rgba(96,165,250,.75)!important}
+.gos-deptos{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.gos-deptos button{display:grid;gap:4px;justify-items:center;padding:14px 6px;border-radius:18px;background:rgba(124,92,255,.16);border:1.5px solid rgba(124,92,255,.6);color:#eef2ff}
+.gos-deptos button span{font-size:26px}

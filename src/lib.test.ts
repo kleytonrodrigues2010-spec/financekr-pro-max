@@ -37,3 +37,21 @@ describe('categorias e caixinhas', () => {
     expect(potProgress({ id: 'p', name: 'Reserva', emoji: '👻', goalCents: 1000000, savedCents: 250000 })).toBe(25)
   })
 })
+
+import { DEC2026_DESPESAS_IDS, SEED_TXS_20261213, mergeSeedData } from './lib'
+describe('comprovantes 13/12/2026', () => {
+  it('lista dez/2026 soma 9.871,28 e saldo com Yes paga é 8.937,77', () => {
+    const lista = SEED_TXS_20261213.filter((t) => DEC2026_DESPESAS_IDS.includes(t.id))
+    expect(lista).toHaveLength(15)
+    expect(lista.reduce((a, t) => a + t.amountCents, 0)).toBe(987128)
+    expect(lista.filter((t) => !t.paid).reduce((a, t) => a + t.amountCents, 0)).toBe(893777)
+  })
+  it('merge uma vez, sem duplicar Koin/César, com Pix empresa 3.200', () => {
+    const once = mergeSeedData({ accounts: [], txs: [], pots: [] })
+    const twice = mergeSeedData(once)
+    expect(twice.txs).toHaveLength(once.txs.length)
+    expect(once.txs.filter((t) => t.description.includes('César'))).toHaveLength(1)
+    expect(once.txs.filter((t) => t.id === 'seed-pago-koin-pix')).toHaveLength(1)
+    expect(once.txs.find((t) => t.id === 'seed-recebido-empresa-dez')?.amountCents).toBe(320000)
+  })
+})

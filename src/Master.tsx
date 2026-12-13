@@ -321,7 +321,14 @@ function UltragazCard({ master, set, notify }: { master: MasterData; set: (p: Pa
   return (
     <div className="card">
       <h3>🔵 Empresa — {u.empresa}</h3>
-      <p className="hint">Vales marcados aqui são descontados no pagamento do mês escolhido. Pix e diárias ficam separados dos gastos comuns. Valores recebidos e último Pix: preencha dos seus comprovantes — nada inventado.</p>
+      <p className="hint">Vales marcados aqui são descontados no pagamento do mês escolhido. Pix e diárias ficam separados dos gastos comuns.</p>
+      <div className="grid2">
+        <label>Razão social<input value={u.razaoSocial} onChange={e=>upd({razaoSocial:e.target.value})} /></label>
+        <label>Cargo<input value={u.cargo} onChange={e=>upd({cargo:e.target.value})} /></label>
+        <label>Admissão<input type="date" value={u.admissao} onChange={e=>upd({admissao:e.target.value})} /></label>
+        <label>Salário contratual (R$/mês)<input inputMode="decimal" defaultValue={u.salarioContratualCents?(u.salarioContratualCents/100).toFixed(2).replace('.',','):''} onChange={e=>upd({salarioContratualCents:parseMoney(e.target.value)})} /></label>
+        <label>Local<input value={u.localTrabalho} onChange={e=>upd({localTrabalho:e.target.value})} /></label>
+      </div>
       <p>A descontar: <b>{brl(pending)}</b>{byMonth.length>0 && <> · {byMonth.map(x=>`${x.month.split('-').reverse().join('/')} ${brl(x.cents)}`).join(' · ')}</>}</p>
       <h4>🎟️ Vales</h4>
       {u.vales.length===0 && <p className="empty">Nenhum vale registrado.</p>}
@@ -343,10 +350,18 @@ function UltragazCard({ master, set, notify }: { master: MasterData; set: (p: Pa
       <button className="primary big" onClick={addVale}>Registrar vale</button>
       <h4>📅 Valores recebidos da empresa (jan–dez)</h4>
       <label>Ano<input inputMode="numeric" defaultValue={u.receivedYear} onChange={e=>upd({receivedYear:parseInt(e.target.value)||u.receivedYear})} /></label>
-      <div className="ultra-grid">
+      <div className="ultra-months">
         {MONTHS_PT.map((m,i)=>(
-          <label key={m}>{m} (R$)<input inputMode="decimal" defaultValue={u.receivedByMonthCents[i]?(u.receivedByMonthCents[i]/100).toFixed(2).replace('.',','):''} placeholder="0,00"
-            onChange={e=>{const arr=[...u.receivedByMonthCents];arr[i]=parseMoney(e.target.value);upd({receivedByMonthCents:arr})}} /></label>))}
+          <div key={m} className="ultra-month">
+            <strong>{m}/{u.receivedYear}</strong>
+            <label>Valor (R$)<input inputMode="decimal" defaultValue={u.receivedByMonthCents[i]?(u.receivedByMonthCents[i]/100).toFixed(2).replace('.',','):''} placeholder="0,00"
+              onChange={e=>{const arr=[...u.receivedByMonthCents];arr[i]=parseMoney(e.target.value);upd({receivedByMonthCents:arr})}} /></label>
+            <label>Banco<input value={u.receivedDetails[i]?.bank||''} placeholder="Não anotado"
+              onChange={e=>{const arr=u.receivedDetails.map(d=>({...d}));arr[i]={...arr[i],bank:e.target.value};upd({receivedDetails:arr})}} /></label>
+            <label>Data<input type="date" value={u.receivedDetails[i]?.date||''}
+              onChange={e=>{const arr=u.receivedDetails.map(d=>({...d}));arr[i]={...arr[i],date:e.target.value};upd({receivedDetails:arr})}} /></label>
+            {u.receivedDetails[i]?.notes && <small className="hint">⚠️ {u.receivedDetails[i].notes}</small>}
+          </div>))}
       </div>
       <p>Total recebido em {u.receivedYear}: <b>{brl(receivedTotal)}</b></p>
       <h4>🧾 Último comprovante Pix da empresa</h4>

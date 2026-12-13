@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BANK_KINDS, CATEGORIES, applyTxToAccounts, brl, categoryTotals, hashPin, monthKey, monthTotals,
-  parseMoney, playMoneySound, playSound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
+  mergeSeedData, parseMoney, playMoneySound, playSound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
   type Account, type AppData, type Pot, type Tx, type TxType,
 } from './lib'
 import { THEMES } from './themes'
@@ -52,7 +52,7 @@ const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 type Tab = 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'ajustes'
 
-interface Settings { themeId: string; sound: boolean; hideValues?: boolean; cleanMode?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro' }
+interface Settings { themeId: string; sound: boolean; generalTheme?: 'classico' | 'galaxy-os2'; hideValues?: boolean; cleanMode?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro' }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
 
 function load<T>(key: string, fallback: T): T {
@@ -60,7 +60,7 @@ function load<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
-  const [data, setData] = useState<AppData>(() => load(DATA_KEY, emptyData))
+  const [data, setData] = useState<AppData>(() => mergeSeedData(load(DATA_KEY, emptyData)))
   const [settings, setSettings] = useState<Settings>(() => load(SETTINGS_KEY, { themeId: 'galaxy', sound: true }))
   const [tab, setTab] = useState<Tab>('painel')
   const [history, setHistory] = useState<Tab[]>([])
@@ -116,12 +116,12 @@ export default function App() {
   }
 
   return (
-    <div className={`app layout-${extras.layout} theme-${theme.id}${theme.group === 'sazonal' ? ' theme-sazonal' : ''}`}>
+    <div className={`app layout-${extras.layout} theme-${theme.id}${theme.group === 'sazonal' ? ' theme-sazonal' : ''}${settings.generalTheme === 'galaxy-os2' ? ' galaxy-os2' : ''}`}>
       <header className="topbar">
         {history.length > 0 ? <button className="iconbtn" onClick={back} aria-label="Voltar">←</button> : <button className="iconbtn" onClick={() => setDrawer(true)} aria-label="Abrir menu">☰</button>}
         <div>
           <strong>👑 FinanceKR PRO MAX</strong>
-          <small>Galaxy Premium 2027–2030 · {theme.name}</small>
+          <small>{settings.generalTheme === 'galaxy-os2' ? 'Galaxy OS 2 · layout alternativo' : 'Galaxy Premium 2027–2030'} · {theme.name}</small>
         </div>
         <button className="iconbtn" onClick={() => go('ajustes')} aria-label="Ajustes e temas">🎨</button>
       </header>
@@ -129,7 +129,9 @@ export default function App() {
       <MediaBar notify={notify} />
 
       <main>
-        {tab === 'painel' && <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />}
+        {tab === 'painel' && (settings.generalTheme === 'galaxy-os2'
+          ? <GalaxyOsHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
+          : <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />)}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
@@ -226,6 +228,70 @@ function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => voi
         {error && <p className="error">{error}</p>}
       </div>
     </div>
+  )
+}
+
+
+/** Tema geral alternativo Galaxy OS: dashboard completo com dados reais.
+ *  Baseado nas 5 referências (mapa de departamentos, Missão do Dia do
+ *  Gasparzinho, Desafio 52 Semanas + KR Professor, KR Academy trilha/áudio,
+ *  Biblioteca/Mapa/Simulador/Replay). Valores das imagens são exemplos. */
+function GalaxyOsHome({ data, master, go, settings, setSettings }: { data: AppData; master: MasterData; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void }) {
+  const month = monthKey(todayISO())
+  const totals = useMemo(() => monthTotals(data.txs, month), [data.txs, month])
+  const cats = useMemo(() => categoryTotals(data.txs, month).slice(0, 6), [data.txs, month])
+  const reserve = reserveTotal(data.pots)
+  const week = Math.min(52, Math.max(1, Math.ceil(((Date.now() - new Date(new Date().getFullYear(), 0, 1).getTime()) / 86400000 + 1) / 7)))
+  const deptos: [string, string, Tab][] = [
+    ['💰','Financeiro','despesas'],['🏦','Bancos','contas'],['🏢','Apartamento','master'],['🎯','Caixinhas','caixinhas'],
+    ['📈','Investimentos','master'],['🔵','Empresa Ultragaz','master'],['🏍️','Delivery','master'],['🛍️','Achadinhos','master'],
+    ['💪','Saúde e Academia','master'],['🎓','KR Academy','master'],['📚','Biblioteca','master'],['🧾','Fiscal','master'],
+    ['👻','Gasparzinho IA','master'],['🗓️','Organização','master'],['🎨','Design Studio','ajustes'],['💾','Backup','ajustes'],
+  ]
+  return (
+    <section className="gos">
+      <div className="gos-hero">
+        <small>🌌 GALAXY OS · FINANCEKR PRO MAX</small>
+        <h2>👻 Olá, Kleyton!</h2>
+        <p>{phraseOfDay()}</p>
+        <div className="gos-hero-grid">
+          <div><small>Saldo nas contas</small><strong>{brl(totalBalance(data.accounts))}</strong></div>
+          <div><small>Receitas do mês</small><strong className="green">{brl(totals.receitas)}</strong></div>
+          <div><small>Despesas do mês</small><strong className="red">{brl(totals.despesas)}</strong></div>
+          <div><small>Falta pagar</small><strong className="orange">{brl(totals.aPagar)}</strong></div>
+        </div>
+        <div className="row">
+          <button className="primary" onClick={() => go('lancar')}>➕ Lançar</button>
+          <button onClick={() => go('despesas')}>🧾 Minhas Despesas</button>
+          <button onClick={() => setSettings({ ...settings, generalTheme: 'classico' })}>👑 Voltar ao clássico</button>
+        </div>
+      </div>
+      <div className="gos-grid">
+        <div className="card gos-missao"><h3>👻 Missão do Dia</h3>
+          <p>Confira o que falta pagar ({brl(totals.aPagar)}) e lance qualquer gasto de hoje.</p>
+          <button className="primary" onClick={() => go('despesas')}>Ver despesas</button></div>
+        <div className="card gos-desafio"><h3>🏆 Desafio 52 Semanas</h3>
+          <p>Semana {week} de 52 · caixinhas com {brl(reserve)} guardados.</p>
+          <div className="bar"><span style={{ width: `${(week / 52) * 100}%` }} /></div>
+          <button onClick={() => go('caixinhas')}>😎 Caixinhas do Kreito</button></div>
+        <div className="card gos-academy"><h3>🎓 KR Academy</h3>
+          <p>Trilha de estudos e audio learning no trajeto, com progresso salvo.</p>
+          <button onClick={() => go('master')}>Abrir Academy</button></div>
+        <div className="card gos-biblio"><h3>📚 Biblioteca · Mapa · Simulador · Replay</h3>
+          <p>Livros e audiolivros gratuitos, mapa do conhecimento e simuladores nos Departamentos.</p>
+          <button onClick={() => go('master')}>Explorar</button></div>
+      </div>
+      <div className="card"><h3>🗺️ Mapa de Departamentos</h3>
+        <div className="gos-deptos">
+          {deptos.map(([icon, label, t]) => <button key={label} onClick={() => go(t)}><span>{icon}</span><small>{label}</small></button>)}
+        </div>
+        <p className="hint">Empresa: {master.ultragaz.razaoSocial} · recebido em {master.ultragaz.receivedYear}: {brl(master.ultragaz.receivedByMonthCents.reduce((a, b) => a + b, 0))}</p>
+      </div>
+      <div className="card"><WaveChart title="🌊 Evolução ondulada (fluxo acumulado)" points={balanceSeries(data)} /></div>
+      <div className="card"><DonutChart title="🍩 Gastos por categoria (rosca)" items={cats.map((c) => ({ label: c.category, cents: c.cents }))} /></div>
+      <div className="card"><FlowBars rows={monthlyFlow(data)} /></div>
+      <p className="hint center">Galaxy OS · De moeda em moeda, construindo patrimônio. 👻💎</p>
+    </section>
   )
 }
 
@@ -643,7 +709,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
       const d = parsed.data
       if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.txs) || !Array.isArray(d.pots)) throw new Error('formato')
       if (!confirm('Importar esse backup? Ele substitui os dados atuais deste aparelho.')) return
-      setData(d); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); notify('✅ Backup restaurado!')
+      setData(mergeSeedData(d)); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); notify('✅ Backup restaurado!')
     } catch { notify('Esse arquivo não é um backup válido do FinanceKR.') }
   }
   const changePin = async () => {
@@ -660,6 +726,16 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, s
         <MapaMasterGalaxyCover />
         <p className="hint">Capa desenhada em SVG dentro do código (galáxia, Gasparzinho, departamentos e gráficos) — aparece no painel com o tema Mapa Master Galaxy e na tela de abertura, sem depender de arquivo de imagem. Ícone do app: <code>icon.svg</code>.</p>
         <button className="primary" onClick={() => setSettings({ ...settings, themeId: 'mapa-master-galaxy' })}>Usar tema Mapa Master Galaxy 💙👻</button>
+      </div>
+      <div className="card">
+        <h3>🌌 Tema geral — muda tudo</h3>
+        <p className="hint">Duas opções de layout completo. A segunda (Galaxy OS) muda dashboard, cards, gráficos, mapa de departamentos e barra inferior — com seus dados reais, sem valores de exemplo.</p>
+        <div className="segmented">
+          <button className={(settings.generalTheme || 'classico') === 'classico' ? 'active' : ''}
+            onClick={() => setSettings({ ...settings, generalTheme: 'classico' })}>👑 Clássico Galaxy Premium</button>
+          <button className={settings.generalTheme === 'galaxy-os2' ? 'active' : ''}
+            onClick={() => setSettings({ ...settings, generalTheme: 'galaxy-os2' })}>🌌 Galaxy OS (novo)</button>
+        </div>
       </div>
       <div className="card">
         <h3>🎨 Temas</h3>
