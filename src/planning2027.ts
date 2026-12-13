@@ -29,9 +29,11 @@ export interface PlanEntry {
   txId?: string; attachment?: string; deleted?: boolean; note?: string
 }
 
+export interface IncomeDetail { salarioCents: number; diariasCents: number; extrasCents: number }
 export interface Planning2027 {
   items: PlanItem[]; entries: PlanEntry[]; seeded: boolean
   incomeByMonth: Record<string, number>
+  incomeDetailByMonth?: Record<string, IncomeDetail>
   reminders: { daysBefore: number; onDay: boolean }
   sim: { workDays: number; fixedIncomeCents: number; extraIncomeCents: number; collectedCents: number; sundays: boolean; holidays: boolean; restDays: number }
   history: string[]; soundVolume: number; soundOn: boolean
@@ -110,7 +112,7 @@ export function generateEntries(items: PlanItem[], existing: PlanEntry[] = []): 
 }
 
 export const emptyPlanning: Planning2027 = {
-  items: [], entries: [], seeded: false, incomeByMonth: {},
+  items: [], entries: [], seeded: false, incomeByMonth: {}, incomeDetailByMonth: {},
   reminders: { daysBefore: 3, onDay: true },
   sim: { workDays: 22, fixedIncomeCents: 0, extraIncomeCents: 0, collectedCents: 0, sundays: true, holidays: false, restDays: 4 },
   history: [], soundVolume: 0.8, soundOn: true,
@@ -206,4 +208,21 @@ export function planningCsv(entries: PlanEntry[], today: string): string {
     e.installmentIndex ? `${e.installmentIndex}/${e.installmentsTotal}` : '',
   ].map((c) => esc(String(c))).join(';'))
   return ['Mês;Vencimento;Descrição;Categoria;Tipo;Banco;Valor (R$);Status;Parcela', ...rows].join('\n')
+}
+
+/** Receita prevista do mês (salário + diárias + extras); cai para o campo antigo. */
+export function expectedIncomeCents(p: Planning2027, month: string): number {
+  const d = p.incomeDetailByMonth?.[month]
+  if (d) return Math.max(0, d.salarioCents) + Math.max(0, d.diariasCents) + Math.max(0, d.extrasCents)
+  return Math.max(0, p.incomeByMonth[month] || 0)
+}
+/** Quanto falta entrar / sobra no mês, em linguagem simples. */
+export function incomeOutlook(expectedCents: number, receivedCents: number, commitmentsCents: number) {
+  const base = Math.max(expectedCents, receivedCents)
+  return {
+    hasForecast: expectedCents > 0,
+    stillToReceiveCents: Math.max(0, expectedCents - receivedCents),
+    leftoverCents: base - commitmentsCents,
+    committedPct: base > 0 ? Math.round((commitmentsCents / base) * 100) : 0,
+  }
 }

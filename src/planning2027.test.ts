@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   SEED_ITEMS_2027, dailyGoal, debtInfo, debtsOf, dueDateFor, entryStatus,
-  findDuplicate, generateEntries, monthSummary, planningCsv, seedPlanning,
+  expectedIncomeCents, findDuplicate, generateEntries, incomeOutlook, monthSummary, planningCsv, seedPlanning,
 } from './planning2027'
 import { parseAmountBR, parseScanText } from './ocr'
 
@@ -123,5 +123,20 @@ describe('scanner Gasparzinho — parser (nunca código bruto)', () => {
     expect(parseAmountBR('1.900,00')).toBe(190000)
     expect(parseAmountBR('84,00')).toBe(8400)
     expect(parseAmountBR('abc')).toBe(0)
+  })
+})
+
+describe('receita prevista editável', () => {
+  it('soma salário + diárias + extras e cai para o campo antigo', () => {
+    const p = seedPlanning(null)
+    p.incomeDetailByMonth = { '2027-01': { salarioCents: 320000, diariasCents: 54000, extrasCents: 20000 } }
+    expect(expectedIncomeCents(p, '2027-01')).toBe(394000)
+    p.incomeByMonth = { '2027-02': 350000 }
+    expect(expectedIncomeCents(p, '2027-02')).toBe(350000)
+    expect(expectedIncomeCents(p, '2027-03')).toBe(0)
+  })
+  it('sem previsão não assusta; com previsão mostra sobra/falta', () => {
+    expect(incomeOutlook(0, 0, 727400)).toMatchObject({ hasForecast: false, committedPct: 0 })
+    expect(incomeOutlook(800000, 320000, 727400)).toMatchObject({ hasForecast: true, stillToReceiveCents: 480000, leftoverCents: 72600, committedPct: 91 })
   })
 })

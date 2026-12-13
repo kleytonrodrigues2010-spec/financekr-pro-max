@@ -1,5 +1,7 @@
 import { brl } from './lib'
 
+const compactBrl = (cents: number) => Math.abs(cents) >= 100000
+  ? `R$ ${(cents / 100000).toFixed(1).replace('.', ',')} mil` : brl(cents)
 const COLORS = ['#7c5cff', '#22d3ee', '#f5c518', '#ec4899', '#22c55e', '#f97316', '#38bdf8', '#a3e635']
 
 /** Gráfico ondulado de linha/área (saldo, evolução). */
@@ -20,7 +22,7 @@ export function WaveChart({ points, title }: { points: { label: string; cents: n
   const area = `${path} L ${x(points.length - 1)} ${h - pad} L ${x(0)} ${h - pad} Z`
   const last = points[points.length - 1]
   return (
-    <div>
+    <div className="chart-box">
       <div className="txrow"><strong>{title}</strong>{last && <b>{brl(last.cents)}</b>}</div>
       {points.every((p) => p.cents === 0)
         ? <p className="empty">Sem lançamentos ainda — o gráfico ondulado aparece quando você lançar receitas e despesas.</p>
@@ -34,7 +36,7 @@ export function WaveChart({ points, title }: { points: { label: string; cents: n
             <path d={path} fill="none" stroke="var(--accent2)" strokeWidth="3" strokeLinecap="round" />
             {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.cents)} r="4" fill="var(--accent)" stroke="#fff" strokeWidth="1.5" />)}
           </svg>
-          <div className="wave-labels">{points.map((p, i) => <span key={i}>{p.label}<br /><small>{brl(p.cents)}</small></span>)}</div>
+          <div className="wave-labels">{points.map((p, i) => <span key={i}>{p.label}<br /><small title={brl(p.cents)}>{compactBrl(p.cents)}</small></span>)}</div>
         </>}
     </div>
   )

@@ -5,7 +5,7 @@ import {
 } from './lib'
 import {
   KIND_LABEL, MONTHS_2027, STATUS_LABEL, dailyGoal, debtsOf, dueDateFor, entryStatus,
-  findDuplicate, generateEntries, monthLabel, monthSummary, planningCsv,
+  expectedIncomeCents, findDuplicate, generateEntries, incomeOutlook, monthLabel, monthSummary, planningCsv,
   type PlanEntry, type PlanItem, type PlanKind, type Planning2027 as Planning,
 } from './planning2027'
 import { WaveChart, DonutChart, FlowBars } from './Charts'
@@ -49,13 +49,23 @@ export default function Planning2027({ data, setData, master, planning, setPlann
   const debts = useMemo(() => debtsOf(planning), [planning])
   const quitadas = new Set(debts.filter((d) => d.quitada).map((d) => d.itemId))
 
-  const receitasMes = data.txs.filter((t) => t.type === 'receita' && t.date.startsWith(month)).reduce((s, t) => s + t.amountCents, 0)
-    + (planning.incomeByMonth[month] || 0)
+  const recebidoMes = data.txs.filter((t) => t.type === 'receita' && t.date.startsWith(month)).reduce((s, t) => s + t.amountCents, 0)
+  const previstoMes = expectedIncomeCents(planning, month)
+  const outlook = incomeOutlook(previstoMes, recebidoMes, summary.total)
+  const receitasMes = Math.max(previstoMes, recebidoMes)
+  const incomeDetail = planning.incomeDetailByMonth?.[month] || { salarioCents: planning.incomeByMonth[month] || 0, diariasCents: 0, extrasCents: 0 }
+  const setIncomeDetail = (patch: Partial<typeof incomeDetail>) => {
+    const next = { ...incomeDetail, ...patch }
+    save({ ...planning, incomeDetailByMonth: { ...(planning.incomeDetailByMonth || {}), [month]: next },
+      incomeByMonth: { ...planning.incomeByMonth, [month]: next.salarioCents + next.diariasCents + next.extrasCents } })
+  }
+  const moneyInput = (cents: number) => cents ? (cents / 100).toFixed(2).replace('.', ',') : ''
   const saldoContas = totalBalance(data.accounts)
   const reservasPots = data.pots.reduce((s, p) => s + p.savedCents, 0)
   const reservasAno = entries.filter((e) => e.kind === 'reserva' && e.paid && !e.deleted).reduce((s, e) => s + e.amountCents, 0)
   const dividasSaldo = debts.reduce((s, d) => s + d.remainingCents, 0)
-  const pctRenda = receitasMes > 0 ? Math.round((summary.total / receitasMes) * 100) : 0
+  const pctRenda = outlook.committedPct
+  const pctPago = summary.total > 0 ? Math.round((summary.paid / summary.total) * 100) : 0
   const deliveryNet = deliverySummary(master.deliveryRuns.filter((r) => r.date.startsWith(month)), master.deliveryCostPerKmCents).totals.net
   const sim = planning.sim
   const goal = dailyGoal(summary.total, sim.fixedIncomeCents, sim.extraIncomeCents, sim.collectedCents + Math.max(0, deliveryNet), sim.workDays)
@@ -205,7 +215,7 @@ export default function Planning2027({ data, setData, master, planning, setPlann
   const annual = MONTHS_2027.map((m) => ({ label: monthLabel(m).slice(0, 3), cents: monthSummary(entries, m, today).total }))
   const flow = MONTHS_2027.slice(0, 6).map((m) => ({
     label: monthLabel(m).slice(0, 3),
-    receitas: data.txs.filter((t) => t.type === 'receita' && t.date.startsWith(m)).reduce((s, t) => s + t.amountCents, 0) + (planning.incomeByMonth[m] || 0),
+    receitas: data.txs.filter((t) => t.type === 'receita' && t.date.startsWith(m)).reduce((s, t) => s + t.amountCents, 0) + expectedIncomeCents(planning, m),
     despesas: monthSummary(entries, m, today).total,
   }))
 
@@ -251,10 +261,10 @@ export default function Planning2027({ data, setData, master, planning, setPlann
   }
 
   return (
-    <div>
-      <div className="card">
-        <h2>📅 Financial Planning 2027</h2>
-        <p className="hint">Gestão de Despesas 2027 · proprietário Kleyton Rodrigues · assistente Gasparzinho 👻. Tudo salva automático neste aparelho e entra no backup.</p>
+    <div className="planning2027">
+      <div className="card plan-head">
+        <h2>📅 Planejamento 2027</h2>
+        <p className="hint">Suas contas mês a mês, sem complicação 👻. Tudo salva automático neste aparelho e entra no backup.</p>
         <div className="row">
           <button aria-label="Mês anterior" disabled={month === '2027-01'} onClick={() => setMonth(MONTHS_2027[MONTHS_2027.indexOf(month) - 1])}>◀</button>
           <strong style={{ textTransform: 'capitalize' }}>{monthLabel(month)}</strong>
@@ -272,27 +282,51 @@ export default function Planning2027({ data, setData, master, planning, setPlann
       </div>
 
       {section === 'painel' && (<>
+        <div className="card plan-income">
+          <h3>💰 Quanto você acha que vai entrar em {monthLabel(month)}?</h3>
+          <p className="hint">É só uma previsão para planejar — você pode mudar quando quiser. Não precisa ser exato.</p>
+          <div className="plan-income-grid" key={month}>
+            <label>🏢 Salário / empresa (R$)<input inputMode="decimal" placeholder="Ex.: 3.200,00"
+              defaultValue={moneyInput(incomeDetail.salarioCents)}
+              onBlur={(e) => setIncomeDetail({ salarioCents: parseMoney(e.target.value) })} /></label>
+            <label>📆 Diárias domingo/feriado (R$)<input inputMode="decimal" placeholder="Ex.: 540,00"
+              defaultValue={moneyInput(incomeDetail.diariasCents)}
+              onBlur={(e) => setIncomeDetail({ diariasCents: parseMoney(e.target.value) })} /></label>
+            <label>✨ Extras / comissões (R$)<input inputMode="decimal" placeholder="Ex.: 200,00"
+              defaultValue={moneyInput(incomeDetail.extrasCents)}
+              onBlur={(e) => setIncomeDetail({ extrasCents: parseMoney(e.target.value) })} /></label>
+          </div>
+          {outlook.hasForecast ? (
+            <p className="plan-income-total">Previsão do mês: <b>{brl(previstoMes)}</b>
+              {recebidoMes > 0 && <> · já entrou {brl(recebidoMes)}{outlook.stillToReceiveCents > 0 && <> · faltam entrar {brl(outlook.stillToReceiveCents)}</>}</>}
+              <br /><small>{outlook.leftoverCents >= 0
+                ? `✅ Pagando tudo, ainda sobram ${brl(outlook.leftoverCents)}.`
+                : `⚠️ Faltam ${brl(-outlook.leftoverCents)} para fechar o mês — a meta diária abaixo ajuda.`}</small></p>
+          ) : (
+            <p className="plan-income-total">👆 Preencha a previsão acima para ver se o mês fecha. Sem preencher, o app não inventa valor.</p>
+          )}
+        </div>
+
         <div className="card">
           <h3>Resumo de {monthLabel(month)}</h3>
-          <div className="grid2">
-            <p>Compromissos<br /><b className="big-num">{brl(summary.total)}</b><br /><small>{summary.count} lançamentos</small></p>
-            <p>Receitas do mês<br /><b className="big-num">{brl(receitasMes)}</b><br /><small>{pctRenda ? `${pctRenda}% da renda comprometida` : 'registre receitas para ver o %'}</small></p>
-            <p>🟢 Pago<br /><b>{brl(summary.paid)}</b></p>
-            <p>🟠 Pendente<br /><b>{brl(summary.pending)}</b>{summary.overdue > 0 && <><br /><small>🔴 vencido: {brl(summary.overdue)}</small></>}</p>
-            <p>Saldo nas contas<br /><b>{brl(saldoContas)}</b></p>
-            <p>Saldo projetado<br /><b>{brl(saldoContas + receitasMes - summary.pending)}</b></p>
-            <p>😎 Reservas/caixinhas<br /><b>{brl(reservasPots + reservasAno)}</b><br /><small>no mês: {brl(summary.reserves)} (Dim-Dim + Desafio 52)</small></p>
-            <p>Dívidas parceladas<br /><b>{brl(dividasSaldo)}</b></p>
-            <p>🏢 Apartamento Griffe<br /><b>{brl(summary.apartment)}</b><br /><small>evolução de obra + entrada, separados</small></p>
-            <p>💳 Faturas · Consórcio<br /><b>{brl(summary.invoices)} · {brl(summary.consorcio)}</b></p>
-            <p>1ª quinzena<br /><b>{brl(summary.firstHalf)}</b></p>
-            <p>2ª quinzena<br /><b>{brl(summary.secondHalf)}</b></p>
-            <p>🎯 Meta diária<br /><b>{brl(goal.perDayCents)}/dia</b><br /><small>faltam {brl(goal.remainingCents)} em {sim.workDays} dias</small></p>
-            <p>Comparação<br /><b>{prevSummary ? `${summary.total >= prevSummary.total ? '+' : '−'}${brl(Math.abs(summary.total - prevSummary.total))}` : '—'}</b><br /><small>{prevMonth ? `vs ${monthLabel(prevMonth)}` : 'primeiro mês'}</small></p>
+          <div className="bar plan-progress"><span style={{ width: `${pctPago}%` }} /></div>
+          <p className="hint">{pctPago}% das contas do mês já pagas · {summary.count} contas no total</p>
+          <div className="plan-stats">
+            <div className="plan-stat destaque"><span>🧾 Contas do mês</span><b>{brl(summary.total)}</b><small>{summary.count} lançamentos</small></div>
+            <div className="plan-stat"><span>💰 Vai entrar (previsão)</span><b>{outlook.hasForecast ? brl(previstoMes) : 'preencher acima'}</b><small>{pctRenda ? `${pctRenda}% vai para as contas` : 'sem previsão ainda'}</small></div>
+            <div className="plan-stat ok"><span>🟢 Já pago</span><b>{brl(summary.paid)}</b><small>{pctPago}% do mês</small></div>
+            <div className="plan-stat alerta"><span>🟠 Falta pagar</span><b>{brl(summary.pending)}</b><small>{summary.overdue > 0 ? `🔴 vencido: ${brl(summary.overdue)}` : 'nada vencido 🎉'}</small></div>
+            <div className="plan-stat"><span>🏦 Nas contas cadastradas</span><b>{brl(saldoContas)}</b><small>saldo que o app conhece</small></div>
+            <div className="plan-stat"><span>{outlook.hasForecast && outlook.leftoverCents >= 0 ? '✅ Sobra no mês' : '🎯 Como fecha o mês'}</span><b>{outlook.hasForecast ? brl(outlook.leftoverCents) : '—'}</b><small>{outlook.hasForecast ? 'previsão menos contas' : 'preencha a previsão'}</small></div>
+            <div className="plan-stat"><span>😎 Guardado nas caixinhas</span><b>{brl(reservasPots + reservasAno)}</b><small>este mês: {brl(summary.reserves)}</small></div>
+            <div className="plan-stat"><span>💳 Dívidas parceladas</span><b>{brl(dividasSaldo)}</b><small>CLT + César + Shopee</small></div>
+            <div className="plan-stat"><span>🏢 Apartamento</span><b>{brl(summary.apartment)}</b><small>obra + entrada</small></div>
+            <div className="plan-stat"><span>💳 Faturas · Consórcio</span><b>{brl(summary.invoices)} · {brl(summary.consorcio)}</b><small>cartões e Ademicon</small></div>
+            <div className="plan-stat"><span>1ª quinzena</span><b>{brl(summary.firstHalf)}</b><small>contas até dia 15</small></div>
+            <div className="plan-stat"><span>2ª quinzena</span><b>{brl(summary.secondHalf)}</b><small>contas depois do dia 15</small></div>
+            <div className="plan-stat destaque"><span>🎯 Guardar por dia</span><b>{brl(goal.perDayCents)}/dia</b><small>faltam {brl(goal.remainingCents)} em {sim.workDays} dias</small></div>
+            <div className="plan-stat"><span>📊 Comparando</span><b>{prevSummary ? `${summary.total >= prevSummary.total ? '+' : '−'}${brl(Math.abs(summary.total - prevSummary.total))}` : '—'}</b><small>{prevMonth ? `vs ${monthLabel(prevMonth)}` : 'primeiro mês'}</small></div>
           </div>
-          <label>Receita fixa prevista do mês (R$)<input inputMode="decimal" placeholder="Ex.: 3.500,00"
-            defaultValue={planning.incomeByMonth[month] ? (planning.incomeByMonth[month] / 100).toFixed(2).replace('.', ',') : ''}
-            onBlur={(e) => save({ ...planning, incomeByMonth: { ...planning.incomeByMonth, [month]: parseMoney(e.target.value) } })} /></label>
         </div>
 
         <div className="card"><h3>👻 Gasparzinho Financeiro</h3>
