@@ -14,7 +14,7 @@ describe('referências 2026-12-13', () => {
 
 describe('rádio com controles e busca automática', () => {
   it('busca pula estações que falharam e gira', () => {
-    expect(STATIONS.length).toBeGreaterThanOrEqual(8)
+    expect(STATIONS.length).toBeGreaterThanOrEqual(20); expect(STATIONS.map(x=>x.name).join(' ')).toMatch(/Jovem Pan.*Band FM.*Metropolitana.*Alpha.*Transamérica/s)
     expect(nextStationIndex(0, new Set())).toBe(1)
     expect(nextStationIndex(0, new Set([1,2]))).toBe(3)
     expect(nextStationIndex(0, new Set(), -1)).toBe(STATIONS.length-1)

@@ -2,15 +2,30 @@ import { useEffect, useRef, useState } from 'react'
 
 export const STATIONS = [
   { name: '🎸 Kiss FM 92.5 São Paulo', url: 'https://26593.live.streamtheworld.com/RADIO_KISSFM_ADP.aac' },
+  { name: '🎙️ Jovem Pan FM 100.9 São Paulo', url: 'https://stream.zeno.fm/c45wbq2us3buv' },
+  { name: '📻 Band FM 96.1 São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/BANDFM_SPAAC' },
+  { name: '🎤 Metropolitana FM 98.5 São Paulo', url: 'https://ice.fabricahost.com.br/metropolitana985sp' },
+  { name: '🎸 89 FM A Rádio Rock São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_89FM_ADP.aac' },
+  { name: '✨ Alpha FM 101.7 São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_ALPHAFM_ADP.aac' },
+  { name: '🏟️ Transamérica FM 100.1 São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RT_SPAAC.aac' },
+  { name: '🎧 Mix FM Porto Alegre', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_POAAAC.aac' },
+  { name: '🌿 NovaBrasil FM Maceió', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/NOVABRASIL_MACAAC.aac' },
+  { name: '📰 BandNews FM 96.9 São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/BANDNEWSFM_SPAAC.m3u8' },
+  { name: '📰 CBN FM São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/CBN_SPAAC.aac' },
+  { name: '🎵 Massa FM São Paulo', url: 'https://stm01.virtualcast.com.br:8000/massasaopaulo' },
+  { name: '🏰 Rádio Disney Brasil FM 91.3', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/DISNEY_BRA_SP_ADP.aac' },
+  { name: '🎼 Eldorado FM São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_ELDORADOAAC.aac' },
+  { name: '🎶 JB FM 99.9 Rio de Janeiro', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/JBFMAAC1.aac' },
+  { name: '⚽ Super Rádio Tupi 96.5 Rio', url: 'https://8923.brasilstream.com.br/stream' },
+  { name: '🗞️ Rádio Bandeirantes São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RadioBandeirantesAAC.m3u8' },
   { name: '🌌 SomaFM Groove Salad', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
   { name: '🚀 SomaFM Mission Control', url: 'https://ice1.somafm.com/missioncontrol-128-mp3' },
   { name: '🎷 SomaFM Sonic Universe', url: 'https://ice1.somafm.com/sonicuniverse-128-mp3' },
   { name: '🌊 SomaFM Fluid', url: 'https://ice1.somafm.com/fluid-128-mp3' },
   { name: '🌙 SomaFM Lush', url: 'https://ice1.somafm.com/lush-128-mp3' },
   { name: '🕵️ SomaFM Secret Agent', url: 'https://ice1.somafm.com/secretagent-128-mp3' },
-  { name: '🎺 SomaFM Illinois Street Lounge', url: 'https://ice1.somafm.com/illstreet-128-mp3' },
-  { name: '💿 SomaFM Seven Inch Soul', url: 'https://ice1.somafm.com/7soul-128-mp3' },
 ]
+export const RADIO_TIMEOUT_MS = 6000
 /** Próxima estação na busca (circular), pulando as que já falharam. */
 export function nextStationIndex(current: number, failed: Set<number>, dir: 1 | -1 = 1) {
   for (let step = 1; step <= STATIONS.length; step++) {
@@ -58,18 +73,65 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   const [station, setStation] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [searching, setSearching] = useState(false)
+  const [progress, setProgress] = useState('')
   const started = useRef(false)
-  const playStation = async (idx: number) => {
-    const a = audio.current; if (!a) return false
-    if (!a.src.includes(STATIONS[idx].url.split('/').pop() || '___')) a.src = STATIONS[idx].url
-    try { await a.play(); started.current = true; setPlaying(true); setStation(idx)
-      if ('mediaSession' in navigator) { navigator.mediaSession.metadata = new MediaMetadata({ title: STATIONS[idx].name, artist: 'FinanceKR PRO MAX' }) }
-      return true } catch { setPlaying(false); return false }
+  const generation = useRef(0)
+  const searchingRef = useRef(false)
+  const lastTime = useRef(0)
+  const stallCount = useRef(0)
+
+  const tryPlay = (idx: number, bust = false) => new Promise<boolean>((resolve) => {
+    const a = audio.current; if (!a) return resolve(false)
+    const gen = ++generation.current
+    let done = false
+    const finish = (ok: boolean) => { if (done) return; done = true; cleanup(); resolve(ok && gen === generation.current) }
+    const onPlaying = () => finish(true)
+    const onError = () => finish(false)
+    const timer = window.setTimeout(() => finish(false), RADIO_TIMEOUT_MS)
+    const cleanup = () => { window.clearTimeout(timer); a.removeEventListener('playing', onPlaying); a.removeEventListener('error', onError) }
+    a.addEventListener('playing', onPlaying); a.addEventListener('error', onError)
+    a.preload = 'auto'
+    const base = STATIONS[idx].url
+    a.src = bust ? base + (base.includes('?') ? '&' : '?') + 'kr=' + Date.now() : base
+    a.load()
+    a.play().catch(() => { /* evento playing ou timeout decide */ })
+  })
+
+  const playStation = async (idx: number, bust = false) => {
+    setStation(idx); setProgress(`Conectando ${STATIONS[idx].name}…`)
+    const ok = await tryPlay(idx, bust)
+    if (ok) {
+      started.current = true; setPlaying(true); setProgress(''); stallCount.current = 0
+      if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: STATIONS[idx].name, artist: 'FinanceKR PRO MAX' }) } catch { /* ignore */ } }
+    } else setPlaying(false)
+    return ok
   }
+
+  const autoSearch = async (from = station) => {
+    if (searchingRef.current) return false
+    searchingRef.current = true; setSearching(true)
+    const failed = new Set<number>()
+    let idx = from
+    for (let tries = 1; tries <= STATIONS.length; tries++) {
+      idx = nextStationIndex(idx, failed, 1)
+      if (idx < 0) break
+      setStation(idx)
+      setProgress(`🔍 Buscando ${tries}/${STATIONS.length}: ${STATIONS[idx].name}`)
+      notify(`🔍 ${tries}/${STATIONS.length} ${STATIONS[idx].name}`)
+      if (await playStation(idx, true)) {
+        notify(`📻 Achou: ${STATIONS[idx].name}`)
+        searchingRef.current = false; setSearching(false); return true
+      }
+      failed.add(idx)
+    }
+    searchingRef.current = false; setSearching(false); setProgress('')
+    notify('⚠️ Nenhuma estação tocou agora — confere a internet e tenta de novo.')
+    return false
+  }
+
   useEffect(() => {
-    // Rádio em segundo plano ao entrar: tenta autoplay; se o navegador bloquear, começa no primeiro toque em qualquer lugar.
     let cancelled = false
-    const firstTouch = () => { if (!started.current && !cancelled) void playStation(0) }
+    const firstTouch = () => { if (!started.current && !cancelled) void playStation(0).then(ok => { if (!ok) void autoSearch(0) }) }
     void playStation(0).then((ok) => {
       if (!ok && !cancelled) {
         window.addEventListener('pointerdown', firstTouch, { once: true })
@@ -79,31 +141,32 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
     return () => { cancelled = true; window.removeEventListener('pointerdown', firstTouch); window.removeEventListener('keydown', firstTouch) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Watchdog anti-travamento: se o tempo parar de avançar tocando, reconecta; se repetir, busca outra.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const a = audio.current
+      if (!a || !started.current || a.paused || searchingRef.current) return
+      if (a.currentTime > lastTime.current + 0.5) { lastTime.current = a.currentTime; stallCount.current = 0; return }
+      stallCount.current += 1
+      if (stallCount.current === 2) { setProgress('Reconectando estação…'); void playStation(station, true).then(ok => { if (!ok) void autoSearch(station) }) }
+      else if (stallCount.current >= 4) { stallCount.current = 0; void autoSearch(station) }
+    }, 4000)
+    return () => window.clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [station])
+
   const go = async (dir: 1 | -1) => {
     const idx = nextStationIndex(station, new Set(), dir)
-    const ok = await playStation(idx)
-    notify(ok ? `📻 ${STATIONS[idx].name}` : '⚠️ Essa estação não tocou agora — usa a busca automática 🔍.')
+    const ok = await playStation(idx, true)
+    if (ok) notify(`📻 ${STATIONS[idx].name}`)
+    else { notify('⚠️ Essa travou — buscando outra automaticamente 🔍'); void autoSearch(idx) }
   }
-  // Busca automática: testa estação por estação e para na primeira que tocar.
-  const autoSearch = async () => {
-    if (searching) return
-    setSearching(true); notify('🔍 Buscando estação automaticamente…')
-    const failed = new Set<number>()
-    let idx = station
-    for (let tries = 0; tries < STATIONS.length; tries++) {
-      idx = nextStationIndex(idx, failed, 1)
-      if (idx < 0) break
-      if (await playStation(idx)) { notify(`📻 Achou: ${STATIONS[idx].name}`); setSearching(false); return }
-      failed.add(idx)
-    }
-    setSearching(false); notify('⚠️ Nenhuma estação tocou agora — confere a internet e tenta de novo.')
-  }
-  const stop = () => { const a = audio.current; if (a) { a.pause(); a.removeAttribute('src'); a.load() } started.current = false; setPlaying(false); notify('⏹️ Rádio parada') }
+  const stop = () => { generation.current++; const a = audio.current; if (a) { a.pause(); a.removeAttribute('src'); a.load() } started.current = false; setPlaying(false); setProgress(''); notify('⏹️ Rádio parada') }
   const toggle = async () => {
     const a = audio.current; if (!a) return
     if (playing) { a.pause(); setPlaying(false); notify('⏸️ Rádio pausada') }
-    else if (a.src) { try { await a.play(); setPlaying(true) } catch { void playStation(station) } }
-    else void playStation(station)
+    else if (!await playStation(station, true)) void autoSearch(station)
   }
   const seek = (delta: number) => {
     const a = audio.current; if (!a) return
@@ -113,10 +176,12 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   return (
     <>
       <audio ref={audio} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        onError={() => { if (started.current) setTimeout(() => { void autoSearch() }, 1200) }}
-        onStalled={() => { const a = audio.current; if (a && started.current && a.paused) void a.play().catch(() => {}) }} />
+        onError={() => { if (started.current && !searchingRef.current) setTimeout(() => { void autoSearch(station) }, 800) }}
+        onStalled={() => { const a = audio.current; if (a && started.current && a.paused) void a.play().catch(() => {}) }}
+        onWaiting={() => { if (started.current) setProgress('Carregando buffer…') }}
+        onPlaying={() => setProgress('')} />
       <div className="radio-controls" aria-label={`Controles da rádio — atual: ${STATIONS[station].name}`}>
-        <span className="radio-name" title={STATIONS[station].name}>📻 {STATIONS[station].name.replace(/^\S+\s/, '')}{searching ? ' 🔍…' : playing ? ' ▶️' : ' ⏸️'}</span>
+        <span className="radio-name" title={STATIONS[station].name}>📻 {progress || STATIONS[station].name.replace(/^\S+\s/, '')}{searching ? ' 🔍…' : playing ? ' ▶️' : ' ⏸️'}</span>
         <div className="radio-btns">
           <button onClick={() => void go(-1)} aria-label="Estação anterior" title="Estação anterior">⏮️</button>
           <button onClick={() => seek(-10)} aria-label="Voltar 10 segundos" title="Voltar 10s">◀️</button>
@@ -124,7 +189,7 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
           <button onClick={() => void toggle()} aria-label="Tocar ou pausar" title="Tocar/pausar">⏯️</button>
           <button onClick={() => seek(10)} aria-label="Avançar 10 segundos" title="Avançar 10s">▶️</button>
           <button onClick={() => void go(1)} aria-label="Próxima estação" title="Próxima estação">⏭️</button>
-          <button onClick={() => void autoSearch()} aria-label="Busca automática de rádio" title="Busca automática de estações">🔍</button>
+          <button onClick={() => void autoSearch(station)} aria-label="Busca automática de rádio" title="Busca automática em todas as estações">🔍</button>
         </div>
       </div>
     </>
