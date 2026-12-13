@@ -12,7 +12,7 @@ import Planning2027 from './Planning2027'
 import Carteira from './Carteira'
 import { normalizeCarteira, seedCarteira, type Carteira as CarteiraData } from './carteira'
 import { seedPlanning, type Planning2027 as Planning } from './planning2027'
-import MediaBar, { Ticker, MELHORIAS_10 } from './Media'
+import MediaBar, { Ticker, MELHORIAS_10, VideoLitePlayer } from './Media'
 import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, type MasterData } from './master'
 import MapaMasterGalaxyCover from './Cover'
 import ThemeScene from './ThemeScene'
@@ -155,6 +155,7 @@ export default function App() {
       </header>
       <Ticker />
       <MediaBar notify={notify} />
+      <VideoLitePlayer notify={notify} />
 
       <main>
         {tab === 'painel' && (settings.generalTheme === 'galaxy-os2'

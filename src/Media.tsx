@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { RADIO_CATALOG, RADIO_CATEGORIES, filterStations, parseRadioCommand, playableStations, type RadioStation } from './radio'
-import { VIDEO_LITE_APP_STORE_URL, youtubeEmbedUrl, youtubeId, youtubeOpenUrl, youtubeSearchUrl } from './videolite'
+import { OPEN_VIDEOLITE_EVENT, VIDEO_LITE_APP_STORE_URL, formatDuration, searchYoutube, youtubeEmbedUrl, youtubeId, youtubeSearchUrl, type YoutubeResult } from './videolite'
 
 /** Compatibilidade: estações que realmente tocam (stream validado), Kiss primeiro. */
 export const STATIONS = playableStations(RADIO_CATALOG)
@@ -71,7 +71,9 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
       duckTimer.current = window.setTimeout(() => { if (audio.current) audio.current.volume = muted ? 0 : volumeRef.current }, 1000)
     }
     window.addEventListener('kr-financial-sound', onSound)
-    return () => window.removeEventListener('kr-financial-sound', onSound)
+    const onVideo = () => { if (audio.current && !audio.current.paused) { audio.current.pause(); setPlaying(false) } }
+    window.addEventListener('kr-video-play', onVideo)
+    return () => { window.removeEventListener('kr-financial-sound', onSound); window.removeEventListener('kr-video-play', onVideo) }
   }, [ducking, muted])
 
   // Sleep timer
@@ -372,29 +374,110 @@ export function Ticker() {
   )
 }
 
-export function YoutubeSpotify() {
-  const [yt, setYt] = useState(() => localStorage.getItem('kr-yt') || 'https://youtu.be/pyq80Q6uziQ')
+export function openVideoLite() { window.dispatchEvent(new Event(OPEN_VIDEOLITE_EVENT)) }
+
+/**
+ * Player global do YouTube Video Lite: abre direto na busca, tocar na música
+ * toca embutido aqui dentro e minimizar mantém o MESMO player montado
+ * (miniatura fixa), então continua tocando enquanto ele usa o app.
+ * Montado uma vez no App — navegar entre abas não desmonta nem reinicia.
+ */
+export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
+  const [view, setView] = useState<'closed' | 'open' | 'mini'>('closed')
   const [busca, setBusca] = useState(() => localStorage.getItem('kr-yt-busca') || '')
+  const [results, setResults] = useState<YoutubeResult[]>([])
+  const [current, setCurrent] = useState<YoutubeResult | null>(() => {
+    const saved = localStorage.getItem('kr-yt')
+    const id = saved ? youtubeId(saved) : ''
+    return id ? { videoId: id, title: 'Último vídeo', author: '', lengthSeconds: 0, thumbnail: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` } : null
+  })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const open = () => { setView('open'); setTimeout(() => inputRef.current?.focus(), 60) }
+    window.addEventListener(OPEN_VIDEOLITE_EVENT, open)
+    return () => window.removeEventListener(OPEN_VIDEOLITE_EVENT, open)
+  }, [])
+
+  const buscar = async () => {
+    const q = busca.trim()
+    if (!q || loading) return
+    localStorage.setItem('kr-yt-busca', q)
+    setLoading(true); setError('')
+    try {
+      const found = await searchYoutube(q)
+      setResults(found)
+      if (!found.length) setError('Nada encontrado para essa busca. Tenta outro nome.')
+    } catch {
+      setResults([])
+      setError('A busca interna não respondeu agora. Tenta de novo em instantes, cola o link do vídeo aqui, ou usa a reserva abaixo.')
+    } finally { setLoading(false) }
+  }
+
+  const tocar = (r: YoutubeResult) => {
+    setCurrent(r)
+    localStorage.setItem('kr-yt', `https://youtu.be/${r.videoId}`)
+    window.dispatchEvent(new Event('kr-video-play')) // pausa a rádio p/ não misturar
+    notify(`▶️ Tocando aqui dentro: ${r.title}`)
+  }
+
+  if (view === 'closed') {
+    return <button className="video-fab" onClick={() => { setView('open'); setTimeout(() => inputRef.current?.focus(), 60) }} aria-label="Abrir YouTube Video Lite: buscar música">▶️</button>
+  }
+  return (
+    <div className={view === 'mini' ? 'video-lite mini' : 'video-lite open'} role="dialog" aria-label="YouTube Video Lite">
+      <div className="video-lite-head">
+        <strong>▶️ YouTube Video Lite</strong>
+        {view === 'open'
+          ? <button className="radio-minimize" onClick={() => { setView('mini'); notify('▶️ Minimizado — continua tocando dentro do app') }}>➖ Minimizar</button>
+          : <button className="radio-minimize" onClick={() => setView('open')}>⤢ Abrir</button>}
+        <button className="video-lite-close" aria-label="Fechar player" onClick={() => { setView('closed'); setCurrent(null) }}>✕</button>
+      </div>
+      {current
+        ? <iframe key={current.videoId} title={current.title} src={youtubeEmbedUrl(current.videoId, true)} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+        : <p className="hint video-lite-empty">Pesquisa a música abaixo e toca nela — toca aqui dentro, sem sair do FinanceKR.</p>}
+      {view === 'open' && (
+        <div className="video-lite-body">
+          <label>🔍 Pesquisar música ou vídeo
+            <input ref={inputRef} value={busca} onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') void buscar() }}
+              placeholder="Ex.: sertanejo ao vivo, nome da música…" aria-label="Pesquisar música no YouTube" />
+          </label>
+          <button className="primary big" disabled={!busca.trim() || loading} onClick={() => void buscar()}>
+            {loading ? '🔍 Buscando…' : '🔍 Buscar aqui dentro'}
+          </button>
+          {error && <p className="error">{error}</p>}
+          <div className="video-results">
+            {results.map((r) => (
+              <button key={r.videoId} className={current?.videoId === r.videoId ? 'video-result active' : 'video-result'} onClick={() => tocar(r)}>
+                <img src={r.thumbnail} alt="" loading="lazy" />
+                <span><strong>{r.title}</strong><small>{r.author}{r.lengthSeconds ? ` · ${formatDuration(r.lengthSeconds)}` : ''}</small></span>
+                <b>▶️</b>
+              </button>
+            ))}
+          </div>
+          <p className="hint">Minimizar mantém tocando enquanto você usa o app. Com a tela bloqueada o iOS/YouTube pode pausar — isso é limite do iPhone, não do FinanceKR.</p>
+          <div className="row small">
+            {busca.trim() && <a className="btnlink" href={youtubeSearchUrl(busca)} target="_blank" rel="noreferrer">Reserva: buscar no site do YouTube</a>}
+            <a className="btnlink" href={VIDEO_LITE_APP_STORE_URL} target="_blank" rel="noreferrer">🍎 Instalar Video Lite (opcional)</a>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function YoutubeSpotify() {
   const [sp, setSp] = useState(() => localStorage.getItem('kr-sp') || '')
-  const embed = youtubeEmbedUrl(yt)
-  const abrir = (url: string) => window.open(url, '_blank', 'noopener,noreferrer')
   return (
     <div className="card">
       <h3>▶️ YouTube Video Lite e 🎧 Spotify</h3>
       <div className="media-body">
-        {embed ? <iframe title="YouTube" src={embed} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /> : <p className="hint">Cole o link de um vídeo do YouTube para assistir aqui na janela leve, ou busque abaixo.</p>}
-        <input value={yt} onChange={(e) => { setYt(e.target.value); localStorage.setItem('kr-yt', e.target.value) }} placeholder="Link do vídeo do YouTube" aria-label="Link do YouTube" />
-        <div className="grid2">
-          <button className="primary" onClick={() => abrir(youtubeOpenUrl(yt))}>▶️ Abrir vídeo</button>
-          <a className="btnlink" href={VIDEO_LITE_APP_STORE_URL} target="_blank" rel="noreferrer">🍎 Video Lite na App Store</a>
-        </div>
-        <label>🔍 Buscar no YouTube
-          <input value={busca} onChange={(e) => { setBusca(e.target.value); localStorage.setItem('kr-yt-busca', e.target.value) }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && busca.trim()) abrir(youtubeSearchUrl(busca)) }}
-            placeholder="Ex.: sertanejo ao vivo, aula de finanças…" aria-label="Buscar no YouTube" />
-        </label>
-        <button className="primary big" disabled={!busca.trim()} onClick={() => abrir(youtubeSearchUrl(busca))}>🔍 Buscar e abrir</button>
-        <p className="hint">O Video Lite é um app de terceiros do iPhone: ele não roda dentro do FinanceKR. O botão acima abre a App Store (se já estiver instalado, o iPhone oferece abrir o app). Aqui dentro, a janela leve usa o player oficial do YouTube — cole o link e assista sem sair do aplicativo. Tela bloqueada/em segundo plano depende do iOS e do YouTube.</p>
+        <p className="hint">Abre direto na pesquisa, aqui dentro do FinanceKR: digita a música, toca nela e ela toca embutida. Minimizar continua tocando enquanto você usa o app (tela bloqueada pode pausar no iOS).</p>
+        <button className="primary big" onClick={openVideoLite}>▶️ Abrir e pesquisar música</button>
+        <a className="btnlink" href={VIDEO_LITE_APP_STORE_URL} target="_blank" rel="noreferrer">🍎 Instalar o app Video Lite (opcional, App Store)</a>
         {spotifyEmbed(sp) ? <iframe title="Spotify" src={spotifyEmbed(sp)} allow="autoplay; encrypted-media" /> : <p className="hint">Cole o link de uma música, playlist ou podcast do Spotify.</p>}
         <input value={sp} onChange={(e) => { setSp(e.target.value); localStorage.setItem('kr-sp', e.target.value) }} placeholder="Link do Spotify" aria-label="Link do Spotify" />
       </div>

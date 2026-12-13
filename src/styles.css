@@ -410,3 +410,24 @@ textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:12px;font:i
 .whats-card{margin-top:18px;border:1.5px solid #22c55e;border-radius:20px;padding:14px;background:linear-gradient(160deg,rgba(34,197,94,.14),rgba(7,94,84,.18));display:grid;gap:10px}
 .whats-card textarea{width:100%;box-sizing:border-box}
 .whats-preview{background:rgba(0,0,0,.28);border-radius:14px;padding:10px;margin:0}
+
+/* YouTube Video Lite direto dentro do app (busca + player global minimizável) */
+.video-fab{position:fixed;right:12px;bottom:96px;z-index:60;width:52px;height:52px;border-radius:50%;font-size:22px;background:rgba(5,8,22,.92);border:1.5px solid #ff0033;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.video-lite{position:fixed;z-index:70;background:rgba(5,8,22,.97);border:1.5px solid #ff0033;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.6);backdrop-filter:blur(8px);overflow:hidden}
+.video-lite.open{left:10px;right:10px;bottom:92px;max-height:calc(100dvh - 120px);overflow-y:auto;padding:12px}
+.video-lite.mini{right:10px;bottom:92px;width:196px;padding:8px}
+.video-lite-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.video-lite-head strong{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.video-lite.mini .video-lite-head strong{display:none}
+.video-lite-close{flex:none;padding:7px 10px;border-radius:999px;font-size:13px}
+.video-lite iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;display:block;background:#000}
+.video-lite-empty{margin:6px 0}
+.video-lite-body{display:grid;gap:10px;margin-top:10px}
+.video-results{display:grid;gap:8px}
+.video-result{display:flex;align-items:center;gap:10px;text-align:left;padding:8px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,0,51,.45)}
+.video-result.active{border-color:#00ff9d;background:rgba(0,255,157,.12)}
+.video-result img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none}
+.video-result span{flex:1;min-width:0;display:grid;gap:2px}
+.video-result strong{font-size:14px;line-height:1.3}
+.video-result small{color:var(--muted)}
+@media(min-width:700px){.video-lite.open{left:auto;width:480px}}
