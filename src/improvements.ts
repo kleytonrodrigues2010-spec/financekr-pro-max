@@ -1,4 +1,5 @@
 import { monthKey, monthTotals, reserveTotal, totalBalance, type AppData, type Tx } from './lib'
+import { emptyGestao, type GestaoState } from './gestao'
 
 export interface DocItem { id: string; name: string; expires: string }
 export interface Coupon { id: string; name: string; code: string; expires: string }
@@ -8,10 +9,11 @@ export interface Extras {
   monthlyLimitCents: number; salaryDay: number; hourlyCents: number
   docs: DocItem[]; coupons: Coupon[]; rooms: Room[]
   challengeWeeks: number[]; motoKm: number; motoNextReviewKm: number; layout: LayoutId
+  gestao: GestaoState
 }
 export const emptyExtras: Extras = {
   monthlyLimitCents: 0, salaryDay: 5, hourlyCents: 0,
-  docs: [], coupons: [], rooms: [], challengeWeeks: [], motoKm: 0, motoNextReviewKm: 0, layout: 'premium',
+  docs: [], coupons: [], rooms: [], challengeWeeks: [], motoKm: 0, motoNextReviewKm: 0, layout: 'premium', gestao: emptyGestao,
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))

@@ -168,7 +168,7 @@ export default function App() {
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
         {tab === 'caixinhas' && <Pots data={data} setData={setData} sound={settings.sound} notify={notify} />}
-        {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id })} notify={notify} />}
+        {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id })} planning={planning} notify={notify} />}
         {tab === 'master' && <Master data={data} setData={setData} master={master} setMaster={setMaster} sound={settings.sound} notify={notify} />}
         {tab === 'planejamento2027' && <Planning2027 data={data} setData={setData} master={master} planning={planning} setPlanning={setPlanning} sound={settings.sound} notify={notify} />}
         {tab === 'ajustes' && (
@@ -185,7 +185,7 @@ export default function App() {
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
-            {([['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
+            {([['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Ideias Gestão'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
             ))}
             <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>

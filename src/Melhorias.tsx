@@ -6,15 +6,18 @@ import {
   txsToCsv, type Extras,
 } from './improvements'
 import { THEMES } from './themes'
+import Gestao from './Gestao'
+import type { Planning2027 } from './planning2027'
 
 interface Props {
   data: AppData; setData: (d: AppData) => void
   extras: Extras; setExtras: (e: Extras) => void
   themeId: string; setTheme: (id: string) => void
+  planning: Planning2027
   notify: (m: string) => void
 }
 
-export default function Melhorias({ data, setData, extras, setExtras, themeId, setTheme, notify }: Props) {
+export default function Melhorias({ data, setData, extras, setExtras, themeId, setTheme, planning, notify }: Props) {
   const month = monthKey(todayISO())
   const score = useMemo(() => krScore(data, extras, month), [data, extras, month])
   const light = monthTrafficLight(data, extras, month)
@@ -82,6 +85,8 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
         {score.parts.map((p) => <div key={p.label} className="barrow"><span>{p.label}</span><div className="bar small"><span style={{ width: `${(p.points / p.max) * 100}%` }} /></div><b>{p.points}</b></div>)}
         <p className="hint">Calculado dos seus dados reais: reserva, mês, contas em dia e limite.</p>
       </div>
+
+      <Gestao data={data} extras={extras} setExtras={setExtras} planning={planning} notify={notify} />
 
       <div className="grid2">
         <div className="card"><h3>🚦 Semáforo do Mês</h3><strong className="big-num">{light.pct}%</strong><p>{light.status}</p></div>
