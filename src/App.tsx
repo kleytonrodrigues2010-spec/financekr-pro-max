@@ -66,8 +66,11 @@ export const GENERAL_THEMES: [string, string][] = [
   ['gt-verde-dinheiro','💵 Verde Dinheiro'],['gt-roxo-royal','💜 Roxo Royal'],
   ['gt-laranja-finest','🧡 Laranja Finest'],['gt-azul-oceano','🌊 Azul Oceano'],
   ['gt-vermelho-racing','🏎️ Vermelho Racing'],['gt-rosa-fantasminha','👻 Rosa Fantasminha'],
+  ['gt-galaxy-premium','🌌 Galaxy Premium'],['gt-azul-neon','💙 Azul Neon'],
+  ['gt-academy-roxo','🎓 Academy Roxo'],['gt-master','🏆 Master'],
+  ['gt-90-vermelho','🥊 9.0 Vermelho / Street Fighter'],
 ]
-interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro' }
+interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; homeToolsHidden?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro' }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
 
 function load<T>(key: string, fallback: T): T {
@@ -370,12 +373,20 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
       {theme.cover === 'mapa-master-galaxy' && <MapaMasterGalaxyCover />}
       <div className="cover">
         <ThemeScene theme={theme} />
-        <h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2>
-        <p>Suas finanças, saúde e metas em um só lugar.</p>
-        <small>{theme.emoji} {theme.name.toUpperCase()} · 2027–2030</small>
+        {['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
+          ? <><h2 className="cover-master">FinanceKR PRO MAX</h2><p className="cover-master-sub">MASTER · Galaxy OS</p><small>{theme.emoji} {theme.name.toUpperCase()} · 2027–2030 · seus valores reais abaixo</small></>
+          : <><h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2><p>Suas finanças, saúde e metas em um só lugar.</p><small>{theme.emoji} {theme.name.toUpperCase()} · 2027–2030</small></>}
       </div>
       <p className="hint center">{phraseOfDay()}</p>
-      <div className="card">
+      {settings.homeToolsHidden ? (
+        <div className="card home-tools-mini">
+          <span>🔎 Busca · 🙈 valores · 🧹 Clean · 💎 Departamentos</span>
+          <button onClick={() => setSettings({ ...settings, homeToolsHidden: false })} aria-label="Mostrar ferramentas da tela inicial">👁️ Mostrar</button>
+        </div>
+      ) : (
+      <div className="card home-tools">
+        <div className="home-tools-head"><strong>🧰 Ferramentas da tela inicial</strong>
+          <button onClick={() => setSettings({ ...settings, homeToolsHidden: true })} aria-label="Ocultar ferramentas da tela inicial" title="Ocultar esta parte inteira">➖ Ocultar</button></div>
         <input placeholder="🔎 Busca universal: lançamento, conta, categoria…" value={search} onChange={(e) => setSearch(e.target.value)} />
         {search.trim() && <div>{data.txs.filter((t) => (t.description + t.category).toLowerCase().includes(search.toLowerCase())).slice(0,5).map((t) => <p key={t.id}>{t.description} · {t.category} · <b>{money(t.amountCents)}</b></p>)}
         {data.accounts.filter((a) => a.name.toLowerCase().includes(search.toLowerCase())).map((a) => <p key={a.id}>🏦 {a.name} · <b>{money(a.balanceCents)}</b></p>)}
@@ -386,6 +397,7 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
           <button onClick={() => go('master')}>💎 Departamentos</button>
         </div>
       </div>
+      )}
       <div className="resumo">
         <div className="resumo-head"><strong>Resumo</strong><span>{month.split('-').reverse().join('/')}</span></div>
         <small>Gastos do mês</small>
@@ -719,15 +731,47 @@ function Pots({ data, setData, sound, notify }: { data: AppData; setData: (d: Ap
     notify(dir === 1 ? `💰 Guardou ${brl(cents)} em ${pot.name}!` : `Retirou ${brl(cents)} de ${pot.name}.`)
   }
   const remove = (pot: Pot) => { if (confirm(`Excluir a caixinha ${pot.name}?`)) setData({ ...data, pots: data.pots.filter((p) => p.id !== pot.id) }) }
+  const cofrinho = data.pots.filter((p) => p.id.startsWith('cofrinho-2027-')).sort((a, b) => a.id.localeCompare(b.id))
+  const outras = data.pots.filter((p) => !p.id.startsWith('cofrinho-2027-'))
+  const tot = cofrinho2027Totals(data.pots)
+  const cores = ['verde', 'amarelo', 'vermelho', 'azul']
+  const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
   return (
     <section>
-      <div className="card hero cofrinho-hero"><small>🐷 Cofrinho / Metas · Caixinhas do Kreito 😎⚡️🏎️💶</small><h2>{brl(reserveTotal(data.pots))}</h2>
-        <p>guardados nos seus sonhos · destino: <b>Mercado Pago</b> (105% CDI de referência, editável)</p>
-        {cofrinho2027Totals(data.pots).count > 0 && <p>🐷 <b>Cofrinho 2027</b>: {brl(cofrinho2027Totals(data.pots).savedCents)} de {brl(cofrinho2027Totals(data.pots).goalCents)} · {cofrinho2027Totals(data.pots).count} caixinhas (jan R$ 100 → dez R$ 1.200)</p>}
-        <div className="bar neon-bar"><span style={{ width: `${cofrinho2027Totals(data.pots).goalCents ? Math.min(100, Math.round(cofrinho2027Totals(data.pots).savedCents / cofrinho2027Totals(data.pots).goalCents * 100)) : 0}%` }} /></div></div>
-      {data.pots.length === 0 && <p className="empty card">Nenhuma caixinha ainda. Crie a primeira: Reserva de emergência, moto, viagem… um potinho por sonho.</p>}
-      {data.pots.map((p) => (
-        <div key={p.id} className={`card pot-card${p.id.startsWith('cofrinho-2027-') ? ' pot-cofrinho' : ''}`}>
+      <div className="cofrinho-panel">
+        <div className="cofrinho-panel-head">
+          <small>🐷 Cofrinho 2027 · Caixinhas do Kreito 😎⚡️🏎️💶</small>
+          <h2>Em janeiro <span>R$ 100</span> → em dezembro <span>R$ 7.800</span></h2>
+          <p>12 caixinhas coloridas, uma por mês · destino: <b>Mercado Pago</b> · guardado: <b>{brl(tot.savedCents)}</b> de {brl(tot.goalCents)} ({tot.goalCents ? Math.round(tot.savedCents / tot.goalCents * 100) : 0}%)</p>
+          <div className="bar neon-bar"><span style={{ width: `${tot.goalCents ? Math.min(100, Math.round(tot.savedCents / tot.goalCents * 100)) : 0}%` }} /></div>
+          <p className="hint">Toque em <b>💰 Guardar</b> na caixinha do mês quando fizer o aporte — toca o som de moedas 🪙. Meta e destino editáveis em cada caixinha.</p>
+        </div>
+        <div className="cofrinho-grid" role="list" aria-label="Cofrinho 2027 — 12 caixinhas em grade de 3 colunas">
+          {cofrinho.map((p, i) => (
+            <article key={p.id} role="listitem" className={`cofrinho-cell cor-${cores[i % 4]}${potProgress(p) >= 100 ? ' completa' : ''}`}>
+              <span className="cofrinho-mes">{meses[i] || p.name}</span>
+              <strong className="cofrinho-valor">{brl(p.goalCents)}</strong>
+              <small>{brl(p.savedCents)} guardado · {potProgress(p)}%</small>
+              <div className="bar"><span style={{ width: `${potProgress(p)}%` }} /></div>
+              <div className="cofrinho-actions">
+                <button className="primary" onClick={() => move(p, 1)} aria-label={`Guardar aporte em ${meses[i]}`}>💰 Guardar</button>
+                <button onClick={() => move(p, -1)} aria-label={`Retirar de ${meses[i]}`}>Retirar</button>
+              </div>
+              <details>
+                <summary>Editar</summary>
+                <label>Meta (R$)<input inputMode="decimal" defaultValue={(p.goalCents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  onChange={(e) => setData({ ...data, pots: data.pots.map((x) => x.id === p.id ? { ...x, goalCents: parseMoney(e.target.value) } : x) })} /></label>
+                <label>Destino<input value={p.destination || ''} placeholder="Mercado Pago"
+                  onChange={(e) => setData({ ...data, pots: data.pots.map((x) => x.id === p.id ? { ...x, destination: e.target.value } : x) })} /></label>
+              </details>
+            </article>
+          ))}
+        </div>
+        {cofrinho.length === 0 && <p className="empty">As 12 caixinhas do Cofrinho 2027 aparecem aqui ao abrir o app atualizado.</p>}
+      </div>
+      <div className="card hero"><small>🎯 Todos os sonhos</small><h2>{brl(reserveTotal(data.pots))}</h2><p>guardados em todas as caixinhas</p></div>
+      {outras.map((p) => (
+        <div key={p.id} className="card pot-card">
           <div className="txrow">
             <div className="txmain"><strong>{p.emoji} {p.name}</strong><small>{brl(p.savedCents)} de {brl(p.goalCents)} · faltam {brl(Math.max(0, p.goalCents - p.savedCents))}</small></div>
             <b>{potProgress(p)}%</b>
@@ -794,18 +838,18 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, p
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 6, exportedAt: new Date().toISOString(), data, extras, master, planning2027: planning, carteira, settings }, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 7, radio: Object.fromEntries(['kr-radio-favoritos','kr-radio-historico','kr-radio-last','kr-radio-volume','kr-radio-ducking','kr-radio-custom'].map((k) => [k, localStorage.getItem(k)])), exportedAt: new Date().toISOString(), data, extras, master, planning2027: planning, carteira, settings }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob); a.download = `financekr-backup-${todayISO()}.json`; a.click()
     URL.revokeObjectURL(a.href); notify('💾 Backup baixado. Guarde esse arquivo!')
   }
   const importBackup = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData; planning2027?: Planning; carteira?: CarteiraData; settings?: Settings }
+      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData; planning2027?: Planning; carteira?: CarteiraData; settings?: Settings; radio?: Record<string, string | null> }
       const d = parsed.data
       if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.txs) || !Array.isArray(d.pots)) throw new Error('formato')
       if (!confirm('Importar esse backup? Ele substitui os dados atuais deste aparelho.')) return
-      setData(mergeSeedData(d)); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.planning2027) setPlanning(seedPlanning(parsed.planning2027)); if (parsed.carteira) setCarteira(normalizeCarteira(parsed.carteira)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); notify('✅ Backup restaurado!')
+      setData(mergeSeedData(d)); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.planning2027) setPlanning(seedPlanning(parsed.planning2027)); if (parsed.carteira) setCarteira(normalizeCarteira(parsed.carteira)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); if (parsed.radio) for (const [k, v] of Object.entries(parsed.radio)) { if (v) localStorage.setItem(k, v) } notify('✅ Backup restaurado! (rádio: feche e abra o app para aplicar)')
     } catch { notify('Esse arquivo não é um backup válido do FinanceKR.') }
   }
   const changePin = async () => {
@@ -825,7 +869,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, p
       </div>
       <div className="card">
         <h3>🌌 Tema geral — muda tudo</h3>
-        <p className="hint">12 temas gerais que mudam o sistema inteiro: fundo, cards, botões, menu e barra inferior — com seus dados reais.</p>
+        <p className="hint">17 temas gerais que mudam o sistema inteiro: fundo, cards, botões, menu e barra inferior — com seus dados reais.</p>
         <div className="themes">
           {GENERAL_THEMES.map(([id, label]) => (
             <button key={id} className={(settings.generalTheme || 'classico') === id ? 'theme active' : 'theme'}

@@ -1,39 +1,342 @@
 import { useEffect, useRef, useState } from 'react'
 
-export const STATIONS = [
-  { name: '🎸 Kiss FM 92.5 São Paulo', url: 'https://26593.live.streamtheworld.com/RADIO_KISSFM_ADP.aac' },
-  { name: '🎙️ Jovem Pan FM 100.9 São Paulo', url: 'https://stream.zeno.fm/c45wbq2us3buv' },
-  { name: '📻 Band FM 96.1 São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/BANDFM_SPAAC' },
-  { name: '🎤 Metropolitana FM 98.5 São Paulo', url: 'https://ice.fabricahost.com.br/metropolitana985sp' },
-  { name: '🎸 89 FM A Rádio Rock São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_89FM_ADP.aac' },
-  { name: '✨ Alpha FM 101.7 São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_ALPHAFM_ADP.aac' },
-  { name: '🏟️ Transamérica FM 100.1 São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RT_SPAAC.aac' },
-  { name: '🎧 Mix FM Porto Alegre', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_POAAAC.aac' },
-  { name: '🌿 NovaBrasil FM Maceió', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/NOVABRASIL_MACAAC.aac' },
-  { name: '📰 BandNews FM 96.9 São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/BANDNEWSFM_SPAAC.m3u8' },
-  { name: '📰 CBN FM São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/CBN_SPAAC.aac' },
-  { name: '🎵 Massa FM São Paulo', url: 'https://stm01.virtualcast.com.br:8000/massasaopaulo' },
-  { name: '🏰 Rádio Disney Brasil FM 91.3', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/DISNEY_BRA_SP_ADP.aac' },
-  { name: '🎼 Eldorado FM São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_ELDORADOAAC.aac' },
-  { name: '🎶 JB FM 99.9 Rio de Janeiro', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/JBFMAAC1.aac' },
-  { name: '⚽ Super Rádio Tupi 96.5 Rio', url: 'https://8923.brasilstream.com.br/stream' },
-  { name: '🗞️ Rádio Bandeirantes São Paulo', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RadioBandeirantesAAC.m3u8' },
-  { name: '🌌 SomaFM Groove Salad', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
-  { name: '🚀 SomaFM Mission Control', url: 'https://ice1.somafm.com/missioncontrol-128-mp3' },
-  { name: '🎷 SomaFM Sonic Universe', url: 'https://ice1.somafm.com/sonicuniverse-128-mp3' },
-  { name: '🌊 SomaFM Fluid', url: 'https://ice1.somafm.com/fluid-128-mp3' },
-  { name: '🌙 SomaFM Lush', url: 'https://ice1.somafm.com/lush-128-mp3' },
-  { name: '🕵️ SomaFM Secret Agent', url: 'https://ice1.somafm.com/secretagent-128-mp3' },
-]
+import { RADIO_CATALOG, RADIO_CATEGORIES, filterStations, parseRadioCommand, playableStations, type RadioStation } from './radio'
+
+/** Compatibilidade: estações que realmente tocam (stream validado), Kiss primeiro. */
+export const STATIONS = playableStations(RADIO_CATALOG)
+  .sort((a, b) => Number(b.name.includes('Kiss')) - Number(a.name.includes('Kiss')))
+  .map((s) => ({ name: `${s.name} ${s.freq !== '—' ? s.freq : ''} ${s.city}`.trim(), url: s.url as string }))
 export const RADIO_TIMEOUT_MS = 6000
 /** Próxima estação na busca (circular), pulando as que já falharam. */
-export function nextStationIndex(current: number, failed: Set<number>, dir: 1 | -1 = 1) {
-  for (let step = 1; step <= STATIONS.length; step++) {
-    const idx = ((current + dir * step) % STATIONS.length + STATIONS.length) % STATIONS.length
+export function nextStationIndex(current: number, failed: Set<number>, dir: 1 | -1 = 1, total = STATIONS.length) {
+  for (let step = 1; step <= total; step++) {
+    const idx = ((current + dir * step) % total + total) % total
     if (!failed.has(idx)) return idx
   }
   return -1
 }
+const loadJSON = <T,>(key: string, fallback: T): T => {
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback } catch { return fallback }
+}
+const saveJSON = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* sem storage */ } }
+const SLEEP_OPTIONS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120]
+
+export default function MediaBar({ notify }: { notify: (m: string) => void }) {
+  const audio = useRef<HTMLAudioElement>(null)
+  const [custom, setCustom] = useState<RadioStation[]>(() => loadJSON('kr-radio-custom', []))
+  const catalog = [...RADIO_CATALOG, ...custom]
+  const playable = playableStations(catalog)
+  const kiss = catalog.find((s) => s.name === 'Kiss FM') || playable[0]
+  const [currentId, setCurrentId] = useState(() => localStorage.getItem('kr-radio-last') || kiss.id)
+  const current = catalog.find((s) => s.id === currentId && s.validated) || kiss
+  const [playing, setPlaying] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [progress, setProgress] = useState('')
+  const [view, setView] = useState<'mini' | 'bar' | 'full'>(() => localStorage.getItem('kr-radio-minimizada') === '1' ? 'mini' : 'bar')
+  const setViewSave = (v: 'mini' | 'bar' | 'full') => {
+    setView(v); localStorage.setItem('kr-radio-minimizada', v === 'mini' ? '1' : '0')
+    if (v === 'mini') notify('📻 Rádio minimizada — continua tocando')
+  }
+  const [favorites, setFavorites] = useState<string[]>(() => loadJSON('kr-radio-favoritos', []))
+  const [history, setHistory] = useState<string[]>(() => loadJSON('kr-radio-historico', []))
+  const [volume, setVolume] = useState(() => loadJSON('kr-radio-volume', 0.85))
+  const [muted, setMuted] = useState(false)
+  const [ducking, setDucking] = useState(() => loadJSON('kr-radio-ducking', true))
+  const [query, setQuery] = useState(''); const [category, setCategory] = useState('')
+  const [band, setBand] = useState(''); const [onlyFav, setOnlyFav] = useState(false)
+  const [grid, setGrid] = useState(true)
+  const [sleepMin, setSleepMin] = useState(0); const [sleepLeft, setSleepLeft] = useState(0)
+  const [command, setCommand] = useState('')
+  const [newName, setNewName] = useState(''); const [newFreq, setNewFreq] = useState('')
+  const [newUrl, setNewUrl] = useState(''); const [newCat, setNewCat] = useState<string>(RADIO_CATEGORIES[12])
+  const started = useRef(false); const generation = useRef(0)
+  const searchingRef = useRef(false); const lastTime = useRef(0); const stallCount = useRef(0)
+  const volumeRef = useRef(volume); volumeRef.current = volume
+  const duckTimer = useRef<number>(0)
+
+  useEffect(() => { saveJSON('kr-radio-favoritos', favorites) }, [favorites])
+  useEffect(() => { saveJSON('kr-radio-historico', history) }, [history])
+  useEffect(() => { saveJSON('kr-radio-volume', volume); if (audio.current) audio.current.volume = muted ? 0 : volume }, [volume, muted])
+  useEffect(() => { saveJSON('kr-radio-ducking', ducking) }, [ducking])
+  useEffect(() => { saveJSON('kr-radio-custom', custom) }, [custom])
+
+  // Ducking: som financeiro baixa a rádio por ~1s e restaura (sem parar a transmissão).
+  useEffect(() => {
+    const onSound = () => {
+      const a = audio.current
+      if (!ducking || !a || a.paused) return
+      a.volume = Math.max(0.02, volumeRef.current * 0.18)
+      window.clearTimeout(duckTimer.current)
+      duckTimer.current = window.setTimeout(() => { if (audio.current) audio.current.volume = muted ? 0 : volumeRef.current }, 1000)
+    }
+    window.addEventListener('kr-financial-sound', onSound)
+    return () => window.removeEventListener('kr-financial-sound', onSound)
+  }, [ducking, muted])
+
+  // Sleep timer
+  useEffect(() => {
+    if (!sleepLeft) return
+    const id = window.setInterval(() => setSleepLeft((s) => {
+      if (s <= 1) { stop(); notify('😴 Sleep timer: rádio desligada. Boa noite!'); return 0 }
+      return s - 1
+    }), 1000)
+    return () => window.clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sleepLeft > 0])
+
+  const tryPlay = (st: RadioStation, bust = false) => new Promise<boolean>((resolve) => {
+    const a = audio.current; if (!a || !st.url) return resolve(false)
+    const gen = ++generation.current
+    let done = false
+    const finish = (ok: boolean) => { if (done) return; done = true; cleanup(); resolve(ok && gen === generation.current) }
+    const onPlaying = () => finish(true); const onError = () => finish(false)
+    const timer = window.setTimeout(() => finish(false), RADIO_TIMEOUT_MS)
+    const cleanup = () => { window.clearTimeout(timer); a.removeEventListener('playing', onPlaying); a.removeEventListener('error', onError) }
+    a.addEventListener('playing', onPlaying); a.addEventListener('error', onError)
+    a.preload = 'auto'; a.volume = muted ? 0 : volumeRef.current
+    a.src = bust ? st.url + (st.url.includes('?') ? '&' : '?') + 'kr=' + Date.now() : st.url
+    a.load(); a.play().catch(() => { /* evento playing ou timeout decide */ })
+  })
+
+  const playStation = async (st: RadioStation, bust = false): Promise<boolean> => {
+    if (!st.validated || !st.url) {
+      notify(`⏳ ${st.name} ${st.freq} está no catálogo, mas o stream ainda não foi validado — não vou inventar link.`)
+      return false
+    }
+    setCurrentId(st.id); localStorage.setItem('kr-radio-last', st.id)
+    setProgress(`Conectando ${st.name} ${st.freq}…`)
+    const ok = await tryPlay(st, bust)
+    if (ok) {
+      started.current = true; setPlaying(true); setProgress(''); stallCount.current = 0
+      setHistory((h) => [st.id, ...h.filter((id) => id !== st.id)].slice(0, 20))
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({ title: `${st.name} ${st.freq}`, artist: 'KR Rádio FM PRO MAX', album: st.categories[0] })
+          navigator.mediaSession.setActionHandler('play', () => void toggle())
+          navigator.mediaSession.setActionHandler('pause', () => { audio.current?.pause(); setPlaying(false) })
+          navigator.mediaSession.setActionHandler('nexttrack', () => void go(1))
+          navigator.mediaSession.setActionHandler('previoustrack', () => void go(-1))
+        } catch { /* ignore */ }
+      }
+    } else setPlaying(false)
+    return ok
+  }
+
+  const autoSearch = async (fromId = current.id) => {
+    if (searchingRef.current) return false
+    searchingRef.current = true; setSearching(true)
+    const failed = new Set<string>()
+    let idx = Math.max(0, playable.findIndex((s) => s.id === fromId))
+    for (let tries = 1; tries <= playable.length; tries++) {
+      idx = (idx + 1) % playable.length
+      const st = playable[idx]
+      if (failed.has(st.id)) continue
+      setProgress(`🔍 Buscando ${tries}/${playable.length}: ${st.name} ${st.freq}`)
+      notify(`🔍 ${tries}/${playable.length} ${st.name} ${st.freq}`)
+      if (await playStation(st, true)) {
+        notify(`📻 Achou: ${st.name} ${st.freq}`)
+        searchingRef.current = false; setSearching(false); return true
+      }
+      failed.add(st.id)
+    }
+    searchingRef.current = false; setSearching(false); setProgress('')
+    notify('⚠️ Nenhuma estação validada tocou agora — confere a internet e tenta de novo.')
+    return false
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    const firstTouch = () => { if (!started.current && !cancelled) void playStation(current).then((ok) => { if (!ok) void autoSearch(current.id) }) }
+    void playStation(current).then((ok) => {
+      if (!ok && !cancelled) {
+        window.addEventListener('pointerdown', firstTouch, { once: true })
+        window.addEventListener('keydown', firstTouch, { once: true })
+      }
+    })
+    return () => { cancelled = true; window.removeEventListener('pointerdown', firstTouch); window.removeEventListener('keydown', firstTouch) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const a = audio.current
+      if (!a || !started.current || a.paused || searchingRef.current) return
+      if (a.currentTime > lastTime.current + 0.5) { lastTime.current = a.currentTime; stallCount.current = 0; return }
+      stallCount.current += 1
+      if (stallCount.current === 2) { setProgress('Reconectando estação…'); void playStation(current, true).then((ok) => { if (!ok) void autoSearch(current.id) }) }
+      else if (stallCount.current >= 4) { stallCount.current = 0; void autoSearch(current.id) }
+    }, 4000)
+    return () => window.clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentId])
+
+  const go = async (dir: 1 | -1) => {
+    const idx = playable.findIndex((s) => s.id === current.id)
+    const st = playable[((idx + dir) % playable.length + playable.length) % playable.length]
+    if (await playStation(st, true)) notify(`📻 ${st.name} ${st.freq}`)
+    else { notify('⚠️ Essa travou — buscando outra automaticamente 🔍'); void autoSearch(st.id) }
+  }
+  const stop = () => {
+    generation.current++; const a = audio.current
+    if (a) { a.pause(); a.removeAttribute('src'); a.load() }
+    started.current = false; setPlaying(false); setProgress('')
+  }
+  const toggle = async () => {
+    const a = audio.current; if (!a) return
+    if (playing) { a.pause(); setPlaying(false); notify('⏸️ Rádio pausada') }
+    else if (!await playStation(current, true)) void autoSearch(current.id)
+  }
+  const seek = (delta: number) => {
+    const a = audio.current; if (!a) return
+    try { if (Number.isFinite(a.duration) && a.duration > 0) a.currentTime = Math.max(0, Math.min(a.duration, a.currentTime + delta)) } catch { /* ao vivo */ }
+    notify(delta < 0 ? '◀️ Voltou 10s (se a estação permitir)' : '▶️ Avançou 10s (se a estação permitir)')
+  }
+  const toggleFav = (id: string) => setFavorites((f) => f.includes(id) ? f.filter((x) => x !== id) : [id, ...f])
+  const runCommand = () => {
+    const cmd = parseRadioCommand(command, catalog)
+    setCommand('')
+    if (cmd.type === 'play') void playStation(cmd.station, true).then((ok) => { if (!ok && cmd.station.validated) void autoSearch(cmd.station.id) })
+    else if (cmd.type === 'category') {
+      setCategory(cmd.category); setOnlyFav(false); setViewSave('full')
+      const first = playable.find((s) => s.categories.includes(cmd.category))
+      if (first) void playStation(first, true); else notify(`👻 Nenhuma rádio validada em ${cmd.category} ainda — catálogo aberto para você ver.`)
+    } else if (cmd.type === 'volume') setVolume((v) => Math.min(1, Math.max(0, v + cmd.delta)))
+    else if (cmd.type === 'stop') { stop(); notify('⏹️ Rádio parada') }
+    else if (cmd.type === 'sleep') { setSleepMin(cmd.minutes); setSleepLeft(cmd.minutes * 60); notify(`😴 Rádio desliga em ${cmd.minutes} min`) }
+    else if (cmd.type === 'favorites') { setOnlyFav(true); setViewSave('full') }
+    else if (cmd.type === 'next') void go(1)
+    else notify('👻 Não entendi. Tenta: "toque a Energia 97", "quero louvores", "pare em 30 minutos".')
+  }
+  const addCustom = () => {
+    if (!newName.trim() || !/^https:\/\//.test(newUrl.trim())) { notify('Preencha nome e URL de streaming https:// da emissora.'); return }
+    const st: RadioStation = {
+      id: `custom-${Date.now()}`, name: newName.trim(), freq: newFreq.trim() || '—', city: 'Personalizada',
+      band: 'Online', categories: [newCat], url: newUrl.trim(), validated: true, custom: true,
+    }
+    setCustom((c) => [st, ...c]); setNewName(''); setNewFreq(''); setNewUrl('')
+    notify(`➕ ${st.name} adicionada — testando…`); void playStation(st, true)
+  }
+  const filtered = filterStations(catalog, query, category, band, favorites, onlyFav)
+  const validatedCount = playable.length
+  const controls = (
+    <div className="radio-btns">
+      <button onClick={() => void go(-1)} aria-label="Estação anterior" title="Estação anterior">⏮️</button>
+      <button onClick={() => seek(-10)} aria-label="Voltar 10 segundos" title="Voltar 10s">◀️</button>
+      <button onClick={() => { stop(); notify('⏹️ Rádio parada') }} aria-label="Parar rádio" title="Parar">⏹️</button>
+      <button onClick={() => void toggle()} aria-label="Tocar ou pausar" title="Tocar/pausar">⏯️</button>
+      <button onClick={() => seek(10)} aria-label="Avançar 10 segundos" title="Avançar 10s">▶️</button>
+      <button onClick={() => void go(1)} aria-label="Próxima estação" title="Próxima estação">⏭️</button>
+      <button onClick={() => void autoSearch(current.id)} aria-label="Busca automática de rádio" title="Busca automática nas estações validadas">🔍</button>
+    </div>
+  )
+  return (
+    <>
+      <audio ref={audio} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+        onError={() => { if (started.current && !searchingRef.current) setTimeout(() => { void autoSearch(current.id) }, 800) }}
+        onStalled={() => { const a = audio.current; if (a && started.current && a.paused) void a.play().catch(() => {}) }}
+        onWaiting={() => { if (started.current) setProgress('Carregando buffer…') }}
+        onPlaying={() => setProgress('')} />
+      {view === 'mini' && (
+        <button className="radio-mini" onClick={() => setViewSave('bar')} aria-label={`Abrir rádio — atual: ${current.name} ${current.freq}`} title="Abrir rádio para trocar de estação">
+          📻{playing ? <span className="radio-mini-dot" aria-hidden="true" /> : null}
+        </button>
+      )}
+      {view === 'bar' && (
+        <div className="radio-controls" aria-label={`KR Rádio FM — atual: ${current.name} ${current.freq}`}>
+          <div className="radio-head">
+            <span className="radio-name" title={`${current.name} ${current.freq}`}>
+              📻 {progress || `${current.name} ${current.freq}`}{searching ? ' 🔍…' : playing ? ' 🔴 AO VIVO' : ' ⏸️'}
+              {sleepLeft > 0 ? ` · 😴 ${Math.ceil(sleepLeft / 60)}min` : ''}
+            </span>
+            <button className="radio-minimize" onClick={() => setViewSave('full')} aria-label="Expandir catálogo de rádios" title="Catálogo completo">📻 Catálogo</button>
+            <button className="radio-minimize" onClick={() => setViewSave('mini')} aria-label="Minimizar rádio e continuar tocando" title="Minimizar — continua tocando">➖</button>
+          </div>
+          <label className="radio-pick"><span>Estação validada</span>
+            <select value={current.id} aria-label="Escolher estação de rádio validada"
+              onChange={(e) => { const st = playable.find((s) => s.id === e.target.value); if (st) void playStation(st, true).then((ok) => { if (ok) notify(`📻 ${st.name} ${st.freq}`); else void autoSearch(st.id) }) }}>
+              {playable.map((s) => <option key={s.id} value={s.id}>{s.name} {s.freq} · {s.city}</option>)}
+            </select>
+          </label>
+          {controls}
+        </div>
+      )}
+      {view === 'full' && (
+        <div className="radio-full" role="dialog" aria-label="KR Rádio FM PRO MAX — Central de Entretenimento">
+          <div className="radio-full-head">
+            <div><strong>📻 KR Rádio FM PRO MAX</strong><small>Sua música, sua frequência, seu mundo · {catalog.length} emissoras no catálogo · {validatedCount} com stream validado</small></div>
+            <button onClick={() => setViewSave('bar')} aria-label="Voltar ao player">←</button>
+            <button onClick={() => setViewSave('mini')} aria-label="Minimizar e continuar tocando">➖ Minimizar</button>
+            <button onClick={() => { stop(); setViewSave('mini'); notify('⏹️ Player fechado') }} aria-label="Fechar player">✖</button>
+          </div>
+          <div className="radio-now">
+            <span className={playing ? 'radio-live on' : 'radio-live'}>{playing ? '🔴 AO VIVO' : '⏸️ Pausada'}</span>
+            <strong>{current.name} {current.freq}</strong><small>{current.city} · {current.categories.join(' · ')}</small>
+            <span className="radio-eq" aria-hidden="true">{playing ? '▂▅▇▅▂' : '▂▂▂▂▂'}</span>
+            <button onClick={() => toggleFav(current.id)} aria-label="Favoritar estação atual">{favorites.includes(current.id) ? '⭐' : '☆'}</button>
+          </div>
+          {controls}
+          <div className="radio-tools">
+            <label>🔊 Volume {Math.round(volume * 100)}%
+              <input type="range" min={0} max={100} value={Math.round(volume * 100)} onChange={(e) => { setVolume(Number(e.target.value) / 100); setMuted(false) }} /></label>
+            <button onClick={() => setMuted(!muted)}>{muted ? '🔇 Mudo' : '🔊 Som'}</button>
+            <label>😴 Sleep timer
+              <select value={sleepMin} onChange={(e) => { const m = Number(e.target.value); setSleepMin(m); setSleepLeft(m * 60); notify(m ? `😴 Rádio desliga em ${m} min` : '▶️ Reprodução contínua') }}>
+                {SLEEP_OPTIONS.map((m) => <option key={m} value={m}>{m === 0 ? 'Contínua' : `${m} min`}</option>)}
+              </select></label>
+            {sleepLeft > 0 && <span>⏳ {Math.floor(sleepLeft / 60)}:{String(sleepLeft % 60).padStart(2, '0')}</span>}
+            <label className="check"><input type="checkbox" checked={ducking} onChange={(e) => setDucking(e.target.checked)} /> Baixar rádio no som financeiro</label>
+          </div>
+          <div className="radio-gaspar">
+            <span>👻 Gasparzinho</span>
+            <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder='Ex.: "toque a Kiss", "quero louvores", "pare em 30 minutos"'
+              onKeyDown={(e) => { if (e.key === 'Enter') runCommand() }} aria-label="Comando de rádio para o Gasparzinho" />
+            <button className="primary" onClick={runCommand}>Pedir</button>
+          </div>
+          <div className="radio-filters">
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="🔎 Buscar nome, frequência ou cidade" aria-label="Buscar rádio" />
+            <select value={band} onChange={(e) => setBand(e.target.value)} aria-label="Filtrar por faixa">
+              <option value="">Todas as faixas</option><option>FM estendido</option><option>FM tradicional</option><option>Comunitária</option><option>Online</option>
+            </select>
+            <button className={onlyFav ? 'primary' : ''} onClick={() => setOnlyFav(!onlyFav)}>⭐ Favoritas ({favorites.length})</button>
+            <button onClick={() => setGrid(!grid)}>{grid ? '☰ Lista' : '▦ Grade'}</button>
+          </div>
+          <div className="radio-chips">
+            <button className={!category ? 'primary' : ''} onClick={() => setCategory('')}>Todas</button>
+            {RADIO_CATEGORIES.map((c) => <button key={c} className={category === c ? 'primary' : ''} onClick={() => setCategory(category === c ? '' : c)}>{c}</button>)}
+          </div>
+          {history.length > 0 && <p className="hint">🕘 Ouvidas: {history.slice(0, 6).map((id) => catalog.find((s) => s.id === id)).filter(Boolean).map((s) => `${s!.name} ${s!.freq}`).join(' · ')}</p>}
+          <p className="hint">{filtered.length} emissora(s) · ✅ stream validado toca · ⏳ validação pendente fica no catálogo sem link inventado.</p>
+          <div className={grid ? 'radio-grid' : 'radio-list'}>
+            {filtered.map((s) => (
+              <article key={s.id} className={`radio-card${s.id === current.id ? ' current' : ''}${s.validated ? '' : ' pending'}`}>
+                <div className="radio-card-head"><strong>{s.name}</strong>
+                  <button onClick={() => toggleFav(s.id)} aria-label={`Favoritar ${s.name}`}>{favorites.includes(s.id) ? '⭐' : '☆'}</button></div>
+                <span className="radio-freq">{s.freq !== '—' ? `${s.freq} MHz` : 'Online'} · {s.city}</span>
+                <small>{s.band} · {s.categories.join(' · ')}</small>
+                <small className={s.validated ? 'green' : 'orange'}>{s.id === current.id && playing ? '🔴 Tocando agora' : s.validated ? '✅ Stream validado' : '⏳ Validação pendente'}</small>
+                <button className={s.validated ? 'primary' : ''} disabled={!s.validated}
+                  onClick={() => void playStation(s, true).then((ok) => { if (ok) notify(`📻 ${s.name} ${s.freq}`); else void autoSearch(s.id) })}>
+                  {s.validated ? '▶️ Ouvir' : '⏳ Sem stream validado'}
+                </button>
+                {s.custom && <button onClick={() => setCustom((c) => c.filter((x) => x.id !== s.id))}>Excluir</button>}
+              </article>
+            ))}
+          </div>
+          {filtered.length === 0 && <p className="empty">Nenhuma emissora nesse filtro. Limpa a busca ou escolhe outra categoria.</p>}
+          <details className="radio-add">
+            <summary>➕ Adicionar Rádio</summary>
+            <label>Nome<input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome da emissora" /></label>
+            <label>Frequência<input value={newFreq} onChange={(e) => setNewFreq(e.target.value)} placeholder="Ex.: 98,5" /></label>
+            <label>URL oficial de streaming (https)<input value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://…" /></label>
+            <label>Categoria<select value={newCat} onChange={(e) => setNewCat(e.target.value)}>{RADIO_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+            <button className="primary big" onClick={addCustom}>Adicionar e testar</button>
+          </details>
+        </div>
+      )}
+    </>
+  )
+}
+
 export function ytId(url: string) { const m = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{6,})/); return m ? m[1] : '' }
 export function spotifyEmbed(url: string) { const m = url.match(/spotify\.com\/(track|playlist|album|episode|show)\/(\w+)/); return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : '' }
 export interface Fx { usd?: number; eur?: number; btc?: number; at?: string; error?: string }
@@ -65,151 +368,6 @@ export function Ticker() {
     <div className="ticker" aria-label="Letreiro de câmbio e hora de Brasília">
       <div className="ticker-track">{items}{items}</div>
     </div>
-  )
-}
-
-export default function MediaBar({ notify }: { notify: (m: string) => void }) {
-  const audio = useRef<HTMLAudioElement>(null)
-  const [station, setStation] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const [searching, setSearching] = useState(false)
-  const [progress, setProgress] = useState('')
-  const [minimized, setMinimized] = useState(() => localStorage.getItem('kr-radio-minimizada') === '1')
-  const setMin = (v: boolean) => { setMinimized(v); localStorage.setItem('kr-radio-minimizada', v ? '1' : '0'); notify(v ? '📻 Rádio minimizada — continua tocando' : '📻 Rádio aberta — escolha a estação') }
-  const started = useRef(false)
-  const generation = useRef(0)
-  const searchingRef = useRef(false)
-  const lastTime = useRef(0)
-  const stallCount = useRef(0)
-
-  const tryPlay = (idx: number, bust = false) => new Promise<boolean>((resolve) => {
-    const a = audio.current; if (!a) return resolve(false)
-    const gen = ++generation.current
-    let done = false
-    const finish = (ok: boolean) => { if (done) return; done = true; cleanup(); resolve(ok && gen === generation.current) }
-    const onPlaying = () => finish(true)
-    const onError = () => finish(false)
-    const timer = window.setTimeout(() => finish(false), RADIO_TIMEOUT_MS)
-    const cleanup = () => { window.clearTimeout(timer); a.removeEventListener('playing', onPlaying); a.removeEventListener('error', onError) }
-    a.addEventListener('playing', onPlaying); a.addEventListener('error', onError)
-    a.preload = 'auto'
-    const base = STATIONS[idx].url
-    a.src = bust ? base + (base.includes('?') ? '&' : '?') + 'kr=' + Date.now() : base
-    a.load()
-    a.play().catch(() => { /* evento playing ou timeout decide */ })
-  })
-
-  const playStation = async (idx: number, bust = false) => {
-    setStation(idx); setProgress(`Conectando ${STATIONS[idx].name}…`)
-    const ok = await tryPlay(idx, bust)
-    if (ok) {
-      started.current = true; setPlaying(true); setProgress(''); stallCount.current = 0
-      if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: STATIONS[idx].name, artist: 'FinanceKR PRO MAX' }) } catch { /* ignore */ } }
-    } else setPlaying(false)
-    return ok
-  }
-
-  const autoSearch = async (from = station) => {
-    if (searchingRef.current) return false
-    searchingRef.current = true; setSearching(true)
-    const failed = new Set<number>()
-    let idx = from
-    for (let tries = 1; tries <= STATIONS.length; tries++) {
-      idx = nextStationIndex(idx, failed, 1)
-      if (idx < 0) break
-      setStation(idx)
-      setProgress(`🔍 Buscando ${tries}/${STATIONS.length}: ${STATIONS[idx].name}`)
-      notify(`🔍 ${tries}/${STATIONS.length} ${STATIONS[idx].name}`)
-      if (await playStation(idx, true)) {
-        notify(`📻 Achou: ${STATIONS[idx].name}`)
-        searchingRef.current = false; setSearching(false); return true
-      }
-      failed.add(idx)
-    }
-    searchingRef.current = false; setSearching(false); setProgress('')
-    notify('⚠️ Nenhuma estação tocou agora — confere a internet e tenta de novo.')
-    return false
-  }
-
-  useEffect(() => {
-    let cancelled = false
-    const firstTouch = () => { if (!started.current && !cancelled) void playStation(0).then(ok => { if (!ok) void autoSearch(0) }) }
-    void playStation(0).then((ok) => {
-      if (!ok && !cancelled) {
-        window.addEventListener('pointerdown', firstTouch, { once: true })
-        window.addEventListener('keydown', firstTouch, { once: true })
-      }
-    })
-    return () => { cancelled = true; window.removeEventListener('pointerdown', firstTouch); window.removeEventListener('keydown', firstTouch) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Watchdog anti-travamento: se o tempo parar de avançar tocando, reconecta; se repetir, busca outra.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const a = audio.current
-      if (!a || !started.current || a.paused || searchingRef.current) return
-      if (a.currentTime > lastTime.current + 0.5) { lastTime.current = a.currentTime; stallCount.current = 0; return }
-      stallCount.current += 1
-      if (stallCount.current === 2) { setProgress('Reconectando estação…'); void playStation(station, true).then(ok => { if (!ok) void autoSearch(station) }) }
-      else if (stallCount.current >= 4) { stallCount.current = 0; void autoSearch(station) }
-    }, 4000)
-    return () => window.clearInterval(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [station])
-
-  const go = async (dir: 1 | -1) => {
-    const idx = nextStationIndex(station, new Set(), dir)
-    const ok = await playStation(idx, true)
-    if (ok) notify(`📻 ${STATIONS[idx].name}`)
-    else { notify('⚠️ Essa travou — buscando outra automaticamente 🔍'); void autoSearch(idx) }
-  }
-  const stop = () => { generation.current++; const a = audio.current; if (a) { a.pause(); a.removeAttribute('src'); a.load() } started.current = false; setPlaying(false); setProgress(''); notify('⏹️ Rádio parada') }
-  const toggle = async () => {
-    const a = audio.current; if (!a) return
-    if (playing) { a.pause(); setPlaying(false); notify('⏸️ Rádio pausada') }
-    else if (!await playStation(station, true)) void autoSearch(station)
-  }
-  const seek = (delta: number) => {
-    const a = audio.current; if (!a) return
-    try { if (Number.isFinite(a.duration) && a.duration > 0) a.currentTime = Math.max(0, Math.min(a.duration, a.currentTime + delta)) } catch { /* ao vivo */ }
-    notify(delta < 0 ? '◀️ Voltou 10s (se a estação permitir)' : '▶️ Avançou 10s (se a estação permitir)')
-  }
-  return (
-    <>
-      <audio ref={audio} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        onError={() => { if (started.current && !searchingRef.current) setTimeout(() => { void autoSearch(station) }, 800) }}
-        onStalled={() => { const a = audio.current; if (a && started.current && a.paused) void a.play().catch(() => {}) }}
-        onWaiting={() => { if (started.current) setProgress('Carregando buffer…') }}
-        onPlaying={() => setProgress('')} />
-      {minimized ? (
-        <button className="radio-mini" onClick={() => setMin(false)} aria-label={`Abrir rádio — atual: ${STATIONS[station].name}`} title="Abrir rádio para trocar de estação">
-          📻{playing ? <span className="radio-mini-dot" aria-hidden="true" /> : null}
-        </button>
-      ) : (
-      <div className="radio-controls" aria-label={`Controles da rádio — atual: ${STATIONS[station].name}`}>
-        <div className="radio-head">
-          <span className="radio-name" title={STATIONS[station].name}>📻 {progress || STATIONS[station].name.replace(/^\S+\s/, '')}{searching ? ' 🔍…' : playing ? ' ▶️' : ' ⏸️'}</span>
-          <button className="radio-minimize" onClick={() => setMin(true)} aria-label="Minimizar rádio e continuar tocando" title="Minimizar — continua tocando">➖ Minimizar</button>
-        </div>
-        <label className="radio-pick">
-          <span>Escolher estação</span>
-          <select value={station} aria-label="Escolher estação de rádio" onChange={(e) => { const idx = Number(e.target.value); void playStation(idx, true).then(ok => { if (ok) notify(`📻 ${STATIONS[idx].name}`); else { notify('⚠️ Essa travou — buscando outra automaticamente 🔍'); void autoSearch(idx) } }) }}>
-            {STATIONS.map((s, i) => <option key={s.url} value={i}>{s.name}</option>)}
-          </select>
-        </label>
-        <div className="radio-btns">
-          <button onClick={() => void go(-1)} aria-label="Estação anterior" title="Estação anterior">⏮️</button>
-          <button onClick={() => seek(-10)} aria-label="Voltar 10 segundos" title="Voltar 10s">◀️</button>
-          <button onClick={stop} aria-label="Parar rádio" title="Parar">⏹️</button>
-          <button onClick={() => void toggle()} aria-label="Tocar ou pausar" title="Tocar/pausar">⏯️</button>
-          <button onClick={() => seek(10)} aria-label="Avançar 10 segundos" title="Avançar 10s">▶️</button>
-          <button onClick={() => void go(1)} aria-label="Próxima estação" title="Próxima estação">⏭️</button>
-          <button onClick={() => void autoSearch(station)} aria-label="Busca automática de rádio" title="Busca automática em todas as estações">🔍</button>
-        </div>
-      </div>
-      )}
-    </>
   )
 }
 

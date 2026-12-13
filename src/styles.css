@@ -299,3 +299,95 @@ textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:12px;font:i
 .pot-cofrinho{border:1.5px solid rgba(34,255,157,.75);background:linear-gradient(160deg,rgba(6,40,28,.9),rgba(10,16,48,.92));box-shadow:0 0 16px rgba(34,255,157,.3)}
 .neon-bar span{background:linear-gradient(90deg,#22ff9d,#00e5ff,#ff2ea6)}
 .lockcard form{display:grid;gap:10px}
+
+/* ===== Cofrinho 2027 — painel 3 colunas (imagem de referência) ===== */
+.cofrinho-panel{background:linear-gradient(160deg,#04140d,#071a2e 55%,#160a2e);border:2px solid #22ff9d;border-radius:28px;padding:16px;box-shadow:0 0 34px rgba(34,255,157,.35),0 18px 44px rgba(0,0,0,.55);margin-bottom:16px}
+.cofrinho-panel-head h2{margin:4px 0;font-size:1.35rem}
+.cofrinho-panel-head h2 span{color:#22ff9d;text-shadow:0 0 14px rgba(34,255,157,.8)}
+.cofrinho-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.cofrinho-cell{border-radius:18px;padding:12px 10px;color:#04140d;display:flex;flex-direction:column;gap:6px;min-width:0;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 10px 22px rgba(0,0,0,.45)}
+.cofrinho-cell.cor-verde{background:linear-gradient(160deg,#a7f3c9,#22c55e)}
+.cofrinho-cell.cor-amarelo{background:linear-gradient(160deg,#fef3a0,#facc15)}
+.cofrinho-cell.cor-vermelho{background:linear-gradient(160deg,#fecaca,#ef4444);color:#2b0606}
+.cofrinho-cell.cor-azul{background:linear-gradient(160deg,#bae6fd,#0ea5e9)}
+.cofrinho-cell.completa{outline:3px solid #22ff9d;box-shadow:0 0 22px rgba(34,255,157,.85)}
+.cofrinho-mes{font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:.78rem}
+.cofrinho-valor{font-size:1.05rem;line-height:1.15}
+.cofrinho-cell small{font-size:.72rem;font-weight:600}
+.cofrinho-cell .bar{background:rgba(0,0,0,.22)}
+.cofrinho-cell .bar span{background:#04140d}
+.cofrinho-actions{display:grid;gap:6px;margin-top:auto}
+.cofrinho-actions button{padding:8px 4px;font-size:.8rem;border-radius:12px}
+.cofrinho-cell details{font-size:.78rem}
+.cofrinho-cell input{width:100%;box-sizing:border-box}
+@media (max-width:380px){.cofrinho-grid{gap:7px}.cofrinho-cell{padding:9px 7px}.cofrinho-valor{font-size:.92rem}}
+
+/* ===== KR Rádio FM — catálogo completo ===== */
+.radio-full{position:fixed;inset:52px 0 0 0;z-index:60;overflow-y:auto;background:linear-gradient(180deg,#050816,#0a1030);padding:16px 14px 130px}
+.radio-full-head{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.radio-full-head>div{flex:1;min-width:200px;display:grid}
+.radio-full-head small{opacity:.8}
+.radio-now{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:linear-gradient(120deg,rgba(34,255,157,.16),rgba(0,229,255,.14),rgba(255,46,166,.16));border:1.5px solid #22ff9d;border-radius:20px;padding:12px;margin:14px 0}
+.radio-live{color:#fca5a5;font-weight:800}.radio-live.on{color:#ff4d6d;text-shadow:0 0 12px #ff4d6d}
+.radio-eq{color:#22ff9d;letter-spacing:2px}
+.radio-tools,.radio-filters,.radio-gaspar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.radio-tools label{display:grid;gap:4px;font-size:.85rem}
+.radio-gaspar{background:rgba(168,85,247,.14);border:1px solid #a855f7;border-radius:16px;padding:10px}
+.radio-gaspar input{flex:1;min-width:180px}
+.radio-filters input{flex:1;min-width:180px}
+.radio-chips{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 12px}
+.radio-chips button{white-space:nowrap}
+.radio-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.radio-list{display:grid;gap:10px}
+.radio-card{border:1.5px solid rgba(0,229,255,.5);border-radius:18px;padding:12px;display:grid;gap:6px;background:rgba(10,16,48,.85)}
+.radio-card.current{border-color:#22ff9d;box-shadow:0 0 20px rgba(34,255,157,.55)}
+.radio-card.pending{opacity:.78;border-style:dashed}
+.radio-card-head{display:flex;justify-content:space-between;gap:8px}
+.radio-freq{font-weight:800;color:#00e5ff}
+.radio-add{margin-top:18px;display:grid;gap:10px}
+.radio-add label{display:grid;gap:4px;margin-top:10px}
+.green{color:#4ade80}.orange{color:#fbbf24}
+
+/* ===== 5 layouts gerais novos (app inteiro) ===== */
+.gt-galaxy-premium{background:radial-gradient(1000px 560px at 80% -10%,#7c3aed66,transparent 65%),radial-gradient(800px 480px at -10% 30%,#00e5ff44,transparent 65%),radial-gradient(600px 400px at 110% 80%,#ff2ea633,transparent 65%),linear-gradient(180deg,#030712,#0a1030)}
+.gt-galaxy-premium .card{border:1.5px solid #8b5cf6aa;border-radius:26px;background:linear-gradient(160deg,rgba(20,16,64,.92),rgba(6,10,36,.94));box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 22px rgba(139,92,246,.35)}
+.gt-galaxy-premium .topbar{border-bottom:2px solid #00e5ff;backdrop-filter:blur(16px)}
+.gt-galaxy-premium .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #8b5cf6;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 24px rgba(0,229,255,.45)}
+.gt-galaxy-premium .bottomnav button.active{color:#00e5ff;text-shadow:0 0 12px #00e5ff}
+.gt-galaxy-premium .primary{background:linear-gradient(90deg,#7c3aed,#00e5ff);color:#fff;font-weight:800}
+.gt-galaxy-premium .hero{border:2px solid #ff2ea6;box-shadow:0 0 28px rgba(255,46,166,.4)}
+.gt-galaxy-premium main{padding-bottom:110px}
+.gt-azul-neon{background:radial-gradient(900px 500px at 85% -10%,#2563eb66,transparent 65%),radial-gradient(700px 420px at -10% 40%,#00e5ff33,transparent 65%),linear-gradient(180deg,#010614,#04122e)}
+.gt-azul-neon .card{border:1.5px solid #00e5ff99;border-radius:20px;background:rgba(3,18,44,.92);box-shadow:0 12px 32px rgba(0,0,0,.55),0 0 18px rgba(0,229,255,.35)}
+.gt-azul-neon .topbar{border-bottom:2px solid #00e5ff;backdrop-filter:blur(14px)}
+.gt-azul-neon .bottomnav{border-top:2px solid #00e5ff;box-shadow:0 -6px 28px rgba(0,229,255,.35)}
+.gt-azul-neon .bottomnav button.active{color:#00e5ff;text-shadow:0 0 12px #00e5ff}
+.gt-azul-neon .primary{background:linear-gradient(90deg,#2563eb,#00e5ff);color:#fff;font-weight:800}
+.gt-azul-neon .hero{border:2px solid #00e5ff;box-shadow:0 0 26px rgba(0,229,255,.45)}
+.gt-academy-roxo{background:radial-gradient(900px 520px at 85% -10%,#a855f766,transparent 65%),radial-gradient(700px 420px at -10% 35%,#ec489944,transparent 65%),linear-gradient(180deg,#150826,#0a1030)}
+.gt-academy-roxo .card{border:1.5px solid #a855f7aa;border-radius:24px;background:linear-gradient(160deg,rgba(42,16,80,.92),rgba(14,8,40,.94));box-shadow:0 12px 32px rgba(0,0,0,.55),0 0 20px rgba(168,85,247,.4)}
+.gt-academy-roxo .topbar{border-bottom:2px solid #ec4899;backdrop-filter:blur(14px)}
+.gt-academy-roxo .bottomnav{left:12px;right:12px;bottom:12px;border-radius:28px;border:1.5px solid #a855f7;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px rgba(236,72,153,.45)}
+.gt-academy-roxo .bottomnav button.active{color:#ec4899;text-shadow:0 0 12px #ec4899}
+.gt-academy-roxo .primary{background:linear-gradient(90deg,#a855f7,#ec4899);color:#fff;font-weight:800}
+.gt-academy-roxo .hero{border:2px solid #a855f7;box-shadow:0 0 26px rgba(168,85,247,.5)}
+.gt-academy-roxo main{padding-bottom:110px}
+.gt-master{background:radial-gradient(900px 520px at 85% -10%,#f59e0b55,transparent 65%),radial-gradient(700px 420px at -10% 35%,#7c2d1244,transparent 65%),linear-gradient(180deg,#120a02,#0a0a14)}
+.gt-master .card{border:1.5px solid #f59e0baa;border-radius:18px;background:linear-gradient(160deg,rgba(46,32,8,.94),rgba(16,14,24,.95));box-shadow:0 12px 32px rgba(0,0,0,.6),0 0 20px rgba(245,158,11,.35)}
+.gt-master .topbar{border-bottom:2px solid #f59e0b;backdrop-filter:blur(14px)}
+.gt-master .bottomnav{border-top:2px solid #f59e0b;box-shadow:0 -6px 28px rgba(245,158,11,.35)}
+.gt-master .bottomnav button.active{color:#fbbf24;text-shadow:0 0 12px #f59e0b}
+.gt-master .primary{background:linear-gradient(90deg,#b45309,#fbbf24);color:#1a1002;font-weight:900}
+.gt-master .hero{border:2px solid #fbbf24;box-shadow:0 0 28px rgba(251,191,36,.45)}
+.gt-90-vermelho{background:repeating-linear-gradient(115deg,rgba(239,68,68,.07) 0 14px,transparent 14px 28px),radial-gradient(900px 520px at 85% -10%,#dc262666,transparent 65%),linear-gradient(180deg,#1a0303,#0d0510)}
+.gt-90-vermelho .card{border:2px solid #ef4444;border-radius:10px;background:linear-gradient(160deg,rgba(60,8,8,.94),rgba(18,6,16,.95));box-shadow:6px 6px 0 rgba(220,38,38,.45),0 14px 32px rgba(0,0,0,.6)}
+.gt-90-vermelho .topbar{border-bottom:3px solid #ef4444;backdrop-filter:blur(10px)}
+.gt-90-vermelho .bottomnav{border-top:3px solid #ef4444;box-shadow:0 -6px 28px rgba(239,68,68,.45)}
+.gt-90-vermelho .bottomnav button.active{color:#f87171;text-shadow:0 0 12px #ef4444}
+.gt-90-vermelho .primary{background:linear-gradient(90deg,#dc2626,#f97316);color:#fff;font-weight:900;text-transform:uppercase;letter-spacing:.03em}
+.gt-90-vermelho .hero{border:3px solid #ef4444;box-shadow:8px 8px 0 rgba(220,38,38,.5)}
+.home-tools-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.home-tools-mini{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;font-size:.85rem;opacity:.92}
+.cover-master{text-align:center;letter-spacing:.02em}
+.cover-master-sub{text-align:center;font-weight:800;letter-spacing:.28em;text-transform:uppercase}
+.gt-galaxy-premium .cover,.gt-azul-neon .cover,.gt-academy-roxo .cover,.gt-master .cover,.gt-90-vermelho .cover{display:grid;justify-items:center;text-align:center}

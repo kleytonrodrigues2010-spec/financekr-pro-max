@@ -150,6 +150,8 @@ export function playSound(kind: AnySound = 'receita', opts?: { force?: boolean }
   if (!opts?.force && (!prefs.enabled || prefs.silent || prefs.volume <= 0 || prefs.disabled[event])) return
   if (kind === 'botao' && !prefs.buttonTap && !opts?.force) return
   const ctx = ensureCtx(); if (!ctx) return
+  // Ducking: avisa a rádio para baixar o volume enquanto o efeito financeiro toca.
+  try { window.dispatchEvent(new CustomEvent('kr-financial-sound', { detail: { event, ms: 900 } })) } catch { /* sem window */ }
   const run = () => {
     const p = PATTERNS[event]; const fx = PACK_FX[prefs.pack]
     const vol = Math.max(0.02, prefs.volume) * p.gain * fx.gain
