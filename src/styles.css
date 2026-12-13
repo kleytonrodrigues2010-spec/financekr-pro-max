@@ -215,3 +215,81 @@ textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:12px;font:i
 .radio-btns button{flex:1;font-size:20px;padding:8px 0;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(0,255,157,.5)}
 .radio-btns button:active{transform:scale(.94)}
 @media(min-width:700px){.radio-controls{right:auto;min-width:430px}}
+
+/* 10 temas gerais novos — mudam o sistema inteiro */
+.gt-neon-miami{background:radial-gradient(900px 500px at 85% -10%,#ff2ea655,transparent 65%),radial-gradient(700px 420px at -10% 35%,#00e5ff44,transparent 65%),linear-gradient(180deg,#12041f,#050816)}
+.gt-neon-miami .card{border:1.5px solid #ff2ea6aa;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px #ff2ea644}
+.gt-neon-miami .topbar{border-bottom:2px solid #ff2ea6;backdrop-filter:blur(14px)}
+.gt-neon-miami .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #00e5ff;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px #ff2ea666}
+.gt-neon-miami .bottomnav button.active{color:#00e5ff;text-shadow:0 0 10px #00e5ff}
+.gt-neon-miami .primary{background:linear-gradient(90deg,#ff2ea6,#00e5ff);color:#081018;font-weight:800}
+.gt-neon-miami main{padding-bottom:110px}
+.gt-ouro-imperio{background:radial-gradient(900px 500px at 85% -10%,#f5c54255,transparent 65%),radial-gradient(700px 420px at -10% 35%,#ff8a0044,transparent 65%),linear-gradient(180deg,#171106,#050816)}
+.gt-ouro-imperio .card{border:1.5px solid #f5c542aa;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px #f5c54244}
+.gt-ouro-imperio .topbar{border-bottom:2px solid #f5c542;backdrop-filter:blur(14px)}
+.gt-ouro-imperio .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #ff8a00;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px #f5c54266}
+.gt-ouro-imperio .bottomnav button.active{color:#ff8a00;text-shadow:0 0 10px #ff8a00}
+.gt-ouro-imperio .primary{background:linear-gradient(90deg,#f5c542,#ff8a00);color:#081018;font-weight:800}
+.gt-ouro-imperio main{padding-bottom:110px}
+.gt-gelo-god{background:radial-gradient(900px 500px at 85% -10%,#7dd3fc55,transparent 65%),radial-gradient(700px 420px at -10% 35%,#e0f2fe44,transparent 65%),linear-gradient(180deg,#06121f,#050816)}
+.gt-gelo-god .card{border:1.5px solid #7dd3fcaa;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px #7dd3fc44}
+.gt-gelo-god .topbar{border-bottom:2px solid #7dd3fc;backdrop-filter:blur(14px)}
+.gt-gelo-god .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #e0f2fe;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px #7dd3fc66}
+.gt-gelo-god .bottomnav button.active{color:#e0f2fe;text-shadow:0 0 10px #e0f2fe}
+.gt-gelo-god .primary{background:linear-gradient(90deg,#7dd3fc,#e0f2fe);color:#081018;font-weight:800}
+.gt-gelo-god main{padding-bottom:110px}
+.gt-tricolor{background:radial-gradient(900px 500px at 85% -10%,#e11d4855,transparent 65%),radial-gradient(700px 420px at -10% 35%,#f8fafc44,transparent 65%),linear-gradient(180deg,#0a0a0f,#050816)}
+.gt-tricolor .card{border:1.5px solid #e11d48aa;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px #e11d4844}
+.gt-tricolor .topbar{border-bottom:2px solid #e11d48;backdrop-filter:blur(14px)}
+.gt-tricolor .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #f8fafc;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px #e11d4866}
+.gt-tricolor .bottomnav button.active{color:#f8fafc;text-shadow:0 0 10px #f8fafc}
+.gt-tricolor .primary{background:linear-gradient(90deg,#e11d48,#f8fafc);color:#081018;font-weight:800}
+.gt-tricolor main{padding-bottom:110px}
+.gt-verde-dinheiro{background:radial-gradient(900px 500px at 85% -10%,#22c55e55,transparent 65%),radial-gradient(700px 420px at -10% 35%,#a3e63544,transparent 65%),linear-gradient(180deg,#04150a,#050816)}
+.gt-verde-dinheiro .card{border:1.5px solid #22c55eaa;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px #22c55e44}
+.gt-verde-dinheiro .topbar{border-bottom:2px solid #22c55e;backdrop-filter:blur(14px)}
+.gt-verde-dinheiro .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #a3e635;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px #22c55e66}
+.gt-verde-dinheiro .bottomnav button.active{color:#a3e635;text-shadow:0 0 10px #a3e635}
+.gt-verde-dinheiro .primary{background:linear-gradient(90deg,#22c55e,#a3e635);color:#081018;font-weight:800}
+.gt-verde-dinheiro main{padding-bottom:110px}
+.gt-roxo-royal{background:radial-gradient(900px 500px at 85% -10%,#a855f755,transparent 65%),radial-gradient(700px 420px at -10% 35%,#ec489944,transparent 65%),linear-gradient(180deg,#150826,#050816)}
+.gt-roxo-royal .card{border:1.5px solid #a855f7aa;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px #a855f744}
+.gt-roxo-royal .topbar{border-bottom:2px solid #a855f7;backdrop-filter:blur(14px)}
+.gt-roxo-royal .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #ec4899;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px #a855f766}
+.gt-roxo-royal .bottomnav button.active{color:#ec4899;text-shadow:0 0 10px #ec4899}
+.gt-roxo-royal .primary{background:linear-gradient(90deg,#a855f7,#ec4899);color:#081018;font-weight:800}
+.gt-roxo-royal main{padding-bottom:110px}
+.gt-laranja-finest{background:radial-gradient(900px 500px at 85% -10%,#fb923c55,transparent 65%),radial-gradient(700px 420px at -10% 35%,#facc1544,transparent 65%),linear-gradient(180deg,#1a0e02,#050816)}
+.gt-laranja-finest .card{border:1.5px solid #fb923caa;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px #fb923c44}
+.gt-laranja-finest .topbar{border-bottom:2px solid #fb923c;backdrop-filter:blur(14px)}
+.gt-laranja-finest .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #facc15;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px #fb923c66}
+.gt-laranja-finest .bottomnav button.active{color:#facc15;text-shadow:0 0 10px #facc15}
+.gt-laranja-finest .primary{background:linear-gradient(90deg,#fb923c,#facc15);color:#081018;font-weight:800}
+.gt-laranja-finest main{padding-bottom:110px}
+.gt-azul-oceano{background:radial-gradient(900px 500px at 85% -10%,#0ea5e955,transparent 65%),radial-gradient(700px 420px at -10% 35%,#2dd4bf44,transparent 65%),linear-gradient(180deg,#02141f,#050816)}
+.gt-azul-oceano .card{border:1.5px solid #0ea5e9aa;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px #0ea5e944}
+.gt-azul-oceano .topbar{border-bottom:2px solid #0ea5e9;backdrop-filter:blur(14px)}
+.gt-azul-oceano .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #2dd4bf;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px #0ea5e966}
+.gt-azul-oceano .bottomnav button.active{color:#2dd4bf;text-shadow:0 0 10px #2dd4bf}
+.gt-azul-oceano .primary{background:linear-gradient(90deg,#0ea5e9,#2dd4bf);color:#081018;font-weight:800}
+.gt-azul-oceano main{padding-bottom:110px}
+.gt-vermelho-racing{background:radial-gradient(900px 500px at 85% -10%,#ef444455,transparent 65%),radial-gradient(700px 420px at -10% 35%,#f9731644,transparent 65%),linear-gradient(180deg,#180404,#050816)}
+.gt-vermelho-racing .card{border:1.5px solid #ef4444aa;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px #ef444444}
+.gt-vermelho-racing .topbar{border-bottom:2px solid #ef4444;backdrop-filter:blur(14px)}
+.gt-vermelho-racing .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #f97316;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px #ef444466}
+.gt-vermelho-racing .bottomnav button.active{color:#f97316;text-shadow:0 0 10px #f97316}
+.gt-vermelho-racing .primary{background:linear-gradient(90deg,#ef4444,#f97316);color:#081018;font-weight:800}
+.gt-vermelho-racing main{padding-bottom:110px}
+.gt-rosa-fantasminha{background:radial-gradient(900px 500px at 85% -10%,#f472b655,transparent 65%),radial-gradient(700px 420px at -10% 35%,#c084fc44,transparent 65%),linear-gradient(180deg,#1c0716,#050816)}
+.gt-rosa-fantasminha .card{border:1.5px solid #f472b6aa;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 18px #f472b644}
+.gt-rosa-fantasminha .topbar{border-bottom:2px solid #f472b6;backdrop-filter:blur(14px)}
+.gt-rosa-fantasminha .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;border:1.5px solid #c084fc;box-shadow:0 14px 36px rgba(0,0,0,.6),0 0 22px #f472b666}
+.gt-rosa-fantasminha .bottomnav button.active{color:#c084fc;text-shadow:0 0 10px #c084fc}
+.gt-rosa-fantasminha .primary{background:linear-gradient(90deg,#f472b6,#c084fc);color:#081018;font-weight:800}
+.gt-rosa-fantasminha main{padding-bottom:110px}
+
+.cofrinho-hero{background:linear-gradient(145deg,rgba(34,197,94,.35),rgba(14,165,233,.3),rgba(168,85,247,.35));border:2px solid #22ff9d;box-shadow:0 0 28px rgba(34,255,157,.45),0 16px 40px rgba(0,0,0,.5);border-radius:28px}
+.pot-card{border-radius:24px}
+.pot-cofrinho{border:1.5px solid rgba(34,255,157,.75);background:linear-gradient(160deg,rgba(6,40,28,.9),rgba(10,16,48,.92));box-shadow:0 0 16px rgba(34,255,157,.3)}
+.neon-bar span{background:linear-gradient(90deg,#22ff9d,#00e5ff,#ff2ea6)}
+.lockcard form{display:grid;gap:10px}

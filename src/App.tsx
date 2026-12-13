@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BANK_KINDS, CATEGORIES, applyTxToAccounts, brl, categoryTotals, hashPin, monthKey, monthTotals,
-  mergeSeedData, parseMoney, playMoneySound, playSound, unlockSound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
+  mergeSeedData, parseMoney, cofrinho2027Totals, playMoneySound, playSound, unlockSound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
   type Account, type AppData, type Pot, type Tx, type TxType,
 } from './lib'
 import { THEMES } from './themes'
@@ -59,7 +59,15 @@ const PLANNING_KEY = 'financekr-max-planning2027-v1'
 const CARTEIRA_KEY = 'financekr-carteira-v1'
 type Tab = 'carteira' | 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
 
-interface Settings { themeId: string; sound: boolean; generalTheme?: 'classico' | 'galaxy-os2'; hideValues?: boolean; cleanMode?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro' }
+export const GENERAL_THEMES: [string, string][] = [
+  ['classico','👑 Clássico Galaxy Premium'],['galaxy-os2','🌌 Galaxy OS'],
+  ['gt-neon-miami','🌴 Neon Miami'],['gt-ouro-imperio','👑 Ouro Império'],
+  ['gt-gelo-god','❄️ Gelo God of Finance'],['gt-tricolor','🇾🇪 Tricolor SPFC'],
+  ['gt-verde-dinheiro','💵 Verde Dinheiro'],['gt-roxo-royal','💜 Roxo Royal'],
+  ['gt-laranja-finest','🧡 Laranja Finest'],['gt-azul-oceano','🌊 Azul Oceano'],
+  ['gt-vermelho-racing','🏎️ Vermelho Racing'],['gt-rosa-fantasminha','👻 Rosa Fantasminha'],
+]
+interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro' }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
 
 function load<T>(key: string, fallback: T): T {
@@ -133,12 +141,12 @@ export default function App() {
   }
 
   return (
-    <div className={`app layout-${extras.layout} theme-${theme.id}${theme.group === 'sazonal' ? ' theme-sazonal' : ''}${settings.generalTheme === 'galaxy-os2' ? ' galaxy-os2' : ''}`}>
+    <div className={`app layout-${extras.layout} theme-${theme.id}${theme.group === 'sazonal' ? ' theme-sazonal' : ''}${settings.generalTheme && settings.generalTheme !== 'classico' ? ` ${settings.generalTheme}` : ''}`}>
       <header className="topbar">
         {history.length > 0 ? <button className="iconbtn" onClick={back} aria-label="Voltar">←</button> : <button className="iconbtn" onClick={() => setDrawer(true)} aria-label="Abrir menu">☰</button>}
         <div>
           <strong>👑 FinanceKR PRO MAX</strong>
-          <small>{settings.generalTheme === 'galaxy-os2' ? 'Galaxy OS 2 · layout alternativo' : 'Galaxy Premium 2027–2030'} · {theme.name}</small>
+          <small>{GENERAL_THEMES.find(([id]) => id === (settings.generalTheme || 'classico'))?.[1] || 'Galaxy Premium 2027–2030'} · {theme.name}</small>
         </div>
         <button className="iconbtn" onClick={() => go('ajustes')} aria-label="Ajustes e temas">🎨</button>
       </header>
@@ -196,13 +204,42 @@ export default function App() {
   )
 }
 
+const ACCOUNT_KEY = 'financekr-max-account-v1'
+const REMEMBER_KEY = 'financekr-max-remember-v1'
+async function hashSecret(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('financekr-account:' + text))
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
 function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => void; themeName: string }) {
-  const [email, setEmail] = useState('')
+  const remembered = (() => { try { return JSON.parse(localStorage.getItem(REMEMBER_KEY) || 'null') } catch { return null } })()
+  const [email, setEmail] = useState(remembered?.email || '')
   const [password, setPassword] = useState('')
   const [pin, setPin] = useState('')
+  const [remember, setRemember] = useState(Boolean(remembered))
   const [error, setError] = useState('')
   const hasPin = Boolean(localStorage.getItem(PIN_KEY))
-
+  const hasPasskey = Boolean(localStorage.getItem(PASSKEY_KEY))
+  const rememberAccess = (mail: string) => {
+    // Lembrar acesso codificado: guarda só e-mail + validade, nunca a senha em texto.
+    if (remember) localStorage.setItem(REMEMBER_KEY, JSON.stringify({ email: mail, until: Date.now() + 30 * 86400000 }))
+    else localStorage.removeItem(REMEMBER_KEY)
+  }
+  const directEntry = remembered && remembered.until > Date.now()
+  const enterEmail = async () => {
+    setError('')
+    if (!email.includes('@') || password.length < 4) { setError('Confira e-mail e senha (mínimo 4 caracteres).'); return }
+    if (supabaseConfigured && supabase) {
+      const { data, error: err } = await supabase.auth.signInWithPassword({ email, password })
+      if (err) { setError('Não consegui entrar: confira e-mail e senha.'); return }
+      rememberAccess(email); onUnlock(data.user?.email ?? email); return
+    }
+    // Conta local codificada: só o hash da senha fica no aparelho.
+    const hash = await hashSecret(email.trim().toLowerCase() + ':' + password)
+    const saved = (() => { try { return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null') } catch { return null } })()
+    if (!saved) { localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ email: email.trim(), hash })); rememberAccess(email.trim()); onUnlock(email.trim()); return }
+    if (saved.email.toLowerCase() === email.trim().toLowerCase() && saved.hash === hash) { rememberAccess(email.trim()); onUnlock(email.trim()) }
+    else setError('E-mail ou senha incorretos neste aparelho.')
+  }
   const enterLocal = async () => {
     setError('')
     if (pin.length < 4) { setError('Crie um PIN de pelo menos 4 números.'); return }
@@ -211,14 +248,6 @@ function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => voi
     if (!saved) { localStorage.setItem(PIN_KEY, hash); onUnlock(); return }
     if (hash === saved) onUnlock(); else setError('PIN incorreto. Tente de novo.')
   }
-  const enterSupabase = async () => {
-    setError('')
-    if (!supabase) return
-    const { data, error: err } = await supabase.auth.signInWithPassword({ email, password })
-    if (err) setError('Não consegui entrar: confira e-mail e senha.')
-    else onUnlock(data.user?.email ?? email)
-  }
-
   return (
     <div className="lock">
       <div className="lockcard">
@@ -226,24 +255,21 @@ function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => voi
         <div className="ghost">👻</div>
         <h1>FINANCEKR PRO MAX</h1>
         <p>Galaxy OS · tema {themeName}</p>
-        {supabaseConfigured ? (
-          <>
-            <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
-            <label>Senha<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
-            <button className="primary" onClick={enterSupabase}>Entrar</button>
-            <p className="hint">Login seguro com e-mail e senha. No iPhone, o Face ID do aparelho protege o app instalado.</p>
-          </>
-        ) : (
-          <>
-            <label>{hasPin ? 'Digite seu PIN' : 'Crie um PIN de abertura'}
-              <input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" />
-            </label>
-            <button className="primary" onClick={enterLocal}>{hasPin ? 'Abrir o app' : 'Criar PIN e entrar'}</button>
-            <p className="hint">Modo local: seus dados ficam neste aparelho, com salvamento automático e backup em arquivo. Para login com e-mail e senha e sincronização, conecte o Supabase gratuito (veja o README).</p>
-          </>
-        )}
-        {localStorage.getItem(PASSKEY_KEY) && <button className="primary big" onClick={async () => { if (await passkeyUnlock()) onUnlock(); else setError('Face ID/passkey não confirmado — use PIN ou e-mail/senha.') }}>🔓 Entrar com Face ID / passkey</button>}
-        <p className="hint">Face ID/passkey (WebAuthn) quando o aparelho e navegador suportam; no PWA pode variar — PIN e e-mail/senha continuam como alternativa honesta.</p>
+        {directEntry && <button className="primary big" onClick={() => onUnlock(remembered.email)}>🚀 Entrar direto{remembered.email ? ` — ${remembered.email}` : ''}</button>}
+        <form onSubmit={(e) => { e.preventDefault(); void enterEmail() }}>
+          <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" placeholder="seu@email.com" /></label>
+          <label>Senha<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="••••••••" /></label>
+          <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Lembrar meu acesso neste aparelho (codificado, sem guardar a senha)</label>
+          <button className="primary big" type="submit">Entrar com e-mail e senha</button>
+        </form>
+        <p className="hint">A senha pode ficar salva no Chaves do iCloud (Face ID do iPhone). Aqui guardamos só código/hash, nunca a senha escrita.</p>
+        {hasPasskey
+          ? <button className="primary big" onClick={async () => { if (await passkeyUnlock()) onUnlock(email || undefined); else setError('Face ID não confirmado — use e-mail/senha ou PIN.') }}>🔓 Entrar com Face ID</button>
+          : <button className="big" onClick={async () => setError(await passkeyRegister() ? '✅ Face ID cadastrado! Toque em Entrar com Face ID.' : '⚠️ Este aparelho/navegador não permitiu Face ID agora — use e-mail/senha ou PIN.')}>👤 Cadastrar Face ID neste aparelho</button>}
+        <label>{hasPin ? 'Ou digite seu PIN' : 'Ou crie um PIN de abertura'}
+          <input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" autoComplete="off" />
+        </label>
+        <button onClick={enterLocal}>{hasPin ? 'Abrir com PIN' : 'Criar PIN e entrar'}</button>
         {error && <p className="error">{error}</p>}
       </div>
     </div>
@@ -695,23 +721,33 @@ function Pots({ data, setData, sound, notify }: { data: AppData; setData: (d: Ap
   const remove = (pot: Pot) => { if (confirm(`Excluir a caixinha ${pot.name}?`)) setData({ ...data, pots: data.pots.filter((p) => p.id !== pot.id) }) }
   return (
     <section>
-      <div className="card hero"><small>Caixinhas do Kreito 😎⚡️🏎️💶</small><h2>{brl(reserveTotal(data.pots))}</h2><p>guardados nos seus sonhos e objetivos</p></div>
+      <div className="card hero cofrinho-hero"><small>🐷 Cofrinho / Metas · Caixinhas do Kreito 😎⚡️🏎️💶</small><h2>{brl(reserveTotal(data.pots))}</h2>
+        <p>guardados nos seus sonhos · destino: <b>Mercado Pago</b> (105% CDI de referência, editável)</p>
+        {cofrinho2027Totals(data.pots).count > 0 && <p>🐷 <b>Cofrinho 2027</b>: {brl(cofrinho2027Totals(data.pots).savedCents)} de {brl(cofrinho2027Totals(data.pots).goalCents)} · {cofrinho2027Totals(data.pots).count} caixinhas (jan R$ 100 → dez R$ 1.200)</p>}
+        <div className="bar neon-bar"><span style={{ width: `${cofrinho2027Totals(data.pots).goalCents ? Math.min(100, Math.round(cofrinho2027Totals(data.pots).savedCents / cofrinho2027Totals(data.pots).goalCents * 100)) : 0}%` }} /></div></div>
       {data.pots.length === 0 && <p className="empty card">Nenhuma caixinha ainda. Crie a primeira: Reserva de emergência, moto, viagem… um potinho por sonho.</p>}
       {data.pots.map((p) => (
-        <div key={p.id} className="card">
+        <div key={p.id} className={`card pot-card${p.id.startsWith('cofrinho-2027-') ? ' pot-cofrinho' : ''}`}>
           <div className="txrow">
             <div className="txmain"><strong>{p.emoji} {p.name}</strong><small>{brl(p.savedCents)} de {brl(p.goalCents)} · faltam {brl(Math.max(0, p.goalCents - p.savedCents))}</small></div>
             <b>{potProgress(p)}%</b>
           </div>
           <div className="bar"><span style={{ width: `${potProgress(p)}%` }} /></div>
-          <div className="row"><button className="primary" onClick={() => move(p, 1)}>Guardar</button><button onClick={() => move(p, -1)}>Retirar</button><button onClick={() => remove(p)}>Excluir</button></div>
+          <div className="grid2">
+            <label>Meta (R$) — editável<input inputMode="decimal" defaultValue={(p.goalCents/100).toLocaleString('pt-BR',{minimumFractionDigits:2})}
+              onChange={(e) => setData({ ...data, pots: data.pots.map((x) => x.id === p.id ? { ...x, goalCents: parseMoney(e.target.value) } : x) })} /></label>
+            <label>Destino<input value={p.destination || ''} placeholder="Mercado Pago"
+              onChange={(e) => setData({ ...data, pots: data.pots.map((x) => x.id === p.id ? { ...x, destination: e.target.value } : x) })} /></label>
+          </div>
+          <div className="row"><button className="primary" onClick={() => move(p, 1)}>💰 Guardar (aporte)</button><button onClick={() => move(p, -1)}>Retirar</button><button onClick={() => remove(p)}>Excluir</button></div>
         </div>
       ))}
       <div className="card">
         <h3>➕ Nova caixinha</h3>
         <div className="grid2">
           <label>Emoji<input value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={4} /></label>
-          <label>Meta (R$)<input inputMode="decimal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="10.000,00" /></label>
+          <label>Meta (R$)<input inputMode="decimal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="10.000,00" />
+            {goal && <small className="hint">Meta entendida: <b>{brl(parseMoney(goal))}</b></small>}</label>
         </div>
         <label>Nome do sonho<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Reserva de emergência" /></label>
         <button className="primary big" onClick={add}>Criar caixinha</button>
@@ -789,12 +825,12 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, p
       </div>
       <div className="card">
         <h3>🌌 Tema geral — muda tudo</h3>
-        <p className="hint">Duas opções de layout completo. A segunda (Galaxy OS) muda dashboard, cards, gráficos, mapa de departamentos e barra inferior — com seus dados reais, sem valores de exemplo.</p>
-        <div className="segmented">
-          <button className={(settings.generalTheme || 'classico') === 'classico' ? 'active' : ''}
-            onClick={() => setSettings({ ...settings, generalTheme: 'classico' })}>👑 Clássico Galaxy Premium</button>
-          <button className={settings.generalTheme === 'galaxy-os2' ? 'active' : ''}
-            onClick={() => setSettings({ ...settings, generalTheme: 'galaxy-os2' })}>🌌 Galaxy OS (novo)</button>
+        <p className="hint">12 temas gerais que mudam o sistema inteiro: fundo, cards, botões, menu e barra inferior — com seus dados reais.</p>
+        <div className="themes">
+          {GENERAL_THEMES.map(([id, label]) => (
+            <button key={id} className={(settings.generalTheme || 'classico') === id ? 'theme active' : 'theme'}
+              onClick={() => setSettings({ ...settings, generalTheme: id })}><small>{label}</small></button>
+          ))}
         </div>
       </div>
       <div className="card">

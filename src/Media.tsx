@@ -61,7 +61,7 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   const started = useRef(false)
   const playStation = async (idx: number) => {
     const a = audio.current; if (!a) return false
-    a.src = STATIONS[idx].url
+    if (!a.src.includes(STATIONS[idx].url.split('/').pop() || '___')) a.src = STATIONS[idx].url
     try { await a.play(); started.current = true; setPlaying(true); setStation(idx)
       if ('mediaSession' in navigator) { navigator.mediaSession.metadata = new MediaMetadata({ title: STATIONS[idx].name, artist: 'FinanceKR PRO MAX' }) }
       return true } catch { setPlaying(false); return false }
@@ -112,7 +112,9 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   }
   return (
     <>
-      <audio ref={audio} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+      <audio ref={audio} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+        onError={() => { if (started.current) setTimeout(() => { void autoSearch() }, 1200) }}
+        onStalled={() => { const a = audio.current; if (a && started.current && a.paused) void a.play().catch(() => {}) }} />
       <div className="radio-controls" aria-label={`Controles da rádio — atual: ${STATIONS[station].name}`}>
         <span className="radio-name" title={STATIONS[station].name}>📻 {STATIONS[station].name.replace(/^\S+\s/, '')}{searching ? ' 🔍…' : playing ? ' ▶️' : ' ⏸️'}</span>
         <div className="radio-btns">

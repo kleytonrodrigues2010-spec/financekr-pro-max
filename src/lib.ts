@@ -7,8 +7,8 @@ export interface Tx {
   amountCents: number; date: string; dueDate?: string; paid: boolean;
   accountId?: string; toAccountId?: string; createdAt: string;
 }
-export interface Pot { id: string; name: string; emoji: string; goalCents: number; savedCents: number }
-export interface AppData { accounts: Account[]; txs: Tx[]; pots: Pot[]; seededComprovantes20261213?: boolean; seededDiaria20261213?: boolean }
+export interface Pot { id: string; name: string; emoji: string; goalCents: number; savedCents: number; destination?: string }
+export interface AppData { accounts: Account[]; txs: Tx[]; pots: Pot[]; seededComprovantes20261213?: boolean; seededDiaria20261213?: boolean; seededCofrinho2027?: boolean }
 
 
 // ── Dados iniciais dos comprovantes/fotos de 13/12/2026 (editáveis) ─────────
@@ -48,6 +48,17 @@ export const SEED_TXS_20261213: Tx[] = [
 ]
 export const DEC2026_DESPESAS_IDS = SEED_TXS_20261213.slice(0, 15).map((t) => t.id)
 /** Insere os dados iniciais uma única vez (por id), sem duplicar Koin/César. */
+const MESES_COFRINHO = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
+/** Cofrinho 2027: 12 caixinhas, jan R$100 … dez R$1.200, total R$7.800 (editável). */
+export const COFRINHO_2027_POTS: Pot[] = MESES_COFRINHO.map((m, i) => ({
+  id: `cofrinho-2027-${String(i + 1).padStart(2, '0')}`, name: `Cofrinho 2027 · ${m}`, emoji: '🐷',
+  goalCents: (i + 1) * 10000, savedCents: 0, destination: 'Mercado Pago',
+}))
+export const cofrinho2027Totals = (pots: Pot[]) => {
+  const list = pots.filter((p) => p.id.startsWith('cofrinho-2027-'))
+  return { count: list.length, goalCents: list.reduce((a, p) => a + p.goalCents, 0),
+    savedCents: list.reduce((a, p) => a + p.savedCents, 0) }
+}
 export const DIARIA_TX_20261213: Tx = seedTx('seed-diaria-2026-12-13','receita','Diária de domingo — Ultragaz','Trabalho',13500,'2026-12-13',true)
 export function mergeSeedData(data: AppData): AppData {
   let txs = data.txs
@@ -56,7 +67,12 @@ export function mergeSeedData(data: AppData): AppData {
     txs = [...SEED_TXS_20261213.filter((t) => !ids.has(t.id)), ...txs]
   }
   if (!data.seededDiaria20261213 && !txs.some((t) => t.id === DIARIA_TX_20261213.id)) txs = [DIARIA_TX_20261213, ...txs]
-  return { ...data, txs, seededComprovantes20261213: true, seededDiaria20261213: true }
+  let pots = data.pots
+  if (!data.seededCofrinho2027) {
+    const ids = new Set(pots.map((p) => p.id))
+    pots = [...pots, ...COFRINHO_2027_POTS.filter((p) => !ids.has(p.id)).map((p) => ({ ...p }))]
+  }
+  return { ...data, txs, pots, seededComprovantes20261213: true, seededDiaria20261213: true, seededCofrinho2027: true }
 }
 
 export const CATEGORIES = [
@@ -70,10 +86,26 @@ export const BANK_KINDS = ['Caixa Poupança','Caixa Habitação','Caixa Tem','It
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 export const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+/** Valor em pt-BR: aceita 10.000,00 · 10.000 · 10,000 · 10000 · 10,50 · 135.00.
+ *  Separador seguido de exatamente 3 dígitos é milhar (10,000 = dez mil, não dez). */
 export const parseMoney = (s: string): number => {
-  const clean = s.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3})/g, '').replace(',', '.')
+  let clean = s.replace(/[^\d,.-]/g, '')
+  if (!clean) return 0
+  const neg = clean.startsWith('-'); clean = clean.replace(/-/g, '')
+  const hasDot = clean.includes('.'), hasComma = clean.includes(',')
+  if (hasDot && hasComma) {
+    // último separador é o decimal: 1.234,56 ou 1,234.56
+    if (clean.lastIndexOf(',') > clean.lastIndexOf('.')) clean = clean.replace(/\./g, '').replace(',', '.')
+    else clean = clean.replace(/,/g, '')
+  } else if (hasComma) {
+    const parts = clean.split(',')
+    clean = parts.length > 1 && parts[parts.length - 1].length === 3 ? parts.join('') : clean.replace(',', '.')
+  } else if (hasDot) {
+    const parts = clean.split('.')
+    clean = parts.length > 1 && parts[parts.length - 1].length === 3 ? parts.join('') : clean
+  }
   const v = parseFloat(clean)
-  return Number.isFinite(v) ? Math.round(v * 100) : 0
+  return Number.isFinite(v) ? (neg ? -1 : 1) * Math.round(v * 100) : 0
 }
 export const todayISO = () => new Date().toISOString().slice(0, 10)
 export const monthKey = (iso: string) => iso.slice(0, 7)
