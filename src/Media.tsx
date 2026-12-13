@@ -378,8 +378,9 @@ export function openVideoLite() { window.dispatchEvent(new Event(OPEN_VIDEOLITE_
 
 /**
  * Player global do YouTube Video Lite: abre direto na busca, tocar na música
- * toca embutido aqui dentro e minimizar mantém o MESMO player montado
- * (miniatura fixa), então continua tocando enquanto ele usa o app.
+ * toca embutido aqui dentro e minimizar mantém o MESMO player montado, mas
+ * escondidinho em segundo plano (sem miniatura na tela): continua tocando
+ * enquanto ele usa o app e sobra só o botão play discreto para reabrir.
  * Montado uma vez no App — navegar entre abas não desmonta nem reinicia.
  */
 export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
@@ -465,12 +466,14 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
     return <button className="video-fab" onClick={() => { setView('open'); setTimeout(() => inputRef.current?.focus(), 60) }} aria-label="Abrir YouTube Video Lite: buscar música">▶️</button>
   }
   return (
-    <div className={view === 'mini' ? 'video-lite mini' : 'video-lite open'} role="dialog" aria-label="YouTube Video Lite">
+    <>
+    {/* Minimizado: este bloco some da tela (CSS .video-lite.mini) mas o iframe
+        continua montado e tocando em segundo plano — não desmontar nem trocar
+        a key, senão a música reinicia/para. */}
+    <div className={view === 'mini' ? 'video-lite mini' : 'video-lite open'} role="dialog" aria-label="YouTube Video Lite" aria-hidden={view === 'mini'}>
       <div className="video-lite-head">
         <strong>▶️ YouTube Video Lite</strong>
-        {view === 'open'
-          ? <button className="radio-minimize" onClick={() => { setView('mini'); notify('▶️ Minimizado — continua tocando dentro do app') }}>➖ Minimizar</button>
-          : <button className="radio-minimize" onClick={() => setView('open')}>⤢ Abrir</button>}
+        <button className="radio-minimize" onClick={() => { setView('mini'); notify('▶️ Minimizado e escondido — continua tocando em segundo plano. Toca no play para reabrir') }}>➖ Minimizar</button>
         <button className="video-lite-close" aria-label="Fechar player" onClick={() => { setView('closed'); setCurrent(null) }}>✕</button>
       </div>
       {current
@@ -520,7 +523,7 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
               </div>
             </div>
           )}
-          <p className="hint">Minimizar mantém tocando enquanto você usa o app. Com a tela bloqueada o iOS/YouTube pode pausar — isso é limite do iPhone, não do FinanceKR.</p>
+          <p className="hint">➖ Minimizar some com o player da tela e a música continua tocando escondida em segundo plano — sobra só o botão ▶️ discreto para reabrir. Com a tela bloqueada o iOS/YouTube pode pausar — isso é limite do iPhone, não do FinanceKR.</p>
           <div className="row small">
             {busca.trim() && <a className="btnlink" href={youtubeSearchUrl(busca)} target="_blank" rel="noreferrer">Reserva: buscar no site do YouTube</a>}
             <a className="btnlink" href={VIDEO_LITE_APP_STORE_URL} target="_blank" rel="noreferrer">🍎 Instalar Video Lite (opcional)</a>
@@ -528,6 +531,12 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
         </div>
       )}
     </div>
+    {view === 'mini' && (
+      <button className="video-fab playing" onClick={() => setView('open')}
+        aria-label={current ? `Reabrir YouTube — tocando escondido: ${current.title}` : 'Reabrir YouTube Video Lite'}
+        title={current ? `Tocando escondido: ${current.title} — toca para reabrir` : 'Reabrir YouTube'}>▶️</button>
+    )}
+    </>
   )
 }
 

@@ -1,4 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
+// @ts-expect-error sem @types/node no projeto; o Vitest roda em Node e resolve
+import { readFileSync } from 'node:fs'
+
+const css: string = readFileSync(new URL('./styles.css', import.meta.url), 'utf8')
+const media: string = readFileSync(new URL('./Media.tsx', import.meta.url), 'utf8')
 import {
   FALLBACK_SEARCH_INSTANCES, MUSIC_GENRES, VIDEO_LITE_APP_STORE_URL, discoverSearchInstances,
   fetchSuggestions, formatDuration, parseSearchInstances, parseSuggestions, parseYoutubeResults,
@@ -88,6 +93,22 @@ describe('YouTube Video Lite direto no app', () => {
     })
     await expect(fetchSuggestions('mc tu', fetchFn as unknown as typeof fetch, { instances: ['https://ok.exemplo'] }))
       .resolves.toEqual(['mc tuto', 'mc tuto 2027'])
+  })
+  it('minimizar some da tela escondido tocando, só play discreto sem cobrir fantasminha', () => {
+    // Player minimizado invisível e intocável, sem display:none (pausaria o YouTube)
+    const mini = css.match(/\.video-lite\.mini\{[^}]+\}/)?.[0] ?? ''
+    expect(mini).toContain('opacity:.01')
+    expect(mini).toContain('pointer-events:none')
+    expect(mini).toContain('transform:scale(.01)')
+    expect(mini).not.toContain('display:none')
+    // Play discreto acima do fantasminha (bottom:96 + 62px), não em cima dele nem da barra inferior
+    const fab = css.match(/\.video-fab\{[^}]+\}/)?.[0] ?? ''
+    expect(fab).toContain('bottom:170px')
+    expect(fab).toContain('width:44px')
+    // Iframe segue montado no mini (mesma key) e o play reabre
+    expect(media).toContain("view === 'mini' && (")
+    expect(media).toContain('video-fab playing')
+    expect(media).toContain('key={current.videoId}')
   })
   it('semelhantes traz mais do artista e variações do gênero', () => {
     const results = [{ videoId: 'jHq4ik-xQDI', title: 'MC Tuto - 2027', author: 'MC Tuto', lengthSeconds: 1, thumbnail: '' }]
