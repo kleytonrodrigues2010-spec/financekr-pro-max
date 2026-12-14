@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import {
-  AVISO_JOELHO, EVOLUCAO_KEY, MODOS, PERSONAL_KEY, TREINOS, parseEvolucao, planoSemanal, resumoEvolucao,
-  rotinaAjustada, treinoPorId, type Desconforto, type Equipamento, type EvolucaoEntry, type Exercicio,
+  ALTERNATIVAS_BAIXO_IMPACTO, AVALIACAO_PROFISSIONAL, AVISO_JOELHO, EVOLUCAO_KEY, GUIA_INICIANTE, MODOS, REGRA_DOR, SINAIS_ALERTA, dicaExercicio, PERSONAL_KEY, TREINOS, parseEvolucao, planoSemanal, resumoEvolucao,
+  rotinaAjustada, todosExercicios, treinoPorId, type Desconforto, type Equipamento, type EvolucaoEntry, type Exercicio,
   type Foco, type ModoTreino, type Nivel, type TreinoObjetivoId,
 } from './treinos'
 import { todayISO } from './lib'
@@ -27,11 +27,11 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
   const [diasSemana, setDiasSemana] = useState(5)
   const [minutos, setMinutos] = useState(90)
   const [equipamento, setEquipamento] = useState<Equipamento>('academia')
-  const [dor, setDor] = useState(2)
+  const [dor, setDor] = useState(4)
   const [planoAberto, setPlanoAberto] = useState(false)
   const [modo, setModo] = useState<ModoTreino>('academia')
   const [nivel, setNivel] = useState<Nivel>('iniciante')
-  const [desconforto, setDesconforto] = useState<Desconforto>('leve')
+  const [desconforto, setDesconforto] = useState<Desconforto>('moderado')
   const [foco, setFoco] = useState<Foco>('joelho')
   const rotina = rotinaAjustada({ diasSemana, minutos, nivel, desconforto, foco, modo })
   const plano = planoSemanal({ objetivo, diasSemana, minutos, equipamento, dorJoelho: dor })
@@ -87,6 +87,10 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
     <div className="card">
       <h3>🏋️ Treinos com vídeo — como fazer cada exercício</h3>
       <p className="hint">Escolha o objetivo, toque no exercício e assista ao vídeo aqui dentro do app, com o passo a passo do lado.</p>
+      <div style={{ border: '1.5px solid rgba(0,255,157,.45)', borderRadius: 12, padding: '8px 12px', margin: '8px 0' }}>
+        <p style={{ margin: '0 0 4px' }}><b>🌱 Começando do zero? Leia isto primeiro</b></p>
+        {GUIA_INICIANTE.map((g) => <p key={g} className="hint" style={{ margin: '2px 0' }}>{g}</p>)}
+      </div>
       <div className="music-chips" role="tablist" aria-label="Objetivo do treino">
         {TREINOS.map((t) => (
           <button key={t.id} role="tab" aria-selected={objetivo === t.id}
@@ -110,9 +114,11 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
             <ol style={{ margin: '0 0 8px', paddingLeft: 20 }}>
               {ex.passos.map((p) => <li key={p}>{p}</li>)}
             </ol>
+            <p className="hint" style={{ margin: '0 0 2px' }}>🌱 <b>Dica de iniciante:</b> {dicaExercicio(ex.id).dica}</p>
+            <p className="hint" style={{ margin: '0 0 8px' }}>🚫 <b>Erro comum:</b> {dicaExercicio(ex.id).erro}</p>
             <div className="row">
               <button className="primary" onClick={() => void verVideo(ex)}>
-                {aberto === ex.id ? '➖ Fechar vídeo' : '▶️ Ver vídeo de como fazer'}
+                {aberto === ex.id ? '➖ Fechar vídeo' : '▶️ Assistir passo a passo (vídeo)'}
               </button>
               <a href={youtubeSearchUrl(ex.buscaVideo)} target="_blank" rel="noreferrer">
                 <button type="button">Abrir no YouTube</button>
@@ -232,6 +238,19 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
             <p className="hint" style={{ margin: 0 }}>{d.observacao} Sábado e domingo: descanso ou caminhada leve. Vídeos: lista aqui em cima, botão ▶️.</p>
           </div>
         ))}
+        <div style={{ border: '1.5px solid rgba(255,170,0,.55)', borderRadius: 12, padding: '8px 12px', margin: '12px 0' }}>
+          <p style={{ margin: '0 0 4px' }}><b>🦵 Plano sem dor — joelho que limita a carga</b></p>
+          {REGRA_DOR.map((r) => <p key={r} className="hint" style={{ margin: '2px 0' }}>{r}</p>)}
+          <p style={{ margin: '8px 0 4px' }}><b>🔁 Alternativas de baixo impacto (doeu? troca):</b></p>
+          {ALTERNATIVAS_BAIXO_IMPACTO.map((a) => (
+            <p key={a.de} className="hint" style={{ margin: '2px 0' }}>
+              Se <b>{todosExercicios().find((e) => e.id === a.de)?.nome || a.de}</b> doer → faça <b>{todosExercicios().find((e) => e.id === a.para)?.nome || a.para}</b> ({a.motivo.toLowerCase()}).
+            </p>
+          ))}
+          <p style={{ margin: '8px 0 4px' }}><b>🚨 Pare e procure avaliação se tiver:</b></p>
+          {SINAIS_ALERTA.map((sinal) => <p key={sinal} className="hint" style={{ margin: '2px 0' }}>• {sinal}</p>)}
+          <p className="hint" style={{ margin: '6px 0 0' }}>{AVALIACAO_PROFISSIONAL}</p>
+        </div>
         <h3 style={{ marginTop: 14 }}>📈 Minha evolução</h3>
         <p>Treinos feitos: <b>{resumo.totalFeitos}</b> · últimos 7 dias: <b>{resumo.ultimos7}</b>
           {resumo.pesoAtual ? <> · peso: <b>{resumo.pesoAtual} kg</b> ({resumo.variacaoPeso > 0 ? '+' : ''}{resumo.variacaoPeso} kg desde o início)</> : ''}

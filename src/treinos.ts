@@ -497,3 +497,87 @@ export function rotinaAjustada(ajuste: AjustePersonal): RotinaAjustada {
   })
   return { dias, avisos, seriesSugeridas }
 }
+
+// ─── 🌱 Iniciante: ele não conhece totalmente os exercícios ─────────────────
+// Vídeo passo a passo é essencial: cada exercício tem dica de iniciante,
+// erro comum para evitar e respiração, além do botão de vídeo bem visível.
+
+export const DICAS_INICIANTE: Record<string, { dica: string; erro: string }> = {
+  'caminhada-inclinada': { dica: 'Comece devagar nos primeiros 5 min para aquecer.', erro: 'Segurar nas barras da esteira o tempo todo (diminui o gasto).' },
+  'bicicleta-ergometrica': { dica: 'Banco alto o bastante para a perna quase esticar embaixo.', erro: 'Banco baixo demais, forçando o joelho dobrado.' },
+  'agachamento-cadeira': { dica: 'Use a cadeira como referência, sem sentar com tudo.', erro: 'Joelho caindo para dentro ao levantar.' },
+  'flexao-parede': { dica: 'Quanto mais longe os pés da parede, mais difícil.', erro: 'Bumbum para trás, corpo quebrado no meio.' },
+  'remada-elastico': { dica: 'Aperte as costas como se quisesse segurar um lápis entre elas.', erro: 'Encolher os ombros até a orelha.' },
+  'elevacao-joelho-apoiado': { dica: 'Segure firme no apoio e suba só até onde não dói.', erro: 'Pular ou balançar o corpo para subir a perna.' },
+  prancha: { dica: 'Comece com 15–20 segundos bem feitos.', erro: 'Bumbum muito alto ou quadril caindo.' },
+  supino: { dica: 'Peça ajuda ou use halteres leves no começo.', erro: 'Descer a barra no pescoço e cotovelos abertos a 90°.' },
+  'remada-curvada': { dica: 'Imagine puxar com os cotovelos, não com as mãos.', erro: 'Arredondar as costas ao puxar.' },
+  'desenvolvimento-ombro': { dica: 'Barriga contraída para proteger a lombar.', erro: 'Arquear as costas para empurrar o peso.' },
+  'rosca-direta': { dica: 'Cotovelo parado: só o antebraço se mexe.', erro: 'Balançar o corpo para levantar o peso.' },
+  'triceps-corda': { dica: 'Abra a corda no final, apertando atrás do braço.', erro: 'Cotovelos abrindo para os lados.' },
+  'leg-press': { dica: 'Pés altos na plataforma e amplitude curta no começo protegem o joelho.', erro: 'Travar o joelho esticado no topo e descer demais.' },
+  stiff: { dica: 'Pense em empurrar o bumbum para trás, como fechar uma porta.', erro: 'Dobrar as costas em vez do quadril.' },
+  panturrilha: { dica: 'Segure em algo para equilibrar e suba bem alto.', erro: 'Fazer rápido, sem alongar embaixo.' },
+  'isometria-quadriceps': { dica: 'Você deve ver a coxa “acordar” e a patela subir um pouquinho.', erro: 'Prender a respiração durante o aperto.' },
+  'elevacao-perna-reta': { dica: 'Aperte a coxa antes de levantar a perna.', erro: 'Levantar alto demais arquivando a lombar.' },
+  'ponte-gluteo': { dica: 'Empurre pelos calcanhares e aperte o bumbum no topo.', erro: 'Subir arquivando as costas em vez do glúteo.' },
+  'abducao-quadril': { dica: 'Ponta do pé apontando para frente, não para cima.', erro: 'Girar o tronco para levantar mais alto.' },
+  'mini-agachamento-parede': { dica: 'Desça só um palmo no começo; tempo vale mais que amplitude.', erro: 'Joelho passando muito da ponta do pé com dor.' },
+  'extensao-joelho-sentado': { dica: 'Segure 2 segundos no topo apertando a coxa.', erro: 'Chutar a perna para cima com impulso.' },
+  'equilibrio-um-pe': { dica: 'Olhe para um ponto fixo na parede.', erro: 'Joelho travado esticado o tempo todo.' },
+  'alongamento-posterior': { dica: 'Alongamento é desconforto leve, nunca dor forte.', erro: 'Forçar balançando o corpo.' },
+}
+
+export function dicaExercicio(id: string): { dica: string; erro: string } {
+  return DICAS_INICIANTE[id] || { dica: 'Assista ao vídeo antes da primeira série e comece leve.', erro: 'Querer pegar peso antes de aprender o movimento.' }
+}
+
+export const GUIA_INICIANTE = [
+  '▶️ Antes de cada exercício novo, toque em “Assistir passo a passo” e veja o vídeo inteiro uma vez.',
+  '🏋️ Primeira semana: peso leve, só para aprender o movimento. Técnica primeiro, carga depois.',
+  '😮‍💨 Respire: solte o ar no esforço (empurrar/puxar) e puxe o ar na volta. Nunca prenda a respiração.',
+  '🦵 Joelho: desconforto leve pode acontecer; dor aguda, inchaço ou travamento = parar e avisar/procurar profissional.',
+  '📈 Anote a carga de cada exercício na evolução — progredir um pouquinho por semana é o segredo.',
+]
+
+// ─── 🦵 Joelho que dói e limita a carga: plano SEM dor ──────────────────────
+// Regra de ouro: treinar sem dor aguda. Desconforto leve (0–3/10) que some
+// depois pode ser aceitável; dor que aumenta durante o exercício, passa de
+// 3/10 ou fica pior no dia seguinte = carga/amplitude demais, reduzir.
+
+export const REGRA_DOR = [
+  '✅ Sem dor ou desconforto leve (0–3/10) durante e depois: pode continuar, progredindo devagar.',
+  '⚠️ Dor 4–6/10 ou aumentando durante o exercício: pare aquele exercício, reduza carga e amplitude, ou troque pela alternativa de baixo impacto.',
+  '🚨 Dor aguda/forte (7–10/10), fisgada, travamento, falseio ou inchaço: pare o treino de perna na hora. Não force.',
+  '📅 No dia seguinte o joelho acordou pior que o normal? O treino anterior foi demais — reduza na próxima vez.',
+  '🏋️ Carga certa para ele agora: a que permite fazer todas as repetições com técnica limpa e SEM dor, sobrando 2–3 repetições “no tanque”.',
+]
+
+export const SINAIS_ALERTA = [
+  'Dor aguda que não passa em poucos dias',
+  'Inchaço no joelho depois do treino',
+  'Joelho travando, falseando ou “saindo do lugar”',
+  'Dor que acorda à noite ou piora semana após semana',
+  'Não conseguir apoiar o peso na perna',
+]
+
+export const AVALIACAO_PROFISSIONAL =
+  '🩺 Como o joelho já foi acidentado, dói e limita a carga, o ideal é uma avaliação com ' +
+  'ortopedista e/ou fisioterapeuta antes de progredir carga na perna. Leve esta rotina impressa/' +
+  'no celular e mostre o que dói e o que não dói — isso ajuda muito na avaliação. Este plano ' +
+  'é um guia geral sem dor, não substitui essa avaliação.'
+
+/** Troca exercício que força o joelho por alternativa de baixo impacto. */
+export const ALTERNATIVAS_BAIXO_IMPACTO: { de: string; para: string; motivo: string }[] = [
+  { de: 'leg-press', para: 'agachamento-cadeira', motivo: 'Amplitude controlada pela cadeira, carga do próprio corpo' },
+  { de: 'agachamento-cadeira', para: 'mini-agachamento-parede', motivo: 'Amplitude bem menor, isometria sem movimento' },
+  { de: 'mini-agachamento-parede', para: 'isometria-quadriceps', motivo: 'Sem dobrar o joelho, só apertar a coxa' },
+  { de: 'elevacao-joelho-apoiado', para: 'caminhada-inclinada', motivo: 'Caminhada leve em vez de elevar o joelho repetido' },
+  { de: 'equilibrio-um-pe', para: 'ponte-gluteo', motivo: 'Fortalece glúteo deitado, sem apoiar todo o peso num joelho só' },
+  { de: 'stiff', para: 'ponte-gluteo', motivo: 'Posterior/glúteo sem carga na coluna e joelho quase parado' },
+]
+
+export function alternativaBaixoImpacto(exercicioId: string): Exercicio | undefined {
+  const alt = ALTERNATIVAS_BAIXO_IMPACTO.find((a) => a.de === exercicioId)
+  return alt ? exercicioPorId(alt.para) : undefined
+}

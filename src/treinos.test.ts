@@ -90,3 +90,27 @@ describe('modos e rotina 5 dias', () => {
     expect(corrido.avisos.join(' ')).toContain('cardio')
   })
 })
+
+import { DICAS_INICIANTE, GUIA_INICIANTE, dicaExercicio } from './treinos'
+
+describe('iniciante passo a passo', () => {
+  it('todo exercício tem dica e erro comum, guia presente', () => {
+    for (const ex of todosExercicios()) {
+      expect(DICAS_INICIANTE[ex.id], ex.id).toBeTruthy()
+      expect(dicaExercicio(ex.id).dica.length).toBeGreaterThan(10)
+    }
+    expect(GUIA_INICIANTE.join(' ')).toContain('Assistir passo a passo')
+  })
+})
+
+import { ALTERNATIVAS_BAIXO_IMPACTO, AVALIACAO_PROFISSIONAL, REGRA_DOR, alternativaBaixoImpacto } from './treinos'
+
+describe('plano sem dor no joelho', () => {
+  it('regra da dor, parar se aguda e avaliação profissional', () => {
+    expect(REGRA_DOR.join(' ')).toContain('Dor aguda')
+    expect(AVALIACAO_PROFISSIONAL).toContain('fisioterapeuta')
+    for (const a of ALTERNATIVAS_BAIXO_IMPACTO) {
+      expect(alternativaBaixoImpacto(a.de), a.de).toBeTruthy()
+    }
+  })
+})
