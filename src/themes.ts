@@ -115,5 +115,6 @@ THEMES.push(
   { id: 'super-mario', name: 'Super Mario', emoji: '🍄', bg: '#0d2b6e', surface: '#173f8f', text: '#ffffff', muted: '#b8d0f0', accent: '#e11d2e', accent2: '#facc15', group: 'referencias' },
   { id: 'futebol-arena', name: 'Futebol Arena', emoji: '⚽', bg: '#052e16', surface: '#0a4726', text: '#f0fff4', muted: '#9fd8b4', accent: '#22c55e', accent2: '#38bdf8', group: 'referencias' },
   { id: 'warzone', name: 'Warzone', emoji: '🪖', bg: '#141a12', surface: '#232b1f', text: '#f4f7ee', muted: '#a8b89a', accent: '#84cc16', accent2: '#f59e0b', group: 'referencias' },
+  { id: 'cadillac', name: 'Cadillac Luxo', emoji: '🚗', bg: '#0b0b10', surface: '#1c1c26', text: '#fffbeb', muted: '#b8b09a', accent: '#d4af37', accent2: '#93c5fd', group: 'referencias' },
   { id: 'hitman', name: 'Hitman', emoji: '🎯', bg: '#0a0a0a', surface: '#1c1c1c', text: '#fafafa', muted: '#a3a3a3', accent: '#dc2626', accent2: '#e5e7eb', group: 'referencias' },
 )

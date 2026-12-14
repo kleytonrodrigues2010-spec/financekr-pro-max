@@ -15,7 +15,7 @@ import { seedPlanning, type Planning2027 as Planning } from './planning2027'
 import MediaBar, { Ticker, MELHORIAS_10, VideoLitePlayer } from './Media'
 import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, addValeDedup, nextDiscountMonth, type MasterData } from './master'
 import MapaMasterGalaxyCover from './Cover'
-import ThemeScene from './ThemeScene'
+import ThemeScene, { GENERAL_COVER } from './ThemeScene'
 import { WaveChart, FlowBars, DonutChart } from './Charts'
 import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, type Extras } from './improvements'
 import { supabase, supabaseConfigured } from './supabase'
@@ -75,9 +75,9 @@ export const GENERAL_THEMES: [string, string][] = [
   ['gt-galaxy-premium','🌌 Galaxy Premium'],['gt-azul-neon','💙 Azul Neon'],
   ['gt-academy-roxo','🎓 Academy Roxo'],['gt-master','🏆 Master'],
   ['gt-90-vermelho','🥊 9.0 Vermelho / Street Fighter'],
-  ['gt-gta-neon','🌴 GTA Neon — Painel Vice City'],['gt-vida-fitness-academy','💚 Vida Fitness & Academy Plus'],
+  ['gt-gta-neon','🌴 GTA VI Neon — Vice City'],['gt-god-war','🪓 God of War'],['gt-street-fighter','🥊 Street Fighter'],['gt-super-mario','🍄 Super Mario'],['gt-hitman','🎯 Hitman'],['gt-tio-patinhas','💰 Tio Patinhas'],['gt-cadillac','🚗 Cadillac Luxo'],['gt-vida-fitness-academy','💚 Vida Fitness & Academy Plus'],
 ]
-interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; homeToolsHidden?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro'; gasparSize?: 'pequeno' | 'medio' | 'grande' }
+interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; homeToolsHidden?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro'; gasparSize?: 'pequeno' | 'medio' | 'grande'; coverTheme?: string }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
 
 function load<T>(key: string, fallback: T): T {
@@ -253,7 +253,7 @@ export default function App() {
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
         {tab === 'caixinhas' && <Pots data={data} setData={setData} sound={settings.sound} notify={notify} />}
-        {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id })} planning={planning} master={master} setMaster={setMaster} notify={notify} />}
+        {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id, coverTheme: id })} planning={planning} master={master} setMaster={setMaster} notify={notify} />}
         {tab === 'master' && <Master data={data} setData={setData} master={master} setMaster={setMaster} sound={settings.sound} notify={notify} />}
         {tab === 'planejamento2027' && <Planning2027 data={data} setData={setData} master={master} planning={planning} setPlanning={setPlanning} sound={settings.sound} notify={notify} />}
         {tab === 'ajustes' && (
@@ -539,11 +539,12 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
     <section>
       {theme.cover === 'mapa-master-galaxy' && <MapaMasterGalaxyCover />}
       <div className="cover cover-4k">
-        <img className="cover-hero-img" src={HERO_IMG} alt="FinanceKR PRO — carro KR na cidade neon ao pôr do sol" />
-        <ThemeScene theme={theme} />
+        {(() => { const coverId = settings.coverTheme || (settings.generalTheme && settings.generalTheme !== 'classico' ? settings.generalTheme : theme.id); const gc = GENERAL_COVER[coverId]; const coverTheme = gc ? { ...theme, id: coverId, name: gc.name, emoji: gc.emoji, bg: gc.bg, surface: gc.surface, accent: gc.accent, accent2: gc.accent2 } : (coverId === theme.id ? theme : theme); const classic = coverId === 'classico' || coverId === 'galaxy-os2' || coverId === 'gt-galaxy-premium'; return <>
+        {classic ? <img className="cover-hero-img" src={HERO_IMG} alt="FinanceKR PRO — carro KR na cidade neon ao pôr do sol" /> : <ThemeScene theme={coverTheme} />}
+        </> })()}
         {['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
-          ? <><h2 className="cover-master">FinanceKR PRO MAX</h2><p className="cover-master-sub">MASTER · Galaxy OS</p><small>{theme.emoji} {theme.name.toUpperCase()} · 2027–2030 · seus valores reais abaixo</small></>
-          : <><h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2><p>Suas finanças, saúde e metas em um só lugar.</p><small>{theme.emoji} {theme.name.toUpperCase()} · 2027–2030</small></>}
+          ? <><h2 className="cover-master">FinanceKR PRO MAX</h2><p className="cover-master-sub">MASTER · Galaxy OS</p><small>{(GENERAL_COVER[settings.coverTheme || '']?.emoji || theme.emoji)} {(GENERAL_COVER[settings.coverTheme || '']?.name || theme.name).toUpperCase()} · 2027–2030 · seus valores reais abaixo</small></>
+          : <><h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2><p>Suas finanças, saúde e metas em um só lugar.</p><small>{(GENERAL_COVER[settings.coverTheme || '']?.emoji || theme.emoji)} {(GENERAL_COVER[settings.coverTheme || '']?.name || theme.name).toUpperCase()} · 2027–2030</small></>}
       </div>
       <p className="hint center">{phraseOfDay()}</p>
       {settings.homeToolsHidden ? (
@@ -1089,11 +1090,11 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
       </div>
       <div className="card">
         <h3>🌌 Tema geral — muda tudo</h3>
-        <p className="hint">19 temas gerais que mudam o sistema inteiro: fundo, cards, botões, menu e barra inferior — com seus dados reais.</p>
+        <p className="hint">25 temas gerais que mudam o sistema inteiro — inclusive a imagem da página inicial (GTA VI, God of War, Street Fighter, Super Mario, Hitman, Tio Patinhas, Cadillac…): fundo, cards, botões, menu e barra inferior — com seus dados reais.</p>
         <div className="themes">
           {GENERAL_THEMES.map(([id, label]) => (
             <button key={id} className={(settings.generalTheme || 'classico') === id ? 'theme active' : 'theme'}
-              onClick={() => setSettings({ ...settings, generalTheme: id })}><small>{label}</small></button>
+              onClick={() => setSettings({ ...settings, generalTheme: id, coverTheme: id })}><small>{label}</small></button>
           ))}
         </div>
       </div>
@@ -1104,7 +1105,7 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
           {THEMES.filter((t) => t.group !== 'sazonal' && t.group !== 'referencias').map((t) => (
             <button key={t.id} className={settings.themeId === t.id ? 'theme active' : 'theme'}
               style={{ background: t.surface, color: t.text, borderColor: t.accent }}
-              onClick={() => setSettings({ ...settings, themeId: t.id })}>
+              onClick={() => setSettings({ ...settings, themeId: t.id, coverTheme: t.id })}>
               <span>{t.emoji}</span><small>{t.name}</small>
             </button>
           ))}
@@ -1114,7 +1115,7 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
           {THEMES.filter((t) => t.group === 'referencias').map((t) => (
             <button key={t.id} className={settings.themeId === t.id ? 'theme active' : 'theme'}
               style={{ background: t.surface, color: t.text, borderColor: t.accent }}
-              onClick={() => setSettings({ ...settings, themeId: t.id })}>
+              onClick={() => setSettings({ ...settings, themeId: t.id, coverTheme: t.id })}>
               <span>{t.emoji}</span><small>{t.name}</small>
             </button>
           ))}
@@ -1124,7 +1125,7 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
           {THEMES.filter((t) => t.group === 'sazonal').map((t) => (
             <button key={t.id} className={settings.themeId === t.id ? 'theme active' : 'theme'}
               style={{ background: t.surface, color: t.text, borderColor: t.accent }}
-              onClick={() => setSettings({ ...settings, themeId: t.id })}>
+              onClick={() => setSettings({ ...settings, themeId: t.id, coverTheme: t.id })}>
               <span>{t.emoji}</span><small>{t.name}</small>
             </button>
           ))}
@@ -1174,7 +1175,7 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
       </div>
       <div className="card">
         <h3>🔄 Atualização do app</h3>
-        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
+        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque) + 🖼️ imagem da página inicial muda conforme o tema (GTA VI, God of War, Cadillac, Street Fighter, Super Mario, Tio Patinhas, Hitman e demais)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
         <button className="primary" onClick={async () => {
           try {
             if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))) }

@@ -665,7 +665,7 @@ input[type="date"],input[type="month"]{min-width:0;max-width:100%}
 .bottomnav button small{white-space:nowrap;font-size:10px}
 .cover-4k{position:relative;overflow:hidden;padding:0;min-height:210px;display:flex;flex-direction:column;justify-content:flex-end}
 .cover-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 62%;filter:saturate(1.15) contrast(1.06)}
-.cover-4k .theme-scene{position:absolute;inset:0;width:100%;height:100%;opacity:.28;mix-blend-mode:screen}
+.cover-4k .theme-scene{position:absolute;inset:0;width:100%;height:100%;opacity:1;margin:0;border:none;border-radius:0}
 .cover-4k h2,.cover-4k p,.cover-4k small{position:relative;z-index:1;margin-left:20px;margin-right:20px;text-shadow:0 2px 14px rgba(0,0,0,.85)}
 .cover-4k h2{margin-top:118px;font-size:36px;letter-spacing:.01em}
 .cover-4k small{margin-bottom:20px}
@@ -708,3 +708,14 @@ input[type="date"],input[type="month"]{min-width:0;max-width:100%}
 .gt-vida-fitness-academy .drawer{background:linear-gradient(180deg,#0d2b1e,#160a33);border-right:2px solid #22c55e}
 .prioridades-2027{border:1.5px solid #f5c51888}
 .prioridade.destaque{background:linear-gradient(120deg,rgba(245,197,24,.16),rgba(34,197,94,.14));border-radius:16px;padding-left:10px;padding-right:10px}
+
+/* 🖼️ Capa muda conforme o tema + temas gerais novos (14/12) */
+.gt-god-war{background:radial-gradient(900px 500px at 85% -10%,#7dd3fc55,transparent 65%),radial-gradient(700px 420px at -10% 35%,#e11d2e33,transparent 65%),linear-gradient(180deg,#08131d,#050816)}
+.gt-street-fighter{background:radial-gradient(900px 500px at 85% -10%,#ff6b0055,transparent 65%),radial-gradient(700px 420px at -10% 35%,#a855f744,transparent 65%),linear-gradient(180deg,#17051f,#050816)}
+.gt-super-mario{background:radial-gradient(900px 500px at 85% -10%,#e11d2e44,transparent 65%),radial-gradient(700px 420px at -10% 35%,#facc1544,transparent 65%),linear-gradient(180deg,#0d2b6e,#050816)}
+.gt-hitman{background:radial-gradient(900px 500px at 85% -10%,#dc262644,transparent 65%),linear-gradient(180deg,#0a0a0a,#050505)}
+.gt-tio-patinhas{background:radial-gradient(900px 500px at 85% -10%,#f5c51855,transparent 65%),radial-gradient(700px 420px at -10% 35%,#22c55e44,transparent 65%),linear-gradient(180deg,#06231a,#04150a)}
+.gt-cadillac{background:radial-gradient(900px 500px at 85% -10%,#d4af3755,transparent 65%),radial-gradient(700px 420px at -10% 35%,#93c5fd33,transparent 65%),linear-gradient(180deg,#0b0b10,#050505)}
+.gt-god-war .card,.gt-street-fighter .card,.gt-super-mario .card,.gt-hitman .card,.gt-tio-patinhas .card,.gt-cadillac .card{border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.gt-god-war .bottomnav,.gt-street-fighter .bottomnav,.gt-super-mario .bottomnav,.gt-hitman .bottomnav,.gt-tio-patinhas .bottomnav,.gt-cadillac .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;backdrop-filter:blur(14px)}
+.gt-god-war main,.gt-street-fighter main,.gt-super-mario main,.gt-hitman main,.gt-tio-patinhas main,.gt-cadillac main{padding-bottom:110px}
