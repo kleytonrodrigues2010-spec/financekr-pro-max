@@ -1156,7 +1156,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, p
       </div>
       <div className="card">
         <h3>🔄 Atualização do app</h3>
-        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
+        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
         <button className="primary" onClick={async () => {
           try {
             if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))) }
@@ -1260,6 +1260,7 @@ function Gasparzinho({ data, setData, extras, setExtras, sound, notify, close, g
   size: 'pequeno' | 'medio' | 'grande'; setSize: (s: 'pequeno' | 'medio' | 'grande') => void
 }) {
   const [text, setText] = useState('')
+  const [listening, setListening] = useState(false)
   const month = monthKey(todayISO())
   const score = krScore(data, extras, month).score
   const salary = salaryMode(data, extras)
@@ -1275,6 +1276,26 @@ function Gasparzinho({ data, setData, extras, setExtras, sound, notify, close, g
     if (sound) playMoneySound()
     setText(''); notify(`👻 ${isIncome ? 'Receita' : 'Gasto'} de ${brl(cents)} (${category}) salvo!`)
   }
+  // Áudio/voz no Gasparzinho: fala a despesa, o texto cai no lançamento
+  // rápido para conferir e tocar em Salvar (nada salva sem ele ver).
+  const falarDespesa = () => {
+    type Rec = { lang: string; interimResults: boolean; onresult: (e: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void; onerror: () => void; onend: () => void; start: () => void }
+    const Ctor = ((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition
+      || (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition) as (new () => Rec) | undefined
+    if (!Ctor) { notify('🎙️ Voz direta não liberada neste aparelho — toca no campo e usa o microfone do teclado do iPhone.'); return }
+    try {
+      const rec = new Ctor(); rec.lang = 'pt-BR'; rec.interimResults = false
+      rec.onresult = (e) => {
+        const t = e.results[0][0].transcript.trim()
+        setText(t); setListening(false)
+        notify(`🎙️ Ouvi: “${t}” — confere e toca em Salvar 👻`)
+      }
+      rec.onerror = () => { setListening(false); notify('🎙️ Não ouvi direito — tenta de novo ou usa o microfone do teclado.') }
+      rec.onend = () => setListening(false)
+      setListening(true); rec.start()
+      notify('🎙️ Ouvindo… fala assim: gastei 50 com gasolina')
+    } catch { setListening(false); notify('🎙️ Não consegui abrir o microfone — usa o microfone do teclado do iPhone.') }
+  }
   return (
     <div className="gaspar-panel card">
       <div className="txrow"><strong>👻 Gasparzinho IA</strong><button onClick={close}>Fechar</button></div>
@@ -1286,7 +1307,11 @@ function Gasparzinho({ data, setData, extras, setExtras, sound, notify, close, g
       </div>
       <p className="hint">KR Score <b>{score}/1000</b> · pode gastar <b>{brl(salary.perDayCents)}/dia</b> até o salário.</p>
       <label>Lançamento rápido<input value={text} onChange={(e) => setText(e.target.value)} placeholder="@KR gasolina 40  ·  @KR vale almoço 35  ·  @FinanceKRPRO gastei 23,50 no Uber" /></label>
-      <div className="row"><button className="primary" onClick={launch}>Salvar 🔊</button>
+      <div className="row gaspar-actions">
+        <button className={listening ? 'primary gaspar-voice listening' : 'gaspar-voice'} onClick={falarDespesa} aria-pressed={listening} aria-label="Registrar despesa por áudio, falando">
+          {listening ? '🔴 Ouvindo… fala a despesa' : '🎙️ Falar despesa (áudio)'}
+        </button>
+        <button className="primary" onClick={launch}>Salvar 🔊</button>
         <button onClick={() => { go('melhorias'); close() }}>✨ 20 Melhorias</button></div>
       <GasparCalculator data={data} setData={setData} extras={extras} setExtras={setExtras} sound={sound} notify={notify} />
     </div>

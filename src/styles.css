@@ -614,3 +614,44 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
 .fiscal-scale{display:flex;justify-content:space-between;font-size:13px;opacity:.9;margin-bottom:8px}
 .fiscal-alert{border:1.5px solid #fb923c;background:rgba(251,146,60,.16);border-radius:14px;padding:12px;font-weight:700}
 .fiscal-card a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+
+/* 👻 Gasparzinho arrumado (14/12): painel centralizado na tela, tamanho
+   pequeno/médio/grande em 3 colunas centralizadas, calculadora menor e
+   botão de áudio para registrar despesa falando. */
+.gaspar-panel{left:max(10px,var(--safe-left));right:max(10px,var(--safe-right));max-width:430px;margin-inline:auto;box-sizing:border-box}
+.gaspar-size{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;justify-items:stretch;text-align:center;margin:8px 0 4px}
+.gaspar-size small{grid-column:1/-1;text-align:center;font-weight:700}
+.gaspar-size button{width:100%;min-width:0;padding:8px 2px;font-size:14px;text-align:center}
+.gaspar-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gaspar-actions button{min-width:0;padding:11px 4px;font-size:14px;font-weight:700;text-align:center}
+.gaspar-voice{border:1.5px solid rgba(0,255,157,.65)}
+.gaspar-voice.listening{animation:gaspar-pulse 1s ease-in-out infinite}
+@keyframes gaspar-pulse{50%{transform:scale(1.04);box-shadow:0 0 0 6px rgba(255,60,60,.25)}}
+.gaspar-calc{margin-top:10px;padding:9px;gap:7px;border-radius:15px}
+.gaspar-calc>strong{font-size:15px;text-align:center}
+.calc-display{padding:6px 10px;border-radius:11px}
+.calc-display span{font-size:13px;min-height:16px}
+.calc-display b{font-size:21px}
+.calc-keys{gap:5px}
+.calc-keys button{padding:8px 0;border-radius:11px;font-size:16px}
+.calc-remind{gap:6px}
+.calc-remind input{margin-top:0;padding:9px 10px;font-size:15px;min-width:0}
+.calc-remind .primary{padding:10px;font-size:15px}
+.calc-hist-item{padding:7px 10px;font-size:14px}
+
+/* 📅 Empresa (jan–dez): campos cabendo no iPhone 14 Pro Max, sem vazar.
+   O campo de data do iOS tem largura mínima própria — min-width:0 e
+   fonte menor fazem ele encolher dentro do cartão do mês. */
+.ultra-months{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:100%}
+.ultra-month{min-width:0;max-width:100%;overflow:hidden;padding:9px}
+.ultra-month label{min-width:0;margin:4px 0}
+.ultra-month input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:10px;font-size:15px}
+.ultra-month input[type="date"]{font-size:14px;padding:10px 6px;-webkit-appearance:none;appearance:none;text-align:center}
+input[type="date"],input[type="month"]{min-width:0;max-width:100%}
+.grid2 label{min-width:0}
+@media(max-width:430px){
+  .ultra-month{padding:8px}
+  .ultra-month input{padding:9px 8px;font-size:14px}
+  .ultra-month input[type="date"]{font-size:13px;padding:9px 2px}
+  .gaspar-actions button{font-size:13px;padding:10px 2px}
+}
