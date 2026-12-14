@@ -65,7 +65,7 @@ export default function LimiteFiscal({ data, extras, setExtras, master, notify }
   }
 
   return (
-    <div className="card fiscal-card">
+    <div className="card fiscal-card" id="limite-fiscal">
       <h3>🌡️ Limite anual do autônomo — barra do frio ao fogo</h3>
       <p className="hint">Quanto da sua renda <b>por conta própria</b> já entrou no ano, perto do limite de {brl(status.limitCents)}.
         Salário, diária e vale da empresa <b>não contam</b>.</p>
@@ -138,6 +138,39 @@ export default function LimiteFiscal({ data, extras, setExtras, master, notify }
       {FISCAL_SOURCES.map(([label, url]) => (
         <p key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></p>
       ))}
+    </div>
+  )
+}
+
+/** Destaque compacto na tela inicial: a barra 🥶🥵🔥 visível sem procurar. */
+export function LimiteFiscalResumo({ data, extras, master, onOpen }: {
+  data: AppData; extras: Extras; master: MasterData; onOpen: () => void
+}) {
+  const fiscal = normalizeFiscal(extras.fiscal)
+  const thisYear = new Date().getFullYear()
+  const year = thisYear >= 2027 ? thisYear : 2027
+  const totals = fiscalYearTotal(data.txs, master, fiscal, year)
+  const status = fiscalStatus(totals.totalCents, year, fiscal)
+  const pctShow = Math.min(100, status.pct)
+  return (
+    <div className="card fiscal-card fiscal-destaque">
+      <h3>🌡️ Limite anual {year} — reforma tributária</h3>
+      <div className="fiscal-head">
+        <span className="fiscal-face" aria-hidden>{status.emoji}</span>
+        <div>
+          <strong className="big-num">{status.pct.toFixed(status.pct > 0 && status.pct < 10 ? 1 : 0)}%</strong>
+          <p><b>{status.label}</b><br />
+            <span className="hint">{brl(totals.totalCents)} de {brl(status.limitCents)} de renda por conta própria
+              {status.zone === 'passou' ? ` · passou ${brl(totals.totalCents - status.limitCents)}` : ` · faltam ${brl(status.remainingCents)}`}. Salário não conta.</span></p>
+        </div>
+      </div>
+      <div className="fiscal-bar" role="progressbar" aria-valuenow={Math.round(pctShow)} aria-valuemin={0} aria-valuemax={100}
+        aria-label={`Limite anual ${year}: ${status.pct.toFixed(0)} por cento`}>
+        <span style={{ width: `${Math.max(pctShow, totals.totalCents > 0 ? 2 : 0)}%`, background: ZONE_COLOR[status.zone] }} />
+        {[25, 50, 80, 99].map((m) => <i key={m} style={{ left: `${m}%` }} title={`${m}%`} />)}
+      </div>
+      <div className="fiscal-scale"><span>🥶 frio</span><span>🙂</span><span>😅 metade</span><span>🥵 perto</span><span>🔥 99%</span></div>
+      <button className="primary big fiscal-open" onClick={onOpen}>📰 Ver regras, dicas e notícias online</button>
     </div>
   )
 }

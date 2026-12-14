@@ -87,6 +87,8 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
 
   return (
     <section>
+      <LimiteFiscal data={data} extras={extras} setExtras={setExtras} master={master} notify={notify} />
+
       <div className="card hero"><small>✨ 20 Melhorias</small><h2>KR Score {score.score}<span className="score-max">/1000</span></h2>
         {score.parts.map((p) => <div key={p.label} className="barrow"><span>{p.label}</span><div className="bar small"><span style={{ width: `${(p.points / p.max) * 100}%` }} /></div><b>{p.points}</b></div>)}
         <p className="hint">Calculado dos seus dados reais: reserva, mês, contas em dia e limite.</p>
@@ -95,8 +97,6 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
       <Gestao data={data} extras={extras} setExtras={setExtras} planning={planning} notify={notify} />
 
       <RadarCdi extras={extras} setExtras={setExtras} notify={notify} />
-
-      <LimiteFiscal data={data} extras={extras} setExtras={setExtras} master={master} notify={notify} />
 
       <Ideias40 data={data} extras={extras} setExtras={setExtras} master={master} planning={planning} notify={notify} />
 

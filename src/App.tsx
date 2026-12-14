@@ -22,6 +22,7 @@ import { supabase, supabaseConfigured } from './supabase'
 import { pullInbox, pushStateBackup, type CloudState } from './sync'
 import { capturePlace, freshTxsForPlace, placeAutoEnabled, placeLine, setPlaceAuto } from './local'
 import MeuDia from './MeuDia'
+import { LimiteFiscalResumo } from './LimiteFiscal'
 import { MEU_DIA_KEY, emptyMeuDia, normalizeMeuDia, type MeuDiaState } from './meudia'
 import { HERO_IMG } from './images'
 
@@ -237,11 +238,15 @@ export default function App() {
       <VideoLitePlayer notify={notify} />
 
       <main>
-        {tab === 'painel' && (settings.generalTheme === 'galaxy-os2'
-          ? <GalaxyOsHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
-          : ['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
-            ? <MasterHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
-            : <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />)}
+        {tab === 'painel' && <>
+          <LimiteFiscalResumo data={data} extras={extras} master={master}
+            onOpen={() => { go('melhorias'); window.setTimeout(() => document.getElementById('limite-fiscal')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80) }} />
+          {settings.generalTheme === 'galaxy-os2'
+            ? <GalaxyOsHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
+            : ['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
+              ? <MasterHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
+              : <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />}
+        </>}
         {tab === 'meudia' && <MeuDia state={meuDia} setState={setMeuDia} notify={notify} />}
         {tab === 'carteira' && <Carteira carteira={carteira} setCarteira={setCarteira} notify={notify} />}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} master={master} setMaster={setMaster} />}
@@ -1169,7 +1174,7 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
       </div>
       <div className="card">
         <h3>🔄 Atualização do app</h3>
-        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
+        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
         <button className="primary" onClick={async () => {
           try {
             if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))) }

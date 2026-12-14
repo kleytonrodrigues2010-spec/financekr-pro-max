@@ -9,7 +9,7 @@ const css: string = readFileSync(new URL('./styles.css', import.meta.url), 'utf8
 
 describe('atualização forçada — não segurar versão antiga no iPhone', () => {
   it('service worker: cache novo e navegação network-first', () => {
-    expect(sw).toContain("financekr-max-v12-20261214-meudia-gta-vida")
+    expect(sw).toContain("financekr-max-v13-20261214-limite-destaque")
     expect(sw).not.toContain("financekr-max-v2'")
     expect(sw).toContain("event.request.mode === 'navigate'")
     // network-first: fetch vem antes de responder com cache na navegação
@@ -62,5 +62,25 @@ describe('layout Gasparzinho + empresa cabendo no iPhone (14/12)', () => {
     expect(css).toContain('.ultra-months{grid-template-columns:repeat(2,minmax(0,1fr))')
     expect(css).toContain('.ultra-month input[type="date"]{font-size:14px')
     expect(css).toContain('input[type="date"],input[type="month"]{min-width:0;max-width:100%}')
+  })
+})
+
+
+describe('🌡️ barra do limite visível — destaque na tela inicial (14/12)', () => {
+  const melhorias: string = readFileSync(new URL('./Melhorias.tsx', import.meta.url), 'utf8')
+  const limite: string = readFileSync(new URL('./LimiteFiscal.tsx', import.meta.url), 'utf8')
+  it('resumo 🥶🥵🔥 na tela inicial com botão para regras e notícias', () => {
+    expect(app).toContain('LimiteFiscalResumo')
+    expect(app).toContain("getElementById('limite-fiscal')")
+    expect(limite).toContain('Limite anual {year} — reforma tributária')
+    expect(limite).toContain('Ver regras, dicas e notícias online')
+    expect(css).toContain('.fiscal-destaque{')
+  })
+  it('barra completa é o primeiro card de Melhorias, com notícias online', () => {
+    expect(melhorias.indexOf('<LimiteFiscal')).toBeLessThan(melhorias.indexOf('<small>✨ 20 Melhorias'))
+    expect(melhorias.match(/<LimiteFiscal /g)).toHaveLength(1)
+    expect(limite).toContain('id="limite-fiscal"')
+    expect(limite).toContain('Notícias online do assunto')
+    expect(limite).toContain('fetchFiscalNews')
   })
 })

@@ -614,6 +614,8 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
 .fiscal-scale{display:flex;justify-content:space-between;font-size:13px;opacity:.9;margin-bottom:8px}
 .fiscal-alert{border:1.5px solid #fb923c;background:rgba(251,146,60,.16);border-radius:14px;padding:12px;font-weight:700}
 .fiscal-card a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.fiscal-destaque{border:2px solid rgba(56,189,248,.65);box-shadow:0 0 22px rgba(56,189,248,.28),0 0 34px rgba(239,68,68,.16)}
+.fiscal-open{width:100%;margin-top:6px}
 
 /* 👻 Gasparzinho arrumado (14/12): painel centralizado na tela, tamanho
    pequeno/médio/grande em 3 colunas centralizadas, calculadora menor e
