@@ -396,7 +396,7 @@ export function resumoEvolucao(entries: EvolucaoEntry[], hojeISO: string) {
 export type ModoTreino = 'academia' | 'casa' | 'corrido' | 'recuperacao'
 export type Nivel = 'iniciante' | 'intermediario' | 'avancado'
 export type Desconforto = 'nenhum' | 'leve' | 'moderado' | 'agudo'
-export type Foco = 'emagrecimento' | 'massa' | 'joelho' | 'forca'
+export type Foco = 'equilibrio' | 'emagrecimento' | 'massa' | 'joelho' | 'forca'
 
 export const MODOS: { id: ModoTreino; nome: string; emoji: string; desc: string }[] = [
   { id: 'academia', nome: 'Academia completa', emoji: '🏋️', desc: 'Equipamentos da academia, treino completo' },
@@ -470,6 +470,7 @@ export function rotinaAjustada(ajuste: AjustePersonal): RotinaAjustada {
   } else if (ajuste.desconforto === 'leve') {
     avisos.push('🦵 Desconforto leve: treino normal com atenção — aquecimento caprichado e nada de impacto.')
   }
+  if (ajuste.foco === 'equilibrio') avisos.push('⚖️ Foco equilibrado — emagrecer + ganhar massa: musculação progressiva para segurar/construir músculo, cardio sem impacto no final, proteína em todas as refeições e sono. A balança pode descer devagar enquanto a cintura diminui e a força sobe: acompanhe medidas, fotos e cargas, não só o peso. Se usa remédio que reduz o apetite ou faz acompanhamento com nutricionista, mantenha as orientações deles e avise se faltar energia, enjoo ou perda rápida de força.')
   if (ajuste.foco === 'emagrecimento') avisos.push('🔥 Foco emagrecimento: mantenha o cardio no final de cada dia e descanso curto (30–60s) entre séries.')
   if (ajuste.foco === 'massa') avisos.push('💪 Foco massa: tente subir um pouquinho a carga ou 1 repetição por semana e capriche na proteína e no sono.')
   if (ajuste.foco === 'joelho') avisos.push('🦵 Foco joelho: os dias B e E são os mais importantes — não pule o fortalecimento.')

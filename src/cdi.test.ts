@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_CDI_BANKS, irRatePct, normalizeCdiBanks, parseBcbCdi, rankCdiBanks, simulateCdi, type CdiBank } from './cdi'
+import { DEFAULT_CDI_BANKS, irRatePct, normalizeCdiBanks, parseBcbCdi, piggyProjection, rankCdiBanks, simulateCdi, type CdiBank } from './cdi'
 
 const bank = (name: string, pctCdi: number): CdiBank => ({ id: name, name, product: 'CDB', pctCdi, note: '' })
 
@@ -45,5 +45,18 @@ describe('Radar CDI', () => {
     const ranked = rankCdiBanks([bank('Baixo', 90), bank('Alto', 120), bank('Sem taxa', 0), bank('Meio', 100)], 13.65, 50000, 0, 12)
     expect(ranked.map((r) => r.bank.name)).toEqual(['Alto', 'Meio', 'Baixo'])
     expect(rankCdiBanks([bank('A', 100)], 0, 50000, 0, 12)).toEqual([])
+  })
+})
+
+describe('🐷 Projeção do Porquinho por anos', () => {
+  it('anos 1–10 com aporte inicial + mensal + CDI, líquido de IR', () => {
+    const years = piggyProjection(5000000, 100000, 13.65, 100, 10) // exemplo da imagem: R$ 50 mil + R$ 1 mil/mês
+    expect(years).toHaveLength(10)
+    expect(years[0].investedCents).toBe(6200000)
+    expect(years[5].investedCents).toBe(12200000)
+    expect(years[5].netCents).toBeGreaterThan(years[5].investedCents)
+    expect(years[5].irPct).toBe(15)
+    for (let i = 1; i < 10; i++) expect(years[i].netCents).toBeGreaterThan(years[i - 1].netCents)
+    expect(piggyProjection(0, 0, 13.65, 100, 6).every((y) => y.netCents === 0)).toBe(true)
   })
 })

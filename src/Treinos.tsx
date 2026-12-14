@@ -5,6 +5,7 @@ import {
   type Foco, type ModoTreino, type Nivel, type TreinoObjetivoId,
 } from './treinos'
 import { todayISO } from './lib'
+import PersonalProMax from './PersonalProMax'
 import { formatDuration, searchCacheKey, searchYoutube, youtubeEmbedUrl, youtubeSearchUrl, type YoutubeResult } from './videolite'
 
 // 🏋️ Treinos com vídeo — emagrecimento, ganho de massa e fortalecimento do
@@ -13,7 +14,7 @@ import { formatDuration, searchCacheKey, searchYoutube, youtubeEmbedUrl, youtube
 // interna falhar, sobra o botão para abrir a busca oficial do YouTube.
 
 export default function Treinos({ notify }: { notify?: (m: string) => void }) {
-  const [objetivo, setObjetivo] = useState<TreinoObjetivoId>('joelho')
+  const [objetivo, setObjetivo] = useState<TreinoObjetivoId>('emagrecimento')
   const [aberto, setAberto] = useState<string | null>(null)
   const [resultados, setResultados] = useState<Record<string, YoutubeResult[]>>({})
   const [buscando, setBuscando] = useState<string | null>(null)
@@ -32,7 +33,7 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
   const [modo, setModo] = useState<ModoTreino>('academia')
   const [nivel, setNivel] = useState<Nivel>('iniciante')
   const [desconforto, setDesconforto] = useState<Desconforto>('moderado')
-  const [foco, setFoco] = useState<Foco>('joelho')
+  const [foco, setFoco] = useState<Foco>('equilibrio')
   const rotina = rotinaAjustada({ diasSemana, minutos, nivel, desconforto, foco, modo })
   const plano = planoSemanal({ objetivo, diasSemana, minutos, equipamento, dorJoelho: dor })
   const [evolucao, setEvolucao] = useState<EvolucaoEntry[]>(() => {
@@ -221,6 +222,7 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
             </select></label>
           <label>Foco principal
             <select value={foco} onChange={(e) => setFoco(e.target.value as Foco)}>
+              <option value="equilibrio">⚖️ Equilibrar: emagrecer + ganhar massa</option>
               <option value="emagrecimento">🔥 Emagrecer</option>
               <option value="massa">💪 Ganhar massa</option>
               <option value="joelho">🦵 Fortalecer o joelho</option>
@@ -268,6 +270,7 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
         ))}
         {!evolucao.length && <p className="hint">Nenhum treino registrado ainda — faça o primeiro e toque em “Fiz o treino de hoje”. 💪</p>}
       </div>
+      <PersonalProMax notify={notify} />
       <p className="hint">💡 Emagrecimento também depende de comida e sono; ganho de massa, de proteína e descanso. Dor forte, inchaço ou travamento no joelho = parar e procurar médico/fisioterapeuta.</p>
     </div>
   )

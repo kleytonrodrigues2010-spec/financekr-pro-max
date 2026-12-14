@@ -17,12 +17,14 @@ export interface GestaoState {
   challenge7Start: string
   challenge7Days: number[]
   cdiBanks: CdiBank[] // Radar CDI: %CDI editável por banco (informado por ele)
+  piggy: { initialCents:number; monthlyCents:number; pctCdi:number; years:number } // 🐷 projeção por anos (exemplo editável)
 }
 export const emptyGestao: GestaoState = {
   envelopes: {}, prices: [], vault: [], debtExtraCents: 0,
   autoBackup: true, lastBackupAt: '', challenge7Start: '', challenge7Days: [], cdiBanks: [],
+  piggy: { initialCents: 5000000, monthlyCents: 100000, pctCdi: 100, years: 6 }, // valores da imagem de exemplo, editáveis
 }
-export const normalizeGestao = (g?: Partial<GestaoState> | null): GestaoState => ({ ...emptyGestao, ...(g || {}) })
+export const normalizeGestao = (g?: Partial<GestaoState> | null): GestaoState => ({ ...emptyGestao, ...(g || {}), piggy: { ...emptyGestao.piggy, ...((g || {}).piggy || {}) } })
 
 const dayMs = 86400000
 export const daysBetween = (fromISO: string, toISO: string) =>

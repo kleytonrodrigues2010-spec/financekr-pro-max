@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { brl, parseMoney, uid } from './lib'
 import type { Extras } from './improvements'
 import { normalizeGestao } from './gestao'
-import { BCB_CDI_URL, normalizeCdiBanks, parseBcbCdi, rankCdiBanks, type CdiBank } from './cdi'
+import { BCB_CDI_URL, normalizeCdiBanks, parseBcbCdi, piggyProjection, rankCdiBanks, type CdiBank } from './cdi'
 
 interface Props { extras: Extras; setExtras: (e: Extras) => void; notify: (m: string) => void }
 
@@ -52,6 +52,11 @@ export default function RadarCdi({ extras, setExtras, notify }: Props) {
     () => rankCdiBanks(banks, cdiAnnualPct, initialCents, monthlyCents, monthsNum),
     [banks, cdiAnnualPct, initialCents, monthlyCents, monthsNum],
   )
+  const piggy = g.piggy
+  const setPiggy = (patch: Partial<typeof piggy>) => setExtras({ ...extras, gestao: { ...g, piggy: { ...piggy, ...patch } } })
+  const piggyYears = piggyProjection(piggy.initialCents, piggy.monthlyCents, cdiAnnualPct, piggy.pctCdi, 10)
+  const piggyChosen = piggyYears[Math.max(1, Math.min(10, piggy.years)) - 1]
+  const piggyMax = Math.max(1, ...piggyYears.map((y) => y.netCents))
   const best = ranked[0]
   const worst = ranked[ranked.length - 1]
 
@@ -92,6 +97,40 @@ export default function RadarCdi({ extras, setExtras, notify }: Props) {
           <div className="bar"><span style={{ width: `${best && best.netCents > 0 ? Math.round((r.netCents / best.netCents) * 100) : 0}%` }} /></div>
         </div>
       ))}
+
+      <div style={{ border: '2px solid rgba(255,105,180,.55)', borderRadius: 16, padding: 12, margin: '16px 0' }}>
+        <h3>🐷 Projeção do Porquinho — quanto vou juntar em anos?</h3>
+        <p className="hint">Igual à imagem: aporte inicial + aporte todo mês + rendimento do CDI, ano a ano. Os valores iniciais são o <b>exemplo da imagem</b> — troque pelos seus. Fica salvo neste aparelho e no seu backup.</p>
+        <div className="grid2">
+          <label>Aporte inicial (R$)<input inputMode="decimal" defaultValue={(piggy.initialCents/100).toFixed(2).replace('.',',')} key={`pi-${piggy.initialCents}`} onBlur={(e)=>setPiggy({initialCents:parseMoney(e.target.value)})} /></label>
+          <label>Aporte mensal (R$)<input inputMode="decimal" defaultValue={(piggy.monthlyCents/100).toFixed(2).replace('.',',')} key={`pm-${piggy.monthlyCents}`} onBlur={(e)=>setPiggy({monthlyCents:parseMoney(e.target.value)})} /></label>
+          <label>Rende quantos % do CDI?<input inputMode="decimal" value={piggy.pctCdi || ''} placeholder="100" onChange={(e)=>setPiggy({pctCdi:parseFloat(e.target.value.replace(',','.'))||0})} /></label>
+          <label>Meta em quantos anos?
+            <select value={piggy.years} onChange={(e)=>setPiggy({years:parseInt(e.target.value)||6})}>
+              {[1,2,3,4,5,6,7,8,9,10].map((y)=><option key={y} value={y}>{y} ano{y>1?'s':''}</option>)}
+            </select></label>
+        </div>
+        {cdiAnnualPct > 0 && piggyChosen ? <>
+          <p style={{fontSize:18}}>🐷 Em <b>{piggyChosen.year} ano{piggyChosen.year>1?'s':''}</b> você juntaria cerca de <b className="green">{brl(piggyChosen.netCents)}</b><br />
+          <small>Você colocou {brl(piggyChosen.investedCents)} do bolso · rendimento líquido estimado {brl(piggyChosen.profitNetCents)} (IR de {pct(piggyChosen.irPct)} já descontado se resgatar nesse ano) · CDI usado: {pct(cdiAnnualPct)} a.a. × {pct(piggy.pctCdi)} do CDI</small></p>
+          <div className="piggy-chart" aria-label="Gráfico da projeção do porquinho por ano">
+            {piggyYears.map((y)=>(
+              <button key={y.year} type="button" className={y.year===piggy.years?'piggy-col active':'piggy-col'} onClick={()=>setPiggy({years:y.year})} title={`${y.year} ano(s): ${brl(y.netCents)}`}>
+                <span className="piggy-value">{y.netCents>=10000000?`R$ ${Math.round(y.netCents/100000)} mil`:brl(y.netCents)}</span>
+                <span className="piggy-bar" style={{height:`${Math.max(4,Math.round((y.netCents/piggyMax)*100))}%`}} />
+                <span>{y.year}a</span>
+              </button>
+            ))}
+          </div>
+          {piggyYears.map((y)=>(
+            <div key={y.year} className="txrow" style={y.year===piggy.years?{fontWeight:800}:undefined}>
+              <span>{y.year===piggy.years?'🐷':'·'} Em {y.year} ano{y.year>1?'s':''}<br /><small>do bolso {brl(y.investedCents)} · rendimento líquido {brl(y.profitNetCents)}</small></span>
+              <b className="green">{brl(y.netCents)}</b>
+            </div>
+          ))}
+        </> : <p className="empty">Buscando o CDI… se não carregar, digite o CDI manual aqui em cima para ver a projeção.</p>}
+        <p className="hint">Estimativa com o CDI de hoje constante por todos os anos — na vida real o CDI sobe e desce, então o valor final muda. Não é promessa de rendimento.</p>
+      </div>
 
       <h3 style={{ marginTop: 16 }}>🏦 Meus bancos (% do CDI editável)</h3>
       {banks.map((b) => (

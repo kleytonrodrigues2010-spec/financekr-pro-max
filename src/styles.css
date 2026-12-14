@@ -571,3 +571,19 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
 .video-lite-close{min-width:58px;min-height:58px;font-size:18px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .video-lite-close:active{transform:scale(.94)}
 @media(max-width:430px){.video-minimize{min-width:132px;padding:14px 14px;font-size:16px}.video-lite-head strong{font-size:13px}}
+
+/* 🐷 Projeção do Porquinho: gráfico de barras 1–10 anos, cabe no iPhone */
+.piggy-chart{display:flex;align-items:flex-end;gap:4px;height:190px;margin:14px 0 8px;max-width:100%}
+.piggy-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:4px 1px;background:transparent;border:1px solid transparent;border-radius:10px;font-size:11px;color:inherit}
+.piggy-col.active{border-color:rgba(255,105,180,.8);background:rgba(255,105,180,.12);font-weight:800}
+.piggy-value{font-size:9px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.piggy-bar{display:block;width:100%;max-width:30px;min-height:4px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#ff9ecb,#ff4fa3)}
+/* KR PERSONAL PRO MAX */
+.personal-pro{max-width:100%;min-width:0;overflow:hidden;border-radius:18px;padding:12px;margin:14px 0;border:1.5px solid rgba(0,255,157,.4)}
+.personal-pro.theme-futebol{background:linear-gradient(160deg,rgba(0,90,40,.35),transparent)}
+.personal-pro.theme-corrida{background:linear-gradient(160deg,rgba(255,90,0,.32),transparent)}
+.personal-pro.theme-musculacao{background:linear-gradient(160deg,rgba(90,90,110,.4),transparent)}
+.personal-pro.theme-neon{background:linear-gradient(160deg,rgba(160,0,255,.32),rgba(0,220,255,.18))}
+.personal-pro textarea{width:100%;margin-top:5px;padding:12px;border-radius:12px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font-size:16px;box-sizing:border-box}
+.status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.status-grid>div{border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:9px;min-width:0}

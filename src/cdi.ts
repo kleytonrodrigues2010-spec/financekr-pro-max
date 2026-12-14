@@ -85,3 +85,15 @@ export function rankCdiBanks(
     .map((b) => simulateCdi(b, cdiAnnualPct, initialCents, monthlyCents, months))
     .sort((a, b) => b.netCents - a.netCents)
 }
+
+export interface PiggyYear { year:number; investedCents:number; grossCents:number; profitNetCents:number; irCents:number; irPct:number; netCents:number }
+/** 🐷 Projeção por anos (1–10): aporte inicial + mensal rendendo a % do CDI.
+ * Estimativa com CDI constante e IR se resgatar naquele ano; não é garantia. */
+export function piggyProjection(initialCents:number, monthlyCents:number, cdiAnnualPct:number, pctCdi:number, years=10): PiggyYear[] {
+  const total=Math.max(1,Math.min(10,Math.round(years)||10))
+  const bank:CdiBank={id:'porquinho',name:'Porquinho',product:'CDB / Caixinha',pctCdi:Math.max(0,pctCdi||0),note:''}
+  return Array.from({length:total},(_,i)=>{
+    const year=i+1; const sim=simulateCdi(bank,Math.max(0,cdiAnnualPct||0),initialCents,monthlyCents,year*12)
+    return {year,investedCents:sim.investedCents,grossCents:sim.grossCents,profitNetCents:sim.profitNetCents,irCents:sim.irCents,irPct:sim.irPct,netCents:sim.netCents}
+  })
+}
