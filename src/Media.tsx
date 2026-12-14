@@ -33,9 +33,9 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   const [playing, setPlaying] = useState(false)
   const [searching, setSearching] = useState(false)
   const [progress, setProgress] = useState('')
-  const [view, setView] = useState<'mini' | 'bar' | 'full'>(() => localStorage.getItem('kr-radio-minimizada') === '1' ? 'mini' : 'bar')
+  const [view, setView] = useState<'mini' | 'bar' | 'full'>(() => localStorage.getItem('kr-radio-minimizada-v2') === '0' ? 'bar' : 'mini')
   const setViewSave = (v: 'mini' | 'bar' | 'full') => {
-    setView(v); localStorage.setItem('kr-radio-minimizada', v === 'mini' ? '1' : '0')
+    setView(v); localStorage.setItem('kr-radio-minimizada-v2', v === 'mini' ? '1' : '0')
     if (v === 'mini') notify('📻 Rádio minimizada — continua tocando')
   }
   const [favorites, setFavorites] = useState<string[]>(() => loadJSON('kr-radio-favoritos', []))
@@ -523,7 +523,7 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
               </div>
             </div>
           )}
-          <p className="hint">➖ Minimizar some com o player da tela e a música continua tocando escondida em segundo plano — sobra só o botão ▶️ discreto para reabrir. Com a tela bloqueada o iOS/YouTube pode pausar — isso é limite do iPhone, não do FinanceKR.</p>
+          <p className="hint">➖ Minimizar some com o player da tela e a música continua tocando escondida em segundo plano — sobra só o ▶️ bem pequeno lá no topo, junto dos temas, para reabrir. Com a tela bloqueada o iOS/YouTube pode pausar — isso é limite do iPhone, não do FinanceKR.</p>
           <div className="row small">
             {busca.trim() && <a className="btnlink" href={youtubeSearchUrl(busca)} target="_blank" rel="noreferrer">Reserva: buscar no site do YouTube</a>}
             <a className="btnlink" href={VIDEO_LITE_APP_STORE_URL} target="_blank" rel="noreferrer">🍎 Instalar Video Lite (opcional)</a>

@@ -70,7 +70,7 @@ export const GENERAL_THEMES: [string, string][] = [
   ['gt-academy-roxo','🎓 Academy Roxo'],['gt-master','🏆 Master'],
   ['gt-90-vermelho','🥊 9.0 Vermelho / Street Fighter'],
 ]
-interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; homeToolsHidden?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro' }
+interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; homeToolsHidden?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro'; gasparSize?: 'pequeno' | 'medio' | 'grande' }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
 
 function load<T>(key: string, fallback: T): T {
@@ -89,7 +89,6 @@ export default function App() {
   const [master, setMaster] = useState<MasterData>(() => normalizeMaster(load(MASTER_KEY, emptyMaster)))
   const [carteira, setCarteira] = useState<CarteiraData>(() => normalizeCarteira(load(CARTEIRA_KEY, null)))
   const [planning, setPlanning] = useState<Planning>(() => seedPlanning(load(PLANNING_KEY, null)))
-  const [calc, setCalc] = useState(false)
   const [drawer, setDrawer] = useState(false)
   const [gaspar, setGaspar] = useState(false)
 
@@ -144,7 +143,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app layout-${extras.layout} theme-${theme.id}${theme.group === 'sazonal' ? ' theme-sazonal' : ''}${settings.generalTheme && settings.generalTheme !== 'classico' ? ` ${settings.generalTheme}` : ''}`}>
+    <div className={`app gaspar-${settings.gasparSize || 'medio'} layout-${extras.layout} theme-${theme.id}${theme.group === 'sazonal' ? ' theme-sazonal' : ''}${settings.generalTheme && settings.generalTheme !== 'classico' ? ` ${settings.generalTheme}` : ''}`}>
       <header className="topbar">
         {history.length > 0 ? <button className="iconbtn" onClick={back} aria-label="Voltar">←</button> : <button className="iconbtn" onClick={() => setDrawer(true)} aria-label="Abrir menu">☰</button>}
         <div>
@@ -193,9 +192,7 @@ export default function App() {
         </div>
       )}
 
-      {gaspar && <Gasparzinho data={data} setData={setData} extras={extras} sound={settings.sound} notify={notify} close={() => setGaspar(false)} go={go} />}
-      {calc && <Calculator close={() => setCalc(false)} />}
-      <button className="calc-fab" onClick={() => setCalc(!calc)} aria-label="Calculadora">🧮</button>
+      {gaspar && <Gasparzinho data={data} setData={setData} extras={extras} setExtras={setExtras} sound={settings.sound} notify={notify} close={() => setGaspar(false)} go={go} size={settings.gasparSize || 'medio'} setSize={(gasparSize) => { setSettings({ ...settings, gasparSize }); notify(`👻 Gasparzinho ${gasparSize} — tamanho salvo`) }} />}
       <button className="gaspar-fab" onClick={() => setGaspar(!gaspar)} aria-label="Gasparzinho IA">👻</button>
 
       <nav className="bottomnav">
@@ -569,14 +566,6 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
   )
 }
 
-function Calculator({ close }: { close: () => void }) {
-  const [expr, setExpr] = useState('')
-  const result = (() => { try { const clean = expr.replace(/[^0-9+\-*/.() ]/g, ''); if (!clean.trim()) return ''; const v = Function('"use strict"; return (' + clean + ')')() as number; return Number.isFinite(v) ? String(Math.round(v * 100) / 100) : 'erro' } catch { return '…' } })()
-  return <div className="gaspar-panel card"><div className="txrow"><strong>🧮 Calculadora</strong><button onClick={close}>Fechar</button></div>
-    <input value={expr} onChange={(e) => setExpr(e.target.value)} placeholder="Ex.: 320 + 450 * 2" inputMode="decimal" />
-    <p className="big-num">{result}</p></div>
-}
-
 function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: AppData) => void; sound: boolean; notify: (m: string) => void }) {
   const [type, setType] = useState<TxType>('despesa')
   const [description, setDescription] = useState('')
@@ -749,7 +738,7 @@ function Expenses({ data, setData, sound, notify }: { data: AppData; setData: (d
           <div key={tx.id} className="card txrow">
             <div className="txmain">
               <strong>{tx.description}</strong>
-              <small>{tx.category} · {tx.date.split('-').reverse().join('/')}{tx.dueDate ? ` · vence ${tx.dueDate.split('-').reverse().join('/')}` : ''}</small>
+              <small>{tx.category} · {tx.date.split('-').reverse().join('/')}{tx.dueDate ? ` · vence ${(tx.dueDate || tx.date).split('-').reverse().join('/')}` : ''}</small>
               {tx.type === 'despesa' && <small className={statusLabel[st][1]}>{statusLabel[st][0]}</small>}
               {tx.type === 'transferencia' && <small>🔁 Transferência interna</small>}
             </div>
@@ -1066,9 +1055,93 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, p
   )
 }
 
-function Gasparzinho({ data, setData, extras, sound, notify, close, go }: {
-  data: AppData; setData: (d: AppData) => void; extras: Extras; sound: boolean
+
+/** Calculadora bonita dentro do Gasparzinho: histórico salvo automático ao
+ *  tocar no = e lembrete de conta a partir do resultado. */
+function GasparCalculator({ data, setData, extras, setExtras, sound, notify }: {
+  data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void
+  sound: boolean; notify: (m: string) => void
+}) {
+  const [expr, setExpr] = useState('')
+  const [remindName, setRemindName] = useState('')
+  const [remindDate, setRemindDate] = useState(todayISO())
+  const history = extras.calcHistory || []
+  const evaluate = (e: string): number | null => {
+    try {
+      const clean = e.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/').replace(/[^0-9+\-*/.() ]/g, '')
+      if (!clean.trim() || /[+\-*/.(]$/.test(clean.trim())) return null
+      const v = Function('"use strict"; return (' + clean + ')')() as number
+      return Number.isFinite(v) ? Math.round(v * 100) / 100 : null
+    } catch { return null }
+  }
+  const result = evaluate(expr)
+  const equals = () => {
+    if (result === null) { notify('🧮 Monta a conta primeiro, ex.: 320 + 450'); return }
+    const entry = { id: uid(), expr: expr.trim(), result, at: new Date().toISOString() }
+    // Salva automático no histórico (sem duplicar a mesma conta seguida)
+    if (history[0]?.expr !== entry.expr || history[0]?.result !== entry.result) {
+      setExtras({ ...extras, calcHistory: [entry, ...history].slice(0, 30) })
+    }
+    setExpr(String(result).replace('.', ','))
+    if (sound) playSound('moedas')
+    notify(`🧮 ${entry.expr} = ${brl(Math.round(result * 100))} · salvo no histórico`)
+  }
+  const remind = () => {
+    if (result === null || result <= 0) { notify('🧮 Faz a conta primeiro para criar o lembrete'); return }
+    const cents = Math.round(result * 100)
+    const tx: Tx = {
+      id: uid(), type: 'despesa', description: remindName.trim() || 'Conta da calculadora',
+      category: 'Contas', amountCents: cents, date: remindDate || todayISO(),
+      dueDate: remindDate || todayISO(), paid: false, createdAt: new Date().toISOString(),
+    }
+    setData({ ...data, txs: [tx, ...data.txs] })
+    if (sound) playSound('sininho')
+    notify(`🔔 Lembrete criado: ${tx.description} · ${brl(cents)} · vence ${(tx.dueDate || tx.date).split('-').reverse().join('/')}`)
+    setRemindName('')
+  }
+  const keys = ['C', '(', ')', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '0', ',', '⌫', '=']
+  const press = (k: string) => {
+    if (k === 'C') setExpr('')
+    else if (k === '⌫') setExpr(expr.slice(0, -1))
+    else if (k === '=') equals()
+    else setExpr(expr + k)
+  }
+  return (
+    <div className="gaspar-calc">
+      <strong>🧮 Calculadora do Gasparzinho</strong>
+      <div className="calc-display" aria-live="polite">
+        <span>{expr || '0'}</span>
+        <b>{result !== null ? brl(Math.round(result * 100)) : '—'}</b>
+      </div>
+      <div className="calc-keys">
+        {keys.map((k) => (
+          <button key={k} className={k === '=' ? 'calc-eq' : '÷×-+'.includes(k) ? 'calc-op' : ''} onClick={() => press(k)} aria-label={`Tecla ${k}`}>{k}</button>
+        ))}
+      </div>
+      <div className="calc-remind">
+        <input value={remindName} onChange={(e) => setRemindName(e.target.value)} placeholder="Nome da conta (ex.: Enel)" aria-label="Nome da conta do lembrete" />
+        <input type="date" value={remindDate} onChange={(e) => setRemindDate(e.target.value)} aria-label="Data de vencimento do lembrete" />
+        <button className="primary" onClick={remind}>🔔 Criar lembrete de conta</button>
+      </div>
+      {history.length > 0 && (
+        <div className="calc-history">
+          <div className="txrow"><small>🕘 Histórico salvo automático</small>
+            <button onClick={() => setExtras({ ...extras, calcHistory: [] })}>Limpar</button></div>
+          {history.slice(0, 8).map((h) => (
+            <button key={h.id} className="calc-hist-item" onClick={() => setExpr(String(h.result).replace('.', ','))}>
+              <span>{h.expr}</span><b>{brl(Math.round(h.result * 100))}</b>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Gasparzinho({ data, setData, extras, setExtras, sound, notify, close, go, size, setSize }: {
+  data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; sound: boolean
   notify: (m: string) => void; close: () => void; go: (t: Tab) => void
+  size: 'pequeno' | 'medio' | 'grande'; setSize: (s: 'pequeno' | 'medio' | 'grande') => void
 }) {
   const [text, setText] = useState('')
   const month = monthKey(todayISO())
@@ -1089,10 +1162,17 @@ function Gasparzinho({ data, setData, extras, sound, notify, close, go }: {
   return (
     <div className="gaspar-panel card">
       <div className="txrow"><strong>👻 Gasparzinho IA</strong><button onClick={close}>Fechar</button></div>
+      <div className="gaspar-size" role="group" aria-label="Tamanho do Gasparzinho flutuante">
+        <small>👻 Tamanho flutuante:</small>
+        {([['pequeno','Pequeno'],['medio','Médio'],['grande','Grande']] as const).map(([v,label]) => (
+          <button key={v} className={size === v ? 'primary' : ''} aria-pressed={size === v} onClick={() => setSize(v)}>{label}</button>
+        ))}
+      </div>
       <p className="hint">KR Score <b>{score}/1000</b> · pode gastar <b>{brl(salary.perDayCents)}/dia</b> até o salário.</p>
       <label>Lançamento rápido<input value={text} onChange={(e) => setText(e.target.value)} placeholder="@KR gasolina 40  ou  @FinanceKRPRO gastei 23,50 no Uber" /></label>
       <div className="row"><button className="primary" onClick={launch}>Salvar 🔊</button>
         <button onClick={() => { go('melhorias'); close() }}>✨ 20 Melhorias</button></div>
+      <GasparCalculator data={data} setData={setData} extras={extras} setExtras={setExtras} sound={sound} notify={notify} />
     </div>
   )
 }

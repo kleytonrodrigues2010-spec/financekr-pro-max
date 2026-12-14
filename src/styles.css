@@ -523,3 +523,37 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
   .bottomnav button{font-size:18px;padding:7px 1px}
   .bottomnav button small{font-size:10px}
 }
+
+/* Ícones bem pequenos no topo, junto do botão de temas 🎨 — fora da parte
+   inferior, sem atrapalhar fantasminha, calculadora nem barra de navegação.
+   Ordem da direita p/ esquerda: 🎨 temas · ▶️ YouTube · 📻 rádio. */
+.topbar>div{padding-right:78px;min-width:0}
+.radio-mini,.video-fab{position:fixed;top:calc(16px + var(--safe-top));bottom:auto;width:32px;height:32px;font-size:15px;z-index:40;padding:0;display:grid;place-items:center}
+.video-fab{right:calc(62px + var(--safe-right))}
+.radio-mini{left:auto;right:calc(100px + var(--safe-right))}
+.radio-mini-dot{top:3px;right:3px;width:7px;height:7px}
+.video-lite.mini{top:calc(16px + var(--safe-top));right:calc(62px + var(--safe-right));bottom:auto;transform-origin:top right}
+/* Gasparzinho flutuante: tamanho pequeno/médio/grande (salvo nas configurações) */
+.gaspar-pequeno .gaspar-fab{width:44px;height:44px;font-size:22px}
+.gaspar-pequeno .calc-fab{right:calc(70px + var(--safe-right))}
+.gaspar-medio .gaspar-fab{width:62px;height:62px;font-size:32px}
+.gaspar-grande .gaspar-fab{width:82px;height:82px;font-size:44px}
+.gaspar-grande .calc-fab{right:calc(108px + var(--safe-right))}
+.gaspar-size{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.gaspar-size button{padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700}
+/* Calculadora bonita dentro do Gasparzinho (sem botão flutuante feio) */
+.gaspar-panel{max-height:calc(100dvh - 190px);overflow-y:auto}
+.gaspar-calc{margin-top:14px;border:1.5px solid color-mix(in srgb,var(--accent) 60%,transparent);border-radius:18px;padding:12px;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 18%,transparent),rgba(5,8,22,.35));display:grid;gap:10px}
+.calc-display{background:rgba(0,0,0,.4);border-radius:14px;padding:10px 14px;display:grid;gap:2px;text-align:right}
+.calc-display span{font-size:15px;color:var(--muted);min-height:20px;overflow-wrap:anywhere}
+.calc-display b{font-size:28px;line-height:1.1}
+.calc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.calc-keys button{padding:13px 0;border-radius:14px;font-size:18px;font-weight:800;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:inherit}
+.calc-keys button:active{transform:scale(.95)}
+.calc-keys .calc-op{background:color-mix(in srgb,var(--accent2) 35%,transparent)}
+.calc-keys .calc-eq{background:linear-gradient(135deg,#00ff9d,#00c2ff);color:#04150c;border:0}
+.calc-remind{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+.calc-remind .primary{grid-column:1/-1;padding:12px;border-radius:14px;font-weight:800}
+.calc-history{display:grid;gap:6px}
+.calc-hist-item{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:inherit;text-align:left}
+.calc-hist-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

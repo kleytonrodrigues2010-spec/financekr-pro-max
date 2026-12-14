@@ -5,17 +5,19 @@ import { emptyIdeias20, type Ideias20State } from './ideias20'
 export interface DocItem { id: string; name: string; expires: string }
 export interface Coupon { id: string; name: string; code: string; expires: string }
 export interface Room { id: string; name: string; budgetCents: number; spentCents: number }
+export interface CalcEntry { id: string; expr: string; result: number; at: string }
 export type LayoutId = 'cards' | 'lista' | 'minimalista' | 'compacto' | 'premium' | 'desktop'
 export interface Extras {
   monthlyLimitCents: number; salaryDay: number; hourlyCents: number
   docs: DocItem[]; coupons: Coupon[]; rooms: Room[]
   challengeWeeks: number[]; motoKm: number; motoNextReviewKm: number; layout: LayoutId
   gestao: GestaoState
+  calcHistory: CalcEntry[]
   ideias20: Ideias20State
 }
 export const emptyExtras: Extras = {
   monthlyLimitCents: 0, salaryDay: 5, hourlyCents: 0,
-  docs: [], coupons: [], rooms: [], challengeWeeks: [], motoKm: 0, motoNextReviewKm: 0, layout: 'premium', gestao: emptyGestao, ideias20: emptyIdeias20,
+  docs: [], coupons: [], rooms: [], challengeWeeks: [], motoKm: 0, motoNextReviewKm: 0, layout: 'premium', gestao: emptyGestao, calcHistory: [], ideias20: emptyIdeias20,
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))

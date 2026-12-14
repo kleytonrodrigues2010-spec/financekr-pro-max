@@ -101,10 +101,11 @@ describe('YouTube Video Lite direto no app', () => {
     expect(mini).toContain('pointer-events:none')
     expect(mini).toContain('transform:scale(.01)')
     expect(mini).not.toContain('display:none')
-    // Play discreto acima do fantasminha (bottom:96 + 62px), não em cima dele nem da barra inferior
-    const fab = css.match(/\.video-fab\{[^}]+\}/)?.[0] ?? ''
-    expect(fab).toContain('bottom:170px')
-    expect(fab).toContain('width:44px')
+    // Play bem pequeno no topo, junto do painel de temas, fora da parte inferior
+    const fab = css.match(/\.video-fab\.top-icon|\.radio-mini,\.video-fab\{[^}]+\}/)?.[0] ?? ''
+    expect(css).toContain('.radio-mini,.video-fab{position:fixed;top:calc(16px + var(--safe-top));bottom:auto;width:32px;height:32px')
+    expect(css).toContain('.video-fab{right:calc(62px + var(--safe-right))}')
+    expect(css).toContain('.radio-mini{left:auto;right:calc(100px + var(--safe-right))}')
     // Iframe segue montado no mini (mesma key) e o play reabre
     expect(media).toContain("view === 'mini' && (")
     expect(media).toContain('video-fab playing')
