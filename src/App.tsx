@@ -1050,6 +1050,18 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, p
         </div>
         <p className="hint">No iPhone instalado na Tela de Início, o Face ID do aparelho protege a abertura. Face ID dentro do app só existe em app de loja.</p>
       </div>
+      <div className="card">
+        <h3>🔄 Atualização do app</h3>
+        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
+        <button className="primary" onClick={async () => {
+          try {
+            if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))) }
+            const reg = await navigator.serviceWorker?.getRegistration()
+            await reg?.update()
+          } catch { /* segue para recarregar */ }
+          window.location.reload()
+        }}>🔄 Atualizar agora</button>
+      </div>
       <p className="hint center">FINANCEKR PRO MAX · Galaxy OS 2027–2030 · Fase 1 + 20 Melhorias 👻</p>
     </section>
   )
