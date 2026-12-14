@@ -179,6 +179,7 @@ export interface CloudState {
   planning2027: Planning2027
   carteira: Carteira
   settings?: unknown
+  meuDia?: unknown
   radio?: Record<string, string | null>
 }
 

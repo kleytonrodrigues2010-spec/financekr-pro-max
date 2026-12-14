@@ -50,8 +50,8 @@ describe('Cofrinho 2027 painel + 5 layouts novos', () => {
     expect(COFRINHO_2027_POTS[11].goalCents).toBe(120000)
     expect(cofrinho2027Totals(COFRINHO_2027_POTS).goalCents).toBe(780000)
   })
-  it('17 layouts gerais incluindo os 5 novos', () => {
-    expect(GENERAL_THEMES).toHaveLength(17)
+  it('19 layouts gerais incluindo GTA Neon e Vida Fitness Academy Plus', () => {
+    expect(GENERAL_THEMES).toHaveLength(19)
     const ids = GENERAL_THEMES.map(([id]) => id)
     for (const id of ['gt-galaxy-premium', 'gt-azul-neon', 'gt-academy-roxo', 'gt-master', 'gt-90-vermelho'])
       expect(ids).toContain(id)

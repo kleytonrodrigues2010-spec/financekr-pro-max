@@ -655,3 +655,54 @@ input[type="date"],input[type="month"]{min-width:0;max-width:100%}
   .ultra-month input[type="date"]{font-size:13px;padding:9px 2px}
   .gaspar-actions button{font-size:13px;padding:10px 2px}
 }
+
+/* ☀️ Meu Dia + barra inferior com mais opções + capa premium (14/12) */
+.bottomnav{overflow-x:auto;scrollbar-width:none}
+.bottomnav::-webkit-scrollbar{display:none}
+.bottomnav button{min-width:52px}
+.bottomnav button small{white-space:nowrap;font-size:10px}
+.cover-4k{position:relative;overflow:hidden;padding:0;min-height:210px;display:flex;flex-direction:column;justify-content:flex-end}
+.cover-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 62%;filter:saturate(1.15) contrast(1.06)}
+.cover-4k .theme-scene{position:absolute;inset:0;width:100%;height:100%;opacity:.28;mix-blend-mode:screen}
+.cover-4k h2,.cover-4k p,.cover-4k small{position:relative;z-index:1;margin-left:20px;margin-right:20px;text-shadow:0 2px 14px rgba(0,0,0,.85)}
+.cover-4k h2{margin-top:118px;font-size:36px;letter-spacing:.01em}
+.cover-4k small{margin-bottom:20px}
+.cover-4k::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,4,28,.88) 0%,rgba(10,4,28,.45) 52%,transparent 82%),linear-gradient(0deg,rgba(5,2,18,.75),transparent 55%)}
+.meudia-hero{background:linear-gradient(150deg,#1b1038,#2a1650 60%,#3b1d63);color:#f5efff;border:1.5px solid #c9a22788;text-align:center}
+.meudia-hero small{letter-spacing:.18em;color:#e8cf8a}
+.meudia-hero h2{margin:6px 0;font-size:32px}
+.meudia-habits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.meudia-habit{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 8px;border-radius:18px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text)}
+.meudia-habit span{font-size:26px}.meudia-habit small{font-size:15px;font-weight:700}.meudia-habit b{font-size:11px;color:var(--muted)}
+.meudia-habit.active{border-color:#c9a227;background:linear-gradient(135deg,#3a2a08,#57400d);color:#fff7dd}
+.meudia-task{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+.meudia-task>div{flex:1;min-width:0}.meudia-task small{display:block;color:var(--muted)}
+.meudia-task.done strong{text-decoration:line-through;opacity:.65}
+.meudia-check{font-size:24px;background:transparent;border:none;padding:4px}
+.meudia-water{align-items:center;flex-wrap:wrap;margin-top:14px}
+
+/* 🌴 GTA Neon — painel Vice City tela inteira (14/12) */
+.gt-gta-neon{background:radial-gradient(900px 520px at 85% -10%,#ff2ea666,transparent 65%),radial-gradient(760px 460px at -10% 30%,#00e5ff44,transparent 65%),linear-gradient(180deg,#1b0533 0%,#2d0a52 45%,#0b0620 100%);color:#fdf4ff}
+.gt-gta-neon .topbar{background:rgba(20,4,42,.78);backdrop-filter:blur(16px);border-bottom:2px solid #ff2ea6;box-shadow:0 0 22px #ff2ea655}
+.gt-gta-neon .card,.gt-gta-neon .resumo,.gt-gta-neon .hero{background:linear-gradient(150deg,rgba(45,10,82,.92),rgba(18,6,44,.94));border:1.5px solid #ff2ea6aa;border-radius:24px;box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 20px #ff2ea644,inset 0 0 0 1px #00e5ff33;color:#fdf4ff}
+.gt-gta-neon .cover{border:2px solid #00e5ff;box-shadow:0 0 30px #ff2ea688,0 0 18px #00e5ff66}
+.gt-gta-neon .bottomnav{left:10px;right:10px;bottom:10px;border-radius:999px;border:1.5px solid #ff2ea6;background:rgba(16,3,36,.92);box-shadow:0 16px 40px rgba(0,0,0,.65),0 0 26px #ff2ea677}
+.gt-gta-neon .bottomnav button.active{color:#fff;background:linear-gradient(90deg,#ff2ea6,#a855f7);border-radius:999px;box-shadow:0 0 16px #ff2ea6}
+.gt-gta-neon .primary{background:linear-gradient(90deg,#ff2ea6,#00e5ff);color:#0b0620;font-weight:900;border:none}
+.gt-gta-neon .bar span{background:linear-gradient(90deg,#00e5ff,#ff2ea6)}
+.gt-gta-neon main{padding-bottom:112px}
+.gt-gta-neon .drawer{background:linear-gradient(180deg,#2d0a52,#12042c);border-right:2px solid #ff2ea6}
+
+/* 💚 Vida Fitness & Academy Plus — tela inteira (14/12) */
+.gt-vida-fitness-academy{background:radial-gradient(900px 520px at 85% -10%,#22c55e44,transparent 65%),radial-gradient(760px 460px at -10% 30%,#a855f744,transparent 65%),linear-gradient(180deg,#061a12 0%,#0a2418 45%,#120826 100%);color:#eafff3}
+.gt-vida-fitness-academy .topbar{background:rgba(6,26,18,.8);backdrop-filter:blur(16px);border-bottom:2px solid #22c55e;box-shadow:0 0 22px #22c55e44}
+.gt-vida-fitness-academy .card,.gt-vida-fitness-academy .resumo,.gt-vida-fitness-academy .hero{background:linear-gradient(150deg,rgba(13,43,30,.94),rgba(24,10,52,.94));border:1.5px solid #22c55e88;border-radius:24px;box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 18px #22c55e33,inset 0 0 0 1px #a855f733;color:#eafff3}
+.gt-vida-fitness-academy .cover{border:2px solid #22c55e;box-shadow:0 0 28px #22c55e55,0 0 16px #a855f755}
+.gt-vida-fitness-academy .bottomnav{left:10px;right:10px;bottom:10px;border-radius:26px;border:1.5px solid #22c55e;background:rgba(5,22,15,.94);box-shadow:0 16px 40px rgba(0,0,0,.65),0 0 24px #22c55e55}
+.gt-vida-fitness-academy .bottomnav button.active{color:#04150c;background:linear-gradient(90deg,#22c55e,#a3e635);border-radius:18px;font-weight:900}
+.gt-vida-fitness-academy .primary{background:linear-gradient(90deg,#22c55e,#a855f7);color:#fff;font-weight:900;border:none}
+.gt-vida-fitness-academy .bar span{background:linear-gradient(90deg,#22c55e,#a855f7)}
+.gt-vida-fitness-academy main{padding-bottom:112px}
+.gt-vida-fitness-academy .drawer{background:linear-gradient(180deg,#0d2b1e,#160a33);border-right:2px solid #22c55e}
+.prioridades-2027{border:1.5px solid #f5c51888}
+.prioridade.destaque{background:linear-gradient(120deg,rgba(245,197,24,.16),rgba(34,197,94,.14));border-radius:16px;padding-left:10px;padding-right:10px}

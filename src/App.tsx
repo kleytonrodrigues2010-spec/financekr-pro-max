@@ -21,6 +21,9 @@ import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, 
 import { supabase, supabaseConfigured } from './supabase'
 import { pullInbox, pushStateBackup, type CloudState } from './sync'
 import { capturePlace, freshTxsForPlace, placeAutoEnabled, placeLine, setPlaceAuto } from './local'
+import MeuDia from './MeuDia'
+import { MEU_DIA_KEY, emptyMeuDia, normalizeMeuDia, type MeuDiaState } from './meudia'
+import { HERO_IMG } from './images'
 
 const DATA_KEY = 'financekr-max-data-v1'
 const SETTINGS_KEY = 'financekr-max-settings-v1'
@@ -59,7 +62,7 @@ const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 const PLANNING_KEY = 'financekr-max-planning2027-v1'
 const CARTEIRA_KEY = 'financekr-carteira-v1'
-type Tab = 'carteira' | 'painel' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
+type Tab = 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
 
 export const GENERAL_THEMES: [string, string][] = [
   ['classico','👑 Clássico Galaxy Premium'],['galaxy-os2','🌌 Galaxy OS'],
@@ -71,6 +74,7 @@ export const GENERAL_THEMES: [string, string][] = [
   ['gt-galaxy-premium','🌌 Galaxy Premium'],['gt-azul-neon','💙 Azul Neon'],
   ['gt-academy-roxo','🎓 Academy Roxo'],['gt-master','🏆 Master'],
   ['gt-90-vermelho','🥊 9.0 Vermelho / Street Fighter'],
+  ['gt-gta-neon','🌴 GTA Neon — Painel Vice City'],['gt-vida-fitness-academy','💚 Vida Fitness & Academy Plus'],
 ]
 interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; homeToolsHidden?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro'; gasparSize?: 'pequeno' | 'medio' | 'grande' }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
@@ -91,6 +95,7 @@ export default function App() {
   const [master, setMaster] = useState<MasterData>(() => normalizeMaster(load(MASTER_KEY, emptyMaster)))
   const [carteira, setCarteira] = useState<CarteiraData>(() => normalizeCarteira(load(CARTEIRA_KEY, null)))
   const [planning, setPlanning] = useState<Planning>(() => seedPlanning(load(PLANNING_KEY, null)))
+  const [meuDia, setMeuDia] = useState<MeuDiaState>(() => normalizeMeuDia(load(MEU_DIA_KEY, emptyMeuDia)))
   const [drawer, setDrawer] = useState(false)
   const [gaspar, setGaspar] = useState(false)
   // Ponte WhatsApp → app: só funciona logado no Supabase (e-mail/senha).
@@ -121,6 +126,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras)) }, [extras])
   useEffect(() => { localStorage.setItem(MASTER_KEY, JSON.stringify(master)) }, [master])
   useEffect(() => { localStorage.setItem(CARTEIRA_KEY, JSON.stringify(carteira)) }, [carteira])
+  useEffect(() => { localStorage.setItem(MEU_DIA_KEY, JSON.stringify(meuDia)) }, [meuDia])
   useEffect(() => { localStorage.setItem(PLANNING_KEY, JSON.stringify(planning)) }, [planning])
   useEffect(() => {
     const r = document.documentElement.style
@@ -205,7 +211,7 @@ export default function App() {
       const state: CloudState = {
         app: 'financekr-pro-max', version: 9, exportedAt: new Date().toISOString(),
         radio: Object.fromEntries(['kr-radio-favoritos', 'kr-radio-historico', 'kr-radio-last', 'kr-radio-volume', 'kr-radio-ducking', 'kr-radio-custom'].map((k) => [k, localStorage.getItem(k)])),
-        data, extras, master, planning2027: planning, carteira, settings,
+        data, extras, master, planning2027: planning, carteira, settings, meuDia,
       }
       pushStateBackup(client, syncUserId, state).catch(() => { /* tenta na próxima mudança */ })
     }, 2000)
@@ -236,6 +242,7 @@ export default function App() {
           : ['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
             ? <MasterHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
             : <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />)}
+        {tab === 'meudia' && <MeuDia state={meuDia} setState={setMeuDia} notify={notify} />}
         {tab === 'carteira' && <Carteira carteira={carteira} setCarteira={setCarteira} notify={notify} />}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} master={master} setMaster={setMaster} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
@@ -245,7 +252,7 @@ export default function App() {
         {tab === 'master' && <Master data={data} setData={setData} master={master} setMaster={setMaster} sound={settings.sound} notify={notify} />}
         {tab === 'planejamento2027' && <Planning2027 data={data} setData={setData} master={master} planning={planning} setPlanning={setPlanning} sound={settings.sound} notify={notify} />}
         {tab === 'ajustes' && (
-          <SettingsScreen data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} planning={planning} setPlanning={setPlanning} carteira={carteira} setCarteira={setCarteira} settings={settings} setSettings={setSettings}
+          <SettingsScreen meuDia={meuDia} setMeuDia={setMeuDia} data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} planning={planning} setPlanning={setPlanning} carteira={carteira} setCarteira={setCarteira} settings={settings} setSettings={setSettings}
             userEmail={userEmail} syncInfo={syncInfo} notify={notify}
             onLock={() => { setUnlocked(false); setHistory([]); setTab('painel') }} />
         )}
@@ -258,7 +265,7 @@ export default function App() {
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
-            {([['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
+            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
             ))}
             <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>
@@ -270,12 +277,17 @@ export default function App() {
       <button className="gaspar-fab" onClick={() => setGaspar(!gaspar)} aria-label="Gasparzinho IA">👻</button>
 
       <nav className="bottomnav">
-        {([['painel', '🏠', 'Início'], ['contas', '🏦', 'Contas'], ['lancar', '➕', 'Lançar'], ['caixinhas', '🎯', 'Metas']] as [Tab, string, string][]).map(([t, icon, label]) => (
-          <button key={t} className={tab === t ? 'active' : ''} onClick={() => go(t)}>
+        {(settings.generalTheme === 'gt-gta-neon'
+          ? [['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','📊','Relatórios'],['meudia','🌴','Meu Dia'],['master','🎓','Academy'],['ajustes','☁️','Backup']] as [Tab,string,string][]
+          : settings.generalTheme === 'gt-vida-fitness-academy'
+            ? [['painel','🏠','Início'],['master','💚','Fitness'],['melhorias','🎓','Academy'],['meudia','📅','Agenda'],['caixinhas','🎯','Metas'],['lancar','➕','Lançamento']] as [Tab,string,string][]
+            : [['painel','🏠','Início'],['meudia','☀️','Meu Dia'],['contas','🏦','Contas'],['lancar','➕','Lançar'],['caixinhas','🎯','Metas'],['melhorias','✨','Melhorias']] as [Tab,string,string][]
+        ).map(([t, icon, label]) => (
+          <button key={t+label} className={tab === t ? 'active' : ''} onClick={() => go(t)}>
             <span>{icon}</span><small>{label}</small>
           </button>
         ))}
-        <button className={drawer ? 'active' : ''} onClick={() => setDrawer(true)}><span>☰</span><small>Menu</small></button>
+        <button className={drawer ? 'active' : ''} onClick={() => setDrawer(true)}><span>☰</span><small>{settings.generalTheme === 'gt-gta-neon' ? 'Mais' : 'Menu'}</small></button>
       </nav>
     </div>
   )
@@ -521,7 +533,8 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
   return (
     <section>
       {theme.cover === 'mapa-master-galaxy' && <MapaMasterGalaxyCover />}
-      <div className="cover">
+      <div className="cover cover-4k">
+        <img className="cover-hero-img" src={HERO_IMG} alt="FinanceKR PRO — carro KR na cidade neon ao pôr do sol" />
         <ThemeScene theme={theme} />
         {['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
           ? <><h2 className="cover-master">FinanceKR PRO MAX</h2><p className="cover-master-sub">MASTER · Galaxy OS</p><small>{theme.emoji} {theme.name.toUpperCase()} · 2027–2030 · seus valores reais abaixo</small></>
@@ -1034,24 +1047,24 @@ function SoundSettings({ settings, setSettings }: { settings: Settings; setSetti
   )
 }
 
-function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, planning, setPlanning, carteira, setCarteira, settings, setSettings, userEmail, syncInfo, notify, onLock }: {
-  data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; master: MasterData; setMaster: (m: MasterData) => void; planning: Planning; setPlanning: (p: Planning) => void; carteira: CarteiraData; setCarteira: (c: CarteiraData) => void; settings: Settings; setSettings: (s: Settings) => void
+function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, master, setMaster, planning, setPlanning, carteira, setCarteira, settings, setSettings, userEmail, syncInfo, notify, onLock }: {
+  meuDia: MeuDiaState; setMeuDia: (m: MeuDiaState) => void; data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; master: MasterData; setMaster: (m: MasterData) => void; planning: Planning; setPlanning: (p: Planning) => void; carteira: CarteiraData; setCarteira: (c: CarteiraData) => void; settings: Settings; setSettings: (s: Settings) => void
   userEmail: string | null; syncInfo?: string; notify: (m: string) => void; onLock: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 9, radio: Object.fromEntries(['kr-radio-favoritos','kr-radio-historico','kr-radio-last','kr-radio-volume','kr-radio-ducking','kr-radio-custom'].map((k) => [k, localStorage.getItem(k)])), exportedAt: new Date().toISOString(), data, extras, master, planning2027: planning, carteira, settings }, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 9, radio: Object.fromEntries(['kr-radio-favoritos','kr-radio-historico','kr-radio-last','kr-radio-volume','kr-radio-ducking','kr-radio-custom'].map((k) => [k, localStorage.getItem(k)])), exportedAt: new Date().toISOString(), data, extras, master, planning2027: planning, carteira, settings, meuDia }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob); a.download = `financekr-backup-${todayISO()}.json`; a.click()
     URL.revokeObjectURL(a.href); notify('💾 Backup baixado. Guarde esse arquivo!')
   }
   const importBackup = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData; planning2027?: Planning; carteira?: CarteiraData; settings?: Settings; radio?: Record<string, string | null> }
+      const parsed = JSON.parse(await file.text()) as { data?: AppData; extras?: Extras; master?: MasterData; planning2027?: Planning; carteira?: CarteiraData; settings?: Settings; meuDia?: MeuDiaState; radio?: Record<string, string | null> }
       const d = parsed.data
       if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.txs) || !Array.isArray(d.pots)) throw new Error('formato')
       if (!confirm('Importar esse backup? Ele substitui os dados atuais deste aparelho.')) return
-      setData(mergeSeedData(d)); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.planning2027) setPlanning(seedPlanning(parsed.planning2027)); if (parsed.carteira) setCarteira(normalizeCarteira(parsed.carteira)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); if (parsed.radio) for (const [k, v] of Object.entries(parsed.radio)) { if (v) localStorage.setItem(k, v) } notify('✅ Backup restaurado! (rádio: feche e abra o app para aplicar)')
+      setData(mergeSeedData(d)); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.planning2027) setPlanning(seedPlanning(parsed.planning2027)); if (parsed.carteira) setCarteira(normalizeCarteira(parsed.carteira)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); if (parsed.meuDia) setMeuDia(normalizeMeuDia(parsed.meuDia)); if (parsed.radio) for (const [k, v] of Object.entries(parsed.radio)) { if (v) localStorage.setItem(k, v) } notify('✅ Backup restaurado! (rádio: feche e abra o app para aplicar)')
     } catch { notify('Esse arquivo não é um backup válido do FinanceKR.') }
   }
   const changePin = async () => {
@@ -1071,7 +1084,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, p
       </div>
       <div className="card">
         <h3>🌌 Tema geral — muda tudo</h3>
-        <p className="hint">17 temas gerais que mudam o sistema inteiro: fundo, cards, botões, menu e barra inferior — com seus dados reais.</p>
+        <p className="hint">19 temas gerais que mudam o sistema inteiro: fundo, cards, botões, menu e barra inferior — com seus dados reais.</p>
         <div className="themes">
           {GENERAL_THEMES.map(([id, label]) => (
             <button key={id} className={(settings.generalTheme || 'classico') === id ? 'theme active' : 'theme'}
@@ -1156,7 +1169,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, p
       </div>
       <div className="card">
         <h3>🔄 Atualização do app</h3>
-        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
+        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
         <button className="primary" onClick={async () => {
           try {
             if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))) }
