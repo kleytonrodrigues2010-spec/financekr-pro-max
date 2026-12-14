@@ -15,7 +15,7 @@ import { seedPlanning, type Planning2027 as Planning } from './planning2027'
 import MediaBar, { Ticker, MELHORIAS_10, VideoLitePlayer } from './Media'
 import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, addValeDedup, nextDiscountMonth, type MasterData } from './master'
 import MapaMasterGalaxyCover from './Cover'
-import ThemeScene, { GENERAL_COVER } from './ThemeScene'
+import ThemeScene, { GENERAL_COVER, themeCoverImage } from './ThemeScene'
 import { WaveChart, FlowBars, DonutChart } from './Charts'
 import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, type Extras } from './improvements'
 import { supabase, supabaseConfigured } from './supabase'
@@ -540,7 +540,9 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
       {theme.cover === 'mapa-master-galaxy' && <MapaMasterGalaxyCover />}
       <div className="cover cover-4k">
         {(() => { const coverId = settings.coverTheme || (settings.generalTheme && settings.generalTheme !== 'classico' ? settings.generalTheme : theme.id); const gc = GENERAL_COVER[coverId]; const coverTheme = gc ? { ...theme, id: coverId, name: gc.name, emoji: gc.emoji, bg: gc.bg, surface: gc.surface, accent: gc.accent, accent2: gc.accent2 } : (coverId === theme.id ? theme : theme); const classic = coverId === 'classico' || coverId === 'galaxy-os2' || coverId === 'gt-galaxy-premium'; return <>
-        {classic ? <img className="cover-hero-img" src={HERO_IMG} alt="FinanceKR PRO — carro KR na cidade neon ao pôr do sol" /> : <ThemeScene theme={coverTheme} />}
+        {classic ? <img className="cover-hero-img" src={HERO_IMG} alt="FinanceKR PRO — carro KR na cidade neon ao pôr do sol" />
+          : themeCoverImage(coverId) ? <img className="cover-hero-img" src={themeCoverImage(coverId)!} alt={`FinanceKR PRO — arte do tema ${coverTheme.name} enviada por você`} />
+          : <ThemeScene theme={coverTheme} />}
         </> })()}
         {['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
           ? <><h2 className="cover-master">FinanceKR PRO MAX</h2><p className="cover-master-sub">MASTER · Galaxy OS</p><small>{(GENERAL_COVER[settings.coverTheme || '']?.emoji || theme.emoji)} {(GENERAL_COVER[settings.coverTheme || '']?.name || theme.name).toUpperCase()} · 2027–2030 · seus valores reais abaixo</small></>
@@ -1175,7 +1177,7 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
       </div>
       <div className="card">
         <h3>🔄 Atualização do app</h3>
-        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque) + 🖼️ imagem da página inicial muda conforme o tema (GTA VI, God of War, Cadillac, Street Fighter, Super Mario, Tio Patinhas, Hitman e demais)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
+        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque) + 🖼️ imagem da página inicial muda conforme o tema (GTA VI, God of War, Cadillac, Street Fighter, Super Mario, Tio Patinhas, Hitman e demais) + ❤️ Saúde organizada por categorias (esforço/recuperação/sono em anéis, 💧 hidratação com copo e meta, 🥗 alimentação, 🧬 biomarcadores) + 🖼️ capas com as artes reais que você enviou (GTA VI, God of War, Street Fighter, Vida Fitness, Miami, Tio Patinhas, Patrimônio, Galaxy)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
         <button className="primary" onClick={async () => {
           try {
             if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))) }

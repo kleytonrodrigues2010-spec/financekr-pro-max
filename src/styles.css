@@ -719,3 +719,16 @@ input[type="date"],input[type="month"]{min-width:0;max-width:100%}
 .gt-god-war .card,.gt-street-fighter .card,.gt-super-mario .card,.gt-hitman .card,.gt-tio-patinhas .card,.gt-cadillac .card{border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
 .gt-god-war .bottomnav,.gt-street-fighter .bottomnav,.gt-super-mario .bottomnav,.gt-hitman .bottomnav,.gt-tio-patinhas .bottomnav,.gt-cadillac .bottomnav{left:12px;right:12px;bottom:12px;border-radius:999px;backdrop-filter:blur(14px)}
 .gt-god-war main,.gt-street-fighter main,.gt-super-mario main,.gt-hitman main,.gt-tio-patinhas main,.gt-cadillac main{padding-bottom:110px}
+
+/* Saúde por categorias (2026-12-14): anéis, copo de hidratação, dias */
+.saude-rings{display:flex;gap:14px;justify-content:space-around;margin:10px 0}
+.saude-ring{text-align:center}
+.saude-ring svg{width:84px;height:84px;display:block}
+.saude-glass-wrap{display:flex;gap:16px;align-items:center;margin:10px 0}
+.saude-glass{width:74px;height:110px;flex:0 0 auto;border:3px solid color-mix(in srgb,var(--accent) 65%,#fff);border-top:none;border-radius:6px 6px 18px 18px;position:relative;overflow:hidden;background:rgba(148,163,184,.12)}
+.saude-glass span{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#7dd3fc,#0284c7);transition:height .4s ease}
+.saude-big{font-size:34px;font-weight:900;margin:0}
+.saude-bio-value{font-size:20px;font-weight:800}
+.saude-days{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.saude-day{text-align:center;width:34px}
+.saude-day-dot{display:block;width:26px;height:26px;margin:0 auto;border-radius:50%;border:2px solid rgba(148,163,184,.35)}

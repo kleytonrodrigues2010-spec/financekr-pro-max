@@ -1,4 +1,6 @@
 import { monthKey, monthTotals, type AppData } from './lib'
+import { emptySaude, normalizeSaude, type SaudeData } from './saude'
+export type { SaudeData } from './saude'
 
 export interface Rec { id: string; title: string; amountCents: number; date: string; extra: string; status: string; kind?: string; competence?: string; dueDate?: string; bank?: string; txId?: string }
 export interface FamilyMember { id: string; name: string; relation: string; birth: string; notes: string; linkedToId: string }
@@ -312,6 +314,7 @@ export interface MasterData {
   financing: Financing; consorcio: Consorcio; ultragaz: Ultragaz
   deliveryRuns: DeliveryRun[]; deliveryCostPerKmCents: number
   notes: Note[]; seededMarketExample?: boolean
+  saude: SaudeData
 }
 export const emptyMaster: MasterData = {
   condoFeeCents: 32000, condoOccupied: false, condo: [], apartment: [], market: SHOPPING_EXAMPLE.map(i=>({...i})), assets: [],
@@ -320,7 +323,7 @@ export const emptyMaster: MasterData = {
   ideasDone: [], diary: [], travel: [], family: [],
   financing: { ...emptyFinancing, jurosObraHistorico: emptyFinancing.jurosObraHistorico.map((r) => ({ ...r })) },
   consorcio: { ...emptyConsorcio }, deliveryRuns: [], deliveryCostPerKmCents: 40,
-  notes: [], seededMarketExample: true,
+  notes: [], seededMarketExample: true, saude: { ...emptySaude },
   ultragaz: { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), pix: emptyUltragaz.pix.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents], receivedDetails: emptyUltragaz.receivedDetails.map(d=>({...d})) },
 }
 
@@ -335,6 +338,7 @@ export function normalizeMaster(raw: Partial<MasterData> | undefined | null): Ma
     deliveryCostPerKmCents: raw?.deliveryCostPerKmCents ?? 40,
     family: Array.isArray(raw?.family) ? raw.family : [],
     notes: Array.isArray(raw?.notes) ? raw.notes : [],
+    saude: normalizeSaude(raw?.saude),
     // Exemplo de compras entra uma única vez (quem já usa o app também recebe);
     // se ele excluir, a flag impede voltar. Nunca lança em despesas sozinho.
     market: raw?.seededMarketExample ? (Array.isArray(raw?.market) ? raw.market : [])

@@ -1,4 +1,21 @@
 import type { Theme } from './themes'
+import { FITNESS_IMG, GALAXY_IMG, GOD_IMG, GTA_IMG, MIAMI_IMG, PATINHAS_IMG, PATRIMONIO_IMG, SF_IMG, VIDA_IMG } from './themeImages'
+
+/** Capa com a arte real enviada pelo Kleyton, quando existe para o tema.
+ *  Sem arte real, volta para a cena desenhada (ThemeScene). */
+export function themeCoverImage(themeId: string): string | null {
+  const id = themeId.toLowerCase()
+  if (id.includes('gta')) return GTA_IMG
+  if (id.includes('vida-fitness')) return VIDA_IMG
+  if (id.includes('god')) return GOD_IMG
+  if (id.includes('street') || id.includes('90-vermelho')) return SF_IMG
+  if (id.includes('miami') || id.includes('vice')) return MIAMI_IMG
+  if (id.includes('patinhas') || id.includes('verde-dinheiro')) return PATINHAS_IMG
+  if (id.includes('patrimonio')) return PATRIMONIO_IMG
+  if (id.includes('fitness') || id.includes('academy') || id.includes('elite')) return FITNESS_IMG
+  if (id.includes('galaxy') || id.includes('orbita')) return GALAXY_IMG
+  return null
+}
 
 /** Cena original SVG/CSS por tema — a imagem principal muda com o tema escolhido. */
 export function sceneKind(themeId: string): string {

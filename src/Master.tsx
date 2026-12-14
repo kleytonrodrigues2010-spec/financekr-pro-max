@@ -15,6 +15,7 @@ import Entregas from './Entregas'
 import { ACHADINHOS_LINKS } from './achadinhos'
 import { VIDEO_LITE_APP_STORE_URL } from './videolite'
 import Treinos from './Treinos'
+import SaudeCategorias from './Saude'
 import Scanner from './Scanner'
 
 type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution' | 'mei' | 'exportacao' | 'enxoval' | 'ofertas' | 'educacao' | 'scanner' | 'notas'
@@ -547,22 +548,14 @@ function Empresa({ data, setData, master, set, notify }: { data: AppData; setDat
 }
 
 function Saude({ master, set, notify }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void }) {
-  const pct = Math.min(100, Math.round((master.waterMl / Math.max(1, master.bottleMl * 4)) * 100))
   return (
-    <>
-      <div className="card"><h3>💧 Hidratação</h3>
-        <p>Garrafa de {master.bottleMl} ml (editável) · hoje: <b>{master.waterMl} ml</b> ({pct}% de 4 garrafas)</p>
-        <div className="bar"><span style={{ width: `${pct}%` }} /></div>
-        <div className="row"><button className="primary" onClick={() => set({ waterMl: master.waterMl + master.bottleMl })}>+ 1 garrafa</button>
-          <button onClick={() => set({ waterMl: 0 })}>Zerar dia</button></div>
-        <label>Tamanho da garrafa (ml)<input inputMode="numeric" defaultValue={master.bottleMl}
-          onChange={(e) => set({ bottleMl: parseInt(e.target.value) || 710 })} /></label></div>
-      <RecList title="❤️ Saúde e Fitness 24H" hint="Peso, medidas, passos, sono, suplementos — registro manual. Sem diagnóstico. Relógio/balança/Apple Saúde: pendente de autorização e teste real."
-        items={master.health} onChange={(health) => set({ health })} notify={notify} amountLabel="Valor (ex.: peso kg ×100)" statuses={['registrado']} />
+    <SaudeCategorias master={master} set={set} notify={notify} treino={<>
       <Treinos notify={notify} />
       <RecList title="💪 Academia — treinos A–E" hint="Treino pertence à data em que começou, mesmo passando da meia-noite. Anote séries, cargas e repetições na observação."
         items={master.workouts} onChange={(workouts) => { set({ workouts }); if (workouts.some((w) => w.status === 'feito')) playSound('treino') }} notify={notify} amountLabel="Carga total (kg, opcional)" statuses={['feito', 'planejado']} />
-    </>
+      <RecList title="❤️ Registros antigos de saúde" hint="Peso, medidas, passos, sono, suplementos registrados antes — mantidos, sem duplicar. Os novos ficam nas categorias acima."
+        items={master.health} onChange={(health) => set({ health })} notify={notify} amountLabel="Valor (ex.: peso kg ×100)" statuses={['registrado']} />
+    </>} />
   )
 }
 
