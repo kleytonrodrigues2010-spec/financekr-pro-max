@@ -9,7 +9,7 @@ const css: string = readFileSync(new URL('./styles.css', import.meta.url), 'utf8
 
 describe('atualização forçada — não segurar versão antiga no iPhone', () => {
   it('service worker: cache novo e navegação network-first', () => {
-    expect(sw).toContain("financekr-max-v6-20261213-personal-porquinho")
+    expect(sw).toContain("financekr-max-v7-20261213-letreiro-videos-treino")
     expect(sw).not.toContain("financekr-max-v2'")
     expect(sw).toContain("event.request.mode === 'navigate'")
     // network-first: fetch vem antes de responder com cache na navegação
@@ -30,5 +30,18 @@ describe('atualização forçada — não segurar versão antiga no iPhone', () 
     expect(app).toContain('Calculadora do Gasparzinho')
     expect(app).toContain('Atualizar agora')
     expect(app).toContain('ícones 📻 ▶️ no topo')
+  })
+})
+
+describe('letreiro fluorescente — rolagem contínua sem faixa preta', () => {
+  const media: string = readFileSync(new URL('./Media.tsx', import.meta.url), 'utf8')
+  it('dois grupos idênticos, chaves únicas e largura total da tela', () => {
+    expect(media).toContain("grupo('g1')")
+    expect(media).toContain("grupo('g2', true)")
+    expect(media).not.toContain('{items}{items}')
+    expect(css).toContain('width:100dvw')
+    expect(css).toContain('.ticker-group{display:flex')
+    expect(css).toContain('translateX(-50%)')
+    expect(css).not.toContain('.ticker{max-width:100%')
   })
 })

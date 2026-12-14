@@ -582,3 +582,40 @@ export function alternativaBaixoImpacto(exercicioId: string): Exercicio | undefi
   const alt = ALTERNATIVAS_BAIXO_IMPACTO.find((a) => a.de === exercicioId)
   return alt ? exercicioPorId(alt.para) : undefined
 }
+
+/**
+ * Vídeo reserva de cada exercício: vídeos reais e gratuitos do YouTube,
+ * conferidos um a um em 13/12/2026 (busca + oEmbed oficial respondendo =
+ * vídeo existe e aceita tocar embutido). Tocar em "Assistir" abre ESTE
+ * vídeo na hora, dentro do app, sem depender da busca interna responder;
+ * a busca continua rodando atrás para trazer outras opções tocáveis.
+ */
+export interface VideoReserva { videoId: string; title: string; author: string; lengthSeconds: number; thumbnail: string }
+export const VIDEOS_RESERVA: Record<string, VideoReserva> = {
+  'caminhada-inclinada': { videoId: 'qPoethgMkrc', title: "EXERCÍCIO CAMINHADA NA ESTEIRA ERGOMÉTRICA - MÉTODO YOUFISIO", author: "Canal das Fraturas", lengthSeconds: 129, thumbnail: 'https://i.ytimg.com/vi/qPoethgMkrc/mqdefault.jpg' },
+  'bicicleta-ergometrica': { videoId: 'D7oQfQiE00A', title: "Veja como regular a bike de ciclismo indoor - Spinning", author: "Danilo Heraclio", lengthSeconds: 57, thumbnail: 'https://i.ytimg.com/vi/D7oQfQiE00A/mqdefault.jpg' },
+  'agachamento-cadeira': { videoId: 'Ow_BScDOP_o', title: "AGACHAMENTO NA CADEIRA  - Como Executar Corretamente", author: "Moisés Kalebbe - Assessoria Online", lengthSeconds: 68, thumbnail: 'https://i.ytimg.com/vi/Ow_BScDOP_o/mqdefault.jpg' },
+  'flexao-parede': { videoId: 'FZri6wK5we4', title: "Flexão de braços na parede explicação", author: "Adrenalina Training", lengthSeconds: 35, thumbnail: 'https://i.ytimg.com/vi/FZri6wK5we4/mqdefault.jpg' },
+  'remada-elastico': { videoId: 'nbeUmDlFwe4', title: "Remada com elástico | EXERCÍCIO PARA COSTAS", author: "Personal Fábio Silva", lengthSeconds: 24, thumbnail: 'https://i.ytimg.com/vi/nbeUmDlFwe4/mqdefault.jpg' },
+  'elevacao-joelho-apoiado': { videoId: 'Jj10vOkrfzE', title: "Sair do sedentarismo em casa, sem equipamentos - CAMINHADA EM CASA 2025 - Carol Borba", author: "Carol Borba", lengthSeconds: 1060, thumbnail: 'https://i.ytimg.com/vi/Jj10vOkrfzE/mqdefault.jpg' },
+  'prancha': { videoId: 'zV0BHmqB2jw', title: "Como fazer uma prancha isométrica?", author: "CliSantiago", lengthSeconds: 30, thumbnail: 'https://i.ytimg.com/vi/zV0BHmqB2jw/mqdefault.jpg' },
+  'supino': { videoId: 'DrIZblSimW8', title: "CHEST PRESS - EXECUÇÃO CORRETA", author: "One More Academia", lengthSeconds: 88, thumbnail: 'https://i.ytimg.com/vi/DrIZblSimW8/mqdefault.jpg' },
+  'remada-curvada': { videoId: '8hmYxGeYb8I', title: "Como definir as COSTAS - Remada Curvada", author: "Tay Training", lengthSeconds: 303, thumbnail: 'https://i.ytimg.com/vi/8hmYxGeYb8I/mqdefault.jpg' },
+  'desenvolvimento-ombro': { videoId: 'MmHTcVK-1tU', title: "DESENVOLVIMENTO COM HALTERES #execução #ombro", author: "Jonathan Augusto Fit", lengthSeconds: 36, thumbnail: 'https://i.ytimg.com/vi/MmHTcVK-1tU/mqdefault.jpg' },
+  'rosca-direta': { videoId: 'hemxXmD6l4w', title: "Rosca direta com barra w | Como fazer rosca direta", author: "Lukas Rodrigues Treinador", lengthSeconds: 257, thumbnail: 'https://i.ytimg.com/vi/hemxXmD6l4w/mqdefault.jpg' },
+  'triceps-corda': { videoId: 'M-DTY40JG9M', title: "Tríceps Pulley na Polia com Corda | Execução Correta (Rope Pushdown)", author: "Atlas Treino", lengthSeconds: 31, thumbnail: 'https://i.ytimg.com/vi/M-DTY40JG9M/mqdefault.jpg' },
+  'leg-press': { videoId: 'uAhwZitFh3g', title: "SAIBA A MANEIRA CORRETA DE FAZER LEG PRESS NA ACADEMIA!", author: "Canal das Fraturas", lengthSeconds: 183, thumbnail: 'https://i.ytimg.com/vi/uAhwZitFh3g/mqdefault.jpg' },
+  'stiff': { videoId: 'jSomWOwLiGE', title: "LEVANTAMENTO TERRA ROMENO - COMO FAZER?", author: "Miqueias Alves Personal", lengthSeconds: 48, thumbnail: 'https://i.ytimg.com/vi/jSomWOwLiGE/mqdefault.jpg' },
+  'panturrilha': { videoId: 'of5Z7yj-HqY', title: "Panturrilha em pé na máquina – execução correta – Via Brasil Club", author: "Via Brasil Club", lengthSeconds: 54, thumbnail: 'https://i.ytimg.com/vi/of5Z7yj-HqY/mqdefault.jpg' },
+  'isometria-quadriceps': { videoId: 'RPkYRvJ7MU8', title: "Exercícios Isométricos para Joelho e Quadril FORTALECIMENTO Clínica de Fisioterapia Dr. Robson Sitta", author: "Dr. Robson Sitta", lengthSeconds: 756, thumbnail: 'https://i.ytimg.com/vi/RPkYRvJ7MU8/mqdefault.jpg' },
+  'elevacao-perna-reta': { videoId: 'uqA_5jseMIc', title: "EXERCÍCIO: ELEVAÇÃO DA PERNA RETA", author: "ABIAS TEAM FIGHT", lengthSeconds: 87, thumbnail: 'https://i.ytimg.com/vi/uqA_5jseMIc/mqdefault.jpg' },
+  'ponte-gluteo': { videoId: 'Luvxb1b_Thw', title: "Ponte de Glúteo - Execução do Exercício", author: "Alarcon Preparação Física", lengthSeconds: 51, thumbnail: 'https://i.ytimg.com/vi/Luvxb1b_Thw/mqdefault.jpg' },
+  'abducao-quadril': { videoId: 'ptu1IDCO-Fc', title: "Abdução de Quadril no solo com Mini Band Joelhos", author: "Lifestyle App", lengthSeconds: 37, thumbnail: 'https://i.ytimg.com/vi/ptu1IDCO-Fc/mqdefault.jpg' },
+  'mini-agachamento-parede': { videoId: 'i3dNhtvTJQ4', title: "Exercícios p/ FORTALECER O JOELHO em casa  - Nível 0 - Técnicas simples p/ atrites e condropatias", author: "Dr. Rodrigo Lopes - Fisioterapeuta", lengthSeconds: 1193, thumbnail: 'https://i.ytimg.com/vi/i3dNhtvTJQ4/mqdefault.jpg' },
+  'extensao-joelho-sentado': { videoId: 'lmK4wsg8GAM', title: "Extensão de Joelhos - Exercício para Coxa", author: "MyTrainingPRO", lengthSeconds: 58, thumbnail: 'https://i.ytimg.com/vi/lmK4wsg8GAM/mqdefault.jpg' },
+  'equilibrio-um-pe': { videoId: 'W-kw8Mn6F8Y', title: "Exercícios de equilíbrio e propriocepção", author: "Keyner Luiz", lengthSeconds: 41, thumbnail: 'https://i.ytimg.com/vi/W-kw8Mn6F8Y/mqdefault.jpg' },
+  'alongamento-posterior': { videoId: 'O2qEPsnrxYY', title: "Rotina de Alongamento / Mobilidade para Posterior de Coxa", author: "Rafael Andrade", lengthSeconds: 1126, thumbnail: 'https://i.ytimg.com/vi/O2qEPsnrxYY/mqdefault.jpg' },
+}
+export function videoReserva(exercicioId: string): VideoReserva | null {
+  return VIDEOS_RESERVA[exercicioId] || null
+}

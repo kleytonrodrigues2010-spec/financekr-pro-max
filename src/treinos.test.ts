@@ -114,3 +114,31 @@ describe('plano sem dor no joelho', () => {
     }
   })
 })
+
+import { VIDEOS_RESERVA, videoReserva } from './treinos'
+// @ts-expect-error sem @types/node no projeto; o Vitest roda em Node e resolve
+import { readFileSync } from 'node:fs'
+describe('vídeos dos treinos aparecem dentro do app', () => {
+  it('todo exercício tem vídeo reserva verificado tocável', () => {
+    const todos = todosExercicios()
+    expect(todos.length).toBe(23)
+    for (const ex of todos) {
+      const v = videoReserva(ex.id)
+      expect(v, ex.id).toBeTruthy()
+      expect(v!.videoId).toMatch(/^[\w-]{11}$/)
+      expect(v!.thumbnail).toContain(v!.videoId)
+    }
+    expect(Object.keys(VIDEOS_RESERVA)).toHaveLength(23)
+  })
+  it('botão visível abre o player na hora, com reserva tocável', () => {
+    const tela: string = readFileSync(new URL('./Treinos.tsx', import.meta.url), 'utf8')
+    const css: string = readFileSync(new URL('./styles.css', import.meta.url), 'utf8')
+    expect(tela).toContain('treino-video-btn')
+    expect(tela).toContain('Assistir vídeo:')
+    expect(tela).toContain('videoReserva(ex.id)')
+    expect(tela).toContain('youtubeEmbedUrl(videoId, true)')
+    expect(tela).toContain('abrir este vídeo no YouTube')
+    expect(css).toContain('.treino-video-btn{')
+    expect(css).toContain('.treino-video-frame{')
+  })
+})

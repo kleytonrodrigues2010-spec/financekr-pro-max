@@ -359,17 +359,29 @@ export function brasiliaNow(d = new Date()) {
 export function Ticker() {
   const [fx, setFx] = useState<Fx>({}); const [now, setNow] = useState(brasiliaNow())
   useEffect(() => { fetchFx().then(setFx); const a = setInterval(() => fetchFx().then(setFx), 5 * 60 * 1000); const b = setInterval(() => setNow(brasiliaNow()), 1000); return () => { clearInterval(a); clearInterval(b) } }, [])
-  const items = [
-    <span key="usd" className="tick tick-usd">💵 DÓLAR {brlFx(fx.usd)}</span>,
-    <span key="eur" className="tick tick-eur">💶 EURO {brlFx(fx.eur)}</span>,
-    <span key="btc" className="tick tick-btc">₿ BITCOIN {brlFx(fx.btc)}</span>,
-    <span key="real" className="tick tick-real">🇧🇷 REAL R$ 1,00</span>,
-    <span key="hora" className="tick tick-hora">🕐 BRASÍLIA {now}</span>,
-    <span key="fonte" className="tick tick-fonte">{fx.error ? `⚠️ ${fx.error}` : `fonte: AwesomeAPI${fx.at ? ' · ' + fx.at : ''}`}</span>,
+  // Rolagem contínua sem buraco/faixa preta: dois grupos IDÊNTICOS lado a
+  // lado e a trilha anda exatamente -50% (largura de um grupo), então o
+  // segundo grupo entra onde o primeiro estava — loop perfeito, sem salto.
+  // Cada grupo repete a sequência 2x para ser sempre mais largo que a tela
+  // do iPhone (430px) e do app no desktop, nunca deixando área vazia.
+  // Chaves únicas por cópia: antes a mesma lista era renderizada 2x com as
+  // mesmas keys, o React se confundia a cada segundo (relógio) e o letreiro
+  // falhava/piscava com faixa preta.
+  const seq = (prefix: string) => [
+    <span key={`${prefix}-usd`} className="tick tick-usd">💵 DÓLAR {brlFx(fx.usd)}</span>,
+    <span key={`${prefix}-eur`} className="tick tick-eur">💶 EURO {brlFx(fx.eur)}</span>,
+    <span key={`${prefix}-btc`} className="tick tick-btc">₿ BITCOIN {brlFx(fx.btc)}</span>,
+    <span key={`${prefix}-real`} className="tick tick-real">🇧🇷 REAL R$ 1,00</span>,
+    <span key={`${prefix}-hora`} className="tick tick-hora">🕐 BRASÍLIA {now}</span>,
+    <span key={`${prefix}-fonte`} className="tick tick-fonte">{fx.error ? `⚠️ ${fx.error}` : `fonte: AwesomeAPI${fx.at ? ' · ' + fx.at : ''}`}</span>,
+    <span key={`${prefix}-sep`} className="tick tick-sep" aria-hidden="true">👻✨</span>,
   ]
+  const grupo = (id: string, hidden = false) => (
+    <div className="ticker-group" aria-hidden={hidden || undefined}>{seq(`${id}a`)}{seq(`${id}b`)}</div>
+  )
   return (
     <div className="ticker" aria-label="Letreiro de câmbio e hora de Brasília">
-      <div className="ticker-track">{items}{items}</div>
+      <div className="ticker-track">{grupo('g1')}{grupo('g2', true)}</div>
     </div>
   )
 }

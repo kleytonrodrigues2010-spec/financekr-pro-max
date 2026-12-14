@@ -133,13 +133,18 @@ button { font-size: calc(15px * var(--font-scale)); }
 .theme-sazonal { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, var(--bg)), var(--bg) 340px); }
 .theme-sazonal .topbar { background: transparent; }
 .family-row { margin-left: 10px; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); padding-left: 12px; }
-.ticker{position:sticky;top:0;z-index:55;overflow:hidden;background:#000;border-block:2px solid #00ff9d;padding:6px 0}
-.ticker-track{display:flex;gap:36px;width:max-content;animation:ticker-move 22s linear infinite;font-weight:900;font-size:17px;letter-spacing:.5px;white-space:nowrap}
+/* Letreiro fluorescente largura TOTAL da tela (fura o padding do .app):
+   sem faixa preta vazia — dois grupos iguais, trilha anda -50% em loop. */
+.ticker{position:sticky;top:0;z-index:55;overflow:hidden;width:100dvw;margin-inline:calc(50% - 50dvw);background:linear-gradient(90deg,#020617,#071a2e 30%,#120826 55%,#071a2e 80%,#020617);border-block:2px solid #00ff9d;box-shadow:0 0 14px rgba(0,255,157,.45),inset 0 0 18px rgba(0,255,157,.12);padding:7px 0}
+.ticker-track{display:flex;width:max-content;will-change:transform;animation:ticker-move 38s linear infinite;font-weight:900;font-size:17px;letter-spacing:.5px;white-space:nowrap}
+.ticker-group{display:flex;align-items:center;gap:36px;padding-right:36px;flex:none}
+.tick{flex:none}
+.tick-sep{color:#00ff9d;text-shadow:0 0 8px #00ff9d}
 @keyframes ticker-move{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .tick-usd{color:#00ff41;text-shadow:0 0 8px #00ff41}.tick-eur{color:#00e5ff;text-shadow:0 0 8px #00e5ff}.tick-btc{color:#ffea00;text-shadow:0 0 8px #ffea00}.tick-real{color:#ff2e9a;text-shadow:0 0 8px #ff2e9a}.tick-hora{color:#ff6d00;text-shadow:0 0 8px #ff6d00}.tick-fonte{color:#e879f9;text-shadow:0 0 8px #e879f9;font-size:13px}
 .ticker-x{position:absolute;right:4px;top:2px;background:#000;color:#00ff9d;border:1px solid #00ff9d;border-radius:8px}
 .ticker-show{background:#000;color:#00ff9d;border:1px solid #00ff9d;width:100%;padding:4px;font-weight:700}
-@media (prefers-reduced-motion: reduce){.ticker-track{animation:none;flex-wrap:wrap;width:auto}}
+@media (prefers-reduced-motion: reduce){.ticker-track{animation:none;width:auto}.ticker-group{flex-wrap:wrap;white-space:normal}.ticker-group[aria-hidden]{display:none}}
 .media-fab{position:fixed;right:16px;bottom:170px;z-index:60;width:54px;height:54px;border-radius:50%;font-size:24px;background:var(--surface);border:2px solid var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .media-bar{position:fixed;top:118px;right:10px;left:10px;z-index:65;background:var(--surface);border:2px solid var(--accent);border-radius:18px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.5);max-width:520px;margin-inline:auto}
 .media-bar.mini{left:auto;width:230px}
@@ -505,7 +510,6 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
 .media-bar,.radio-controls,.video-lite.open{left:max(10px,var(--safe-left));right:max(10px,var(--safe-right));width:auto;max-width:calc(100vw - 20px)}
 .drawer{width:min(300px,calc(100vw - 40px));padding-top:calc(20px + var(--safe-top));padding-bottom:calc(40px + var(--safe-bottom))}
 .lock{padding-top:calc(18px + var(--safe-top));padding-bottom:calc(18px + var(--safe-bottom))}
-.ticker{max-width:100%;overflow:hidden}
 @media(max-width:480px){
   .app{padding-left:max(12px,var(--safe-left));padding-right:max(12px,var(--safe-right))}
   .card{padding:14px;border-radius:16px}
@@ -587,3 +591,12 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
 .personal-pro textarea{width:100%;margin-top:5px;padding:12px;border-radius:12px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font-size:16px;box-sizing:border-box}
 .status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .status-grid>div{border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:9px;min-width:0}
+
+/* Vídeos dos treinos: botão grande e visível em cada exercício, player
+   embutido largura total e opções com capa tocáveis. */
+.treino-video-btn{display:block;width:100%;margin:8px 0;padding:16px 14px;border:none;border-radius:14px;background:linear-gradient(90deg,#ff0033,#ff7a00);color:#fff;font-size:17px;font-weight:900;box-shadow:0 6px 18px rgba(255,0,51,.35);cursor:pointer;text-align:center}
+.treino-video-btn:active{transform:scale(.98)}
+.treino-video-box{margin-top:10px}
+.treino-video-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000;display:block}
+.treino-video-opcao{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0;padding:8px;border-radius:12px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,0,51,.45);color:inherit;font-weight:700;cursor:pointer}
+.treino-video-opcao img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none}

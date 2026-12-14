@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import {
   ALTERNATIVAS_BAIXO_IMPACTO, AVALIACAO_PROFISSIONAL, AVISO_JOELHO, EVOLUCAO_KEY, GUIA_INICIANTE, MODOS, REGRA_DOR, SINAIS_ALERTA, dicaExercicio, PERSONAL_KEY, TREINOS, parseEvolucao, planoSemanal, resumoEvolucao,
-  rotinaAjustada, todosExercicios, treinoPorId, type Desconforto, type Equipamento, type EvolucaoEntry, type Exercicio,
+  rotinaAjustada, todosExercicios, treinoPorId, videoReserva, type Desconforto, type Equipamento, type EvolucaoEntry, type Exercicio,
   type Foco, type ModoTreino, type Nivel, type TreinoObjetivoId,
 } from './treinos'
 import { todayISO } from './lib'
@@ -59,6 +59,12 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
   const verVideo = async (ex: Exercicio) => {
     if (aberto === ex.id) { setAberto(null); return }
     setAberto(ex.id)
+    // Vídeo aparece NA HORA: o reserva verificado já entra tocando embutido,
+    // sem esperar a busca interna (era o "vídeo não aparece": só vinha lista
+    // de texto e ainda precisava de um segundo toque para o player abrir).
+    const reserva = videoReserva(ex.id)
+    if (reserva && !tocando[ex.id]) setTocando((t) => ({ ...t, [ex.id]: reserva.videoId }))
+    setTimeout(() => document.getElementById(`treino-video-${ex.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
     if (resultados[ex.id]?.length) return
     // reserva tocável guardada no aparelho (mesma chave da busca de música)
     try {
@@ -117,35 +123,40 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
             </ol>
             <p className="hint" style={{ margin: '0 0 2px' }}>🌱 <b>Dica de iniciante:</b> {dicaExercicio(ex.id).dica}</p>
             <p className="hint" style={{ margin: '0 0 8px' }}>🚫 <b>Erro comum:</b> {dicaExercicio(ex.id).erro}</p>
-            <div className="row">
-              <button className="primary" onClick={() => void verVideo(ex)}>
-                {aberto === ex.id ? '➖ Fechar vídeo' : '▶️ Assistir passo a passo (vídeo)'}
-              </button>
-              <a href={youtubeSearchUrl(ex.buscaVideo)} target="_blank" rel="noreferrer">
-                <button type="button">Abrir no YouTube</button>
-              </a>
-            </div>
+            <button className="treino-video-btn" onClick={() => void verVideo(ex)} aria-expanded={aberto === ex.id}>
+              {aberto === ex.id ? '➖ Fechar vídeo' : `▶️ Assistir vídeo: ${ex.nome}`}
+            </button>
             {aberto === ex.id && (
-              <div style={{ marginTop: 10 }}>
-                {buscando === ex.id && !lista.length && <p className="hint">🔍 Buscando vídeos de “{ex.nome}”… pode levar alguns segundos.</p>}
+              <div id={`treino-video-${ex.id}`} className="treino-video-box">
+                {videoId ? (
+                  <>
+                    <iframe key={videoId} title={`Vídeo: ${ex.nome}`} src={youtubeEmbedUrl(videoId, true)}
+                      className="treino-video-frame"
+                      allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+                    <p className="hint" style={{ margin: '6px 0' }}>
+                      ▶️ Tocando aqui dentro do app. Se o vídeo não carregar,{' '}
+                      <a href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noreferrer"><b>toque aqui para abrir este vídeo no YouTube</b></a>.
+                    </p>
+                  </>
+                ) : (
+                  <p className="hint">🔍 Buscando vídeo de “{ex.nome}”…</p>
+                )}
+                {buscando === ex.id && <p className="hint">🔍 Buscando outras opções de vídeo…</p>}
                 {erro[ex.id] && !lista.length && (
-                  <p className="hint">A busca interna não respondeu agora. Toque em <b>Abrir no YouTube</b> aqui em cima para ver os vídeos de {ex.nome}, ou tente de novo em instantes.</p>
+                  <p className="hint">A busca de outras opções não respondeu agora — o vídeo acima continua valendo, ou{' '}
+                    <a href={youtubeSearchUrl(ex.buscaVideo)} target="_blank" rel="noreferrer"><b>busque mais vídeos no YouTube</b></a>.</p>
                 )}
-                {videoId && (
-                  <iframe title={`Vídeo: ${ex.nome}`} src={youtubeEmbedUrl(videoId, true)}
-                    style={{ width: '100%', aspectRatio: '16 / 9', border: 0, borderRadius: 12 }}
-                    allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-                )}
-                {lista.map((v) => (
-                  <p key={v.videoId} style={{ margin: '8px 0' }}>
-                    <button className={videoId === v.videoId ? 'music-chip active' : 'music-chip'}
-                      style={{ textAlign: 'left', width: '100%' }}
-                      onClick={() => { setTocando((t) => ({ ...t, [ex.id]: v.videoId })); notify?.(`▶️ ${v.title}`) }}>
-                      ▶️ {v.title}{v.author ? ` · ${v.author}` : ''}{v.lengthSeconds ? ` · ${formatDuration(v.lengthSeconds)}` : ''}
-                    </button>
-                  </p>
+                {!!lista.length && <p style={{ margin: '10px 0 4px' }}><b>🎬 Outras opções (toque para trocar):</b></p>}
+                {lista.filter((v) => v.videoId !== videoId).map((v) => (
+                  <button key={v.videoId} className="treino-video-opcao"
+                    onClick={() => { setTocando((t) => ({ ...t, [ex.id]: v.videoId })); notify?.(`▶️ ${v.title}`) }}>
+                    <img src={v.thumbnail || `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`} alt="" loading="lazy" />
+                    <span>▶️ {v.title}{v.author ? ` · ${v.author}` : ''}{v.lengthSeconds ? ` · ${formatDuration(v.lengthSeconds)}` : ''}</span>
+                  </button>
                 ))}
-                {!!lista.length && !videoId && <p className="hint">Toque num vídeo acima para assistir aqui dentro. 👆</p>}
+                <a className="btnlink" style={{ display: 'inline-block', marginTop: 8 }} href={youtubeSearchUrl(ex.buscaVideo)} target="_blank" rel="noreferrer">
+                  🔎 Ver mais vídeos no YouTube
+                </a>
               </div>
             )}
           </div>
