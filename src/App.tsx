@@ -10,7 +10,7 @@ import Melhorias from './Melhorias'
 import Master from './Master'
 import Planning2027 from './Planning2027'
 import Carteira from './Carteira'
-import { normalizeCarteira, type Carteira as CarteiraData } from './carteira'
+import { normalizeCarteira, loadCarteiraFromStorage, saveCarteiraToStorage, type Carteira as CarteiraData } from './carteira'
 import { seedPlanning, type Planning2027 as Planning } from './planning2027'
 import MediaBar, { Ticker, MELHORIAS_10, VideoLitePlayer } from './Media'
 import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, addValeDedup, nextDiscountMonth, type MasterData } from './master'
@@ -63,7 +63,6 @@ export async function passkeyUnlock(): Promise<boolean> {
 const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 const PLANNING_KEY = 'financekr-max-planning2027-v1'
-const CARTEIRA_KEY = 'financekr-carteira-v1'
 type Tab = 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
 
 export const GENERAL_THEMES: [string, string][] = [
@@ -95,7 +94,7 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [extras, setExtras] = useState<Extras>(() => ({ ...emptyExtras, ...load(EXTRAS_KEY, emptyExtras) }))
   const [master, setMaster] = useState<MasterData>(() => normalizeMaster(load(MASTER_KEY, emptyMaster)))
-  const [carteira, setCarteira] = useState<CarteiraData>(() => normalizeCarteira(load(CARTEIRA_KEY, null)))
+  const [carteira, setCarteiraRaw] = useState<CarteiraData>(() => loadCarteiraFromStorage(localStorage))
   const [planning, setPlanning] = useState<Planning>(() => seedPlanning(load(PLANNING_KEY, null)))
   const [meuDia, setMeuDia] = useState<MeuDiaState>(() => normalizeMeuDia(load(MEU_DIA_KEY, emptyMeuDia)))
   const [drawer, setDrawer] = useState(false)
@@ -127,7 +126,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) }, [settings])
   useEffect(() => { localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras)) }, [extras])
   useEffect(() => { localStorage.setItem(MASTER_KEY, JSON.stringify(master)) }, [master])
-  useEffect(() => { localStorage.setItem(CARTEIRA_KEY, JSON.stringify(carteira)) }, [carteira])
+  useEffect(() => { saveCarteiraToStorage(localStorage, carteira) }, [carteira])
   useEffect(() => { localStorage.setItem(MEU_DIA_KEY, JSON.stringify(meuDia)) }, [meuDia])
   useEffect(() => { localStorage.setItem(PLANNING_KEY, JSON.stringify(planning)) }, [planning])
   useEffect(() => {
@@ -171,6 +170,14 @@ export default function App() {
     return () => document.removeEventListener('click', onClick)
   }, [settings.sound, unlocked])
   const notify = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3200) }
+  // Carteira KR: grava no aparelho NA HORA de cada alteração (sem esperar
+  // efeito) e confere lendo de volta — fechar/recarregar não perde saldo.
+  const setCarteira = (next: CarteiraData) => {
+    setCarteiraRaw(next)
+    if (!saveCarteiraToStorage(localStorage, next)) {
+      notify('⚠️ Não consegui gravar os saldos neste aparelho (armazenamento cheio?). Baixa o backup em Ajustes e me avisa!')
+    }
+  }
   const go = (t: Tab) => { setHistory((h) => [...h, tab]); setTab(t); window.scrollTo(0, 0) }
   const back = () => { const prev = history[history.length - 1]; if (prev) { setHistory(history.slice(0, -1)); setTab(prev) } }
 
@@ -1269,7 +1276,7 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
       </div>
       <div className="card">
         <h3>🔄 Atualização do app</h3>
-        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque) + 🖼️ imagem da página inicial muda conforme o tema (GTA VI, God of War, Cadillac, Street Fighter, Super Mario, Tio Patinhas, Hitman e demais) + ❤️ Saúde organizada por categorias (esforço/recuperação/sono em anéis, 💧 hidratação com copo e meta, 🥗 alimentação, 🧬 biomarcadores) + 🖼️ capas com as artes reais que você enviou (GTA VI, God of War, Street Fighter, Vida Fitness, Miami, Tio Patinhas, Patrimônio, Galaxy) + 🎓 cursos completos no app (🤖 Claude Master 4 semanas e 📈 Analista de Dados: Word, Excel, Sheets, SQL, Tableau, Power BI e Python, com aulas, tarefas, vídeo, podcast, audiobook e ebook) + 💎 tema Galaxy Elite Health &amp; Personal AI (financeiro, hidratação com garrafa, anéis de saúde, treino e biomarcadores) + 💼 Carteira KR corrigida (carteira física e cada banco digital com subtotais, resumo total no topo e 📥 importação privada de saldos só neste aparelho, sem valores no código público)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
+        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque) + 🖼️ imagem da página inicial muda conforme o tema (GTA VI, God of War, Cadillac, Street Fighter, Super Mario, Tio Patinhas, Hitman e demais) + ❤️ Saúde organizada por categorias (esforço/recuperação/sono em anéis, 💧 hidratação com copo e meta, 🥗 alimentação, 🧬 biomarcadores) + 🖼️ capas com as artes reais que você enviou (GTA VI, God of War, Street Fighter, Vida Fitness, Miami, Tio Patinhas, Patrimônio, Galaxy) + 🎓 cursos completos no app (🤖 Claude Master 4 semanas e 📈 Analista de Dados: Word, Excel, Sheets, SQL, Tableau, Power BI e Python, com aulas, tarefas, vídeo, podcast, audiobook e ebook) + 💎 tema Galaxy Elite Health &amp; Personal AI (financeiro, hidratação com garrafa, anéis de saúde, treino e biomarcadores) + 💼 Carteira KR corrigida (carteira física e cada banco digital com subtotais, resumo total no topo e 📥 importação privada de saldos só neste aparelho, sem valores no código público) + 🧹 Carteira KR com botão Zerar minha carteira (confirmação, baixa backup antes se quiser e já abre a edição em R$ 0,00) e saldos salvando de verdade neste aparelho (automático ao sair de cada campo, gravação imediata conferida, continua lá ao fechar e abrir o app)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
         <button className="primary" onClick={async () => {
           try {
             if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))) }

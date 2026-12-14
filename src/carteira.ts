@@ -108,6 +108,62 @@ export const walletTotals = (c: Carteira) => {
   }
 }
 
+/**
+ * Zera TODOS os saldos (carteira física + cada banco digital, inclusive
+ * contas arquivadas e criadas por ele) para ele lançar os valores reais.
+ * Mantém contas, limites (limite não é saldo) e o histórico; registra o
+ * zeramento no histórico. Só roda depois da confirmação na tela.
+ */
+export function zeroCarteira(c: Carteira, data: string, makeId: () => string): Carteira {
+  const atual = normalizeCarteira(c)
+  return {
+    ...atual,
+    accounts: atual.accounts.map((x) => ({ ...x, saldoCents: 0, conferir: false, atualizadoEm: data })),
+    moves: [{
+      id: makeId(), tipo: 'ajuste' as const, valorCents: 0, data,
+      obs: '🧹 Carteira zerada por você — todos os saldos em R$ 0,00 para lançar os valores reais',
+    }, ...atual.moves],
+  }
+}
+
+/**
+ * Altera o saldo de UMA conta (salvamento automático ao sair do campo).
+ * Registra no histórico só quando o valor realmente muda.
+ */
+export function updateAccountBalance(c: Carteira, id: string, saldoCents: number, data: string, makeId: () => string): Carteira {
+  const conta = c.accounts.find((x) => x.id === id)
+  if (!conta || conta.saldoCents === saldoCents) {
+    return conta ? { ...c, accounts: c.accounts.map((x) => x.id === id ? { ...x, conferir: false } : x) } : c
+  }
+  const ajustada = applyMove(c, {
+    id: makeId(), tipo: 'ajuste', para: id, valorCents: saldoCents, data,
+    obs: `Saldo atualizado — ${conta.nome} · ${conta.tipo}`,
+  })
+  return { ...ajustada, accounts: ajustada.accounts.map((x) => x.id === id ? { ...x, conferir: false, atualizadoEm: data } : x) }
+}
+
+// ── Persistência neste aparelho (localStorage) ─────────────────────────────
+// Grava NA HORA (sem esperar efeito/render) e lê de volta para conferir:
+// se a gravação falhar (ex.: armazenamento cheio), retorna false e a tela
+// avisa, em vez de fingir que salvou e perder tudo ao recarregar.
+export const CARTEIRA_STORAGE_KEY = 'financekr-carteira-v1'
+export interface CarteiraStorage { getItem: (k: string) => string | null; setItem: (k: string, v: string) => void }
+
+export function saveCarteiraToStorage(storage: CarteiraStorage, c: Carteira): boolean {
+  try {
+    const texto = JSON.stringify(c)
+    storage.setItem(CARTEIRA_STORAGE_KEY, texto)
+    return storage.getItem(CARTEIRA_STORAGE_KEY) === texto
+  } catch { return false }
+}
+
+export function loadCarteiraFromStorage(storage: CarteiraStorage): Carteira {
+  try {
+    const raw = storage.getItem(CARTEIRA_STORAGE_KEY)
+    return normalizeCarteira(raw ? JSON.parse(raw) : null)
+  } catch { return seedCarteira() }
+}
+
 /** Transferência interna não é receita nem despesa: total não muda. */
 export function applyMove(c: Carteira, m: WalletMove): Carteira {
   const accounts = c.accounts.map((x) => {

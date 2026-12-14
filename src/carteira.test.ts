@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   seedCarteira, walletTotals, applyMove, normalizeCarteira,
   parseCarteiraImport, applyCarteiraImport, CARTEIRA_CATALOGO,
+  zeroCarteira, updateAccountBalance, saveCarteiraToStorage, loadCarteiraFromStorage,
 } from './carteira'
 import { SOUND_EVENTS } from './sounds'
 import { emptyFinancing } from './master'
@@ -77,6 +78,50 @@ describe('Carteira KR — importação local de saldos', () => {
     expect(() => parseCarteiraImport('')).toThrow()
     expect(() => parseCarteiraImport('não é json')).toThrow()
     expect(() => parseCarteiraImport(JSON.stringify({ accounts: [{ id: 'nada', saldoCents: 1 }] }))).toThrow()
+  })
+})
+
+describe('Carteira KR — zerar, alterar e recarregar (persistência)', () => {
+  const fakeStorage = () => {
+    const map = new Map<string, string>()
+    return { map, getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => { map.set(k, v) } }
+  }
+  it('zerar: física + cada banco em 0, contas/limites/histórico ficam', () => {
+    let c = applyCarteiraImport(seedCarteira(), [
+      { id: 'fisica', saldoCents: 50000 }, { id: 'nubank', saldoCents: 12345 }, { id: 'caixa-poupanca', saldoCents: 99999 },
+    ], '2026-12-14', () => 'imp')
+    c = { ...c, accounts: [...c.accounts.map((x) => x.id === 'nubank' ? { ...x, limiteCents: 200000, arquivada: true } : x),
+      { id: 'minha', nome: 'Minha conta', tipo: 'Conta digital', grupo: 'digital' as const, classe: 'disponivel' as const, cor: '#000', saldoCents: 777, limiteCents: 0 }] }
+    const z = zeroCarteira(c, '2026-12-14', () => 'zero')
+    const t = walletTotals(z)
+    expect(z.accounts.every((x) => x.saldoCents === 0)).toBe(true)
+    expect(t.total).toBe(0); expect(t.fisica).toBe(0); expect(t.digital).toBe(0)
+    expect(z.accounts).toHaveLength(c.accounts.length)
+    expect(z.accounts.find((x) => x.id === 'nubank')?.limiteCents).toBe(200000)
+    expect(z.moves[0].obs).toContain('Carteira zerada')
+    expect(z.moves.length).toBe(c.moves.length + 1)
+  })
+  it('alterar saldos, gravar e RECARREGAR: valores reais continuam lá', () => {
+    const storage = fakeStorage()
+    let c = zeroCarteira(seedCarteira(), '2026-12-14', () => 'zero')
+    c = updateAccountBalance(c, 'fisica', 35000, '2026-12-14', () => 'a')
+    c = updateAccountBalance(c, 'nubank', 123456, '2026-12-14', () => 'b')
+    c = updateAccountBalance(c, 'caixa-poupanca', 200000, '2026-12-14', () => 'c')
+    expect(saveCarteiraToStorage(storage, c)).toBe(true)
+    // Simula fechar e abrir o app: lê só do armazenamento.
+    const recarregada = loadCarteiraFromStorage(storage)
+    const t = walletTotals(recarregada)
+    expect(recarregada.accounts.find((x) => x.id === 'fisica')?.saldoCents).toBe(35000)
+    expect(recarregada.accounts.find((x) => x.id === 'nubank')?.saldoCents).toBe(123456)
+    expect(t.fisica).toBe(35000); expect(t.digital).toBe(323456); expect(t.total).toBe(358456)
+    // Alterar de novo depois de recarregar também persiste.
+    const c2 = updateAccountBalance(recarregada, 'fisica', 40000, '2026-12-14', () => 'd')
+    expect(saveCarteiraToStorage(storage, c2)).toBe(true)
+    expect(loadCarteiraFromStorage(storage).accounts.find((x) => x.id === 'fisica')?.saldoCents).toBe(40000)
+  })
+  it('gravação que falha retorna false (não finge que salvou)', () => {
+    const cheio = { getItem: () => null, setItem: () => { throw new Error('quota') } }
+    expect(saveCarteiraToStorage(cheio, seedCarteira())).toBe(false)
   })
 })
 

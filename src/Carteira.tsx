@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { brl, parseMoney, playSound, uid, todayISO } from './lib'
 import {
-  walletTotals, applyMove, parseCarteiraImport, applyCarteiraImport,
+  walletTotals, applyMove, parseCarteiraImport, applyCarteiraImport, zeroCarteira, updateAccountBalance,
   type Carteira as CarteiraData, type WalletAccount,
 } from './carteira'
 
@@ -10,19 +10,29 @@ export default function Carteira({ carteira, setCarteira, notify }: { carteira: 
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [move, setMove] = useState({ tipo: 'transferencia', de: '', para: '', valor: '', obs: '' })
   const [importText, setImportText] = useState('')
+  const [confirmZero, setConfirmZero] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const t = walletTotals(carteira)
   const val = (cents: number | null) => carteira.hide ? 'R$ •••••' : cents === null ? 'não informado' : brl(cents)
   const startEdit = () => { setDraft(Object.fromEntries(carteira.accounts.map((x) => [x.id, x.saldoCents === null ? '' : String(x.saldoCents / 100).replace('.', ',')]))); setEditing(true) }
+  // Salvamento automático: ao sair de cada campo, o valor já grava neste
+  // aparelho (não depende de achar o botão Salvar nem de fechar o app).
+  const salvarCampo = (x: WalletAccount) => {
+    const bruto = draft[x.id]?.trim()
+    if (!bruto) return
+    const novo = parseMoney(bruto)
+    if (novo === x.saldoCents) return
+    setCarteira(updateAccountBalance(carteira, x.id, novo, todayISO(), uid))
+    notify(`💾 ${x.nome} · ${x.tipo}: ${brl(novo)} salvo neste aparelho!`)
+  }
   const save = () => {
     let c = carteira
     for (const x of carteira.accounts) {
       const bruto = draft[x.id]?.trim()
       if (!bruto) continue
-      const novo = parseMoney(bruto)
-      if (novo !== x.saldoCents) c = applyMove(c, { id: uid(), tipo: 'ajuste', para: x.id, valorCents: novo, obs: `Ajuste manual de saldo ${x.nome} ${x.tipo}`, data: todayISO() })
+      c = updateAccountBalance(c, x.id, parseMoney(bruto), todayISO(), uid)
     }
-    setCarteira({ ...c, accounts: c.accounts.map((x) => ({ ...x, conferir: x.saldoCents === null })) }); setEditing(false); playSound('saldo-atualizado'); notify('💾 Saldos salvos e registrados no histórico!')
+    setCarteira({ ...c, accounts: c.accounts.map((x) => ({ ...x, conferir: x.saldoCents === null })) }); setEditing(false); playSound('saldo-atualizado'); notify('💾 Saldos salvos neste aparelho e registrados no histórico!')
   }
   const novaConta = () => {
     const nome = prompt('Nome da conta ou carteira:'); if (!nome?.trim()) return
@@ -56,11 +66,19 @@ export default function Carteira({ carteira, setCarteira, notify }: { carteira: 
     const link = document.createElement('a'); link.href = url; link.download = 'meus-saldos-carteira-kr.json'; link.click()
     URL.revokeObjectURL(url); notify('⬇️ Arquivo privado dos seus saldos baixado. Guarde só com você!')
   }
+  const zerarTudo = () => {
+    const zerada = zeroCarteira(carteira, todayISO(), uid)
+    setCarteira(zerada); setConfirmZero(false)
+    // Já abre a edição com tudo em 0,00 para ele digitar os valores reais.
+    setDraft(Object.fromEntries(zerada.accounts.map((x) => [x.id, '0,00']))); setEditing(true)
+    playSound('saldo-atualizado')
+    notify('🧹 Carteira zerada! Agora digita o valor real da carteira física e de cada banco e toca em 💾 Salvar Saldos.')
+  }
   const grupo = (titulo: string, lista: WalletAccount[], subtotal: number) => (
     <div className="card"><h3>{titulo} · <strong>{val(subtotal)}</strong></h3><div className="grid2">
       {lista.map((x) => <div key={x.id} className="mini-card">
         <b><span className="dot" style={{ background: x.cor }} /> {x.nome}</b><small>{x.tipo}{x.conferir && x.saldoCents !== null ? ' · ⚠️ conferir' : ''}</small>
-        {editing ? <input inputMode="decimal" value={draft[x.id] ?? ''} onChange={(e) => setDraft({ ...draft, [x.id]: e.target.value })} placeholder="não informado" /> : <strong>{val(x.saldoCents)}</strong>}
+        {editing ? <input inputMode="decimal" value={draft[x.id] ?? ''} onChange={(e) => setDraft({ ...draft, [x.id]: e.target.value })} onBlur={() => salvarCampo(x)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} placeholder="0,00" aria-label={`Saldo ${x.nome} ${x.tipo}`} /> : <strong>{val(x.saldoCents)}</strong>}
         {x.limiteCents > 0 && <small>Limite (não é saldo): {val(x.limiteCents)}</small>}
         {x.atualizadoEm && <small>Atualizado em {x.atualizadoEm}</small>}
         {editing && <button onClick={() => setCarteira({ ...carteira, accounts: carteira.accounts.map((y) => y.id === x.id ? { ...y, arquivada: !y.arquivada } : y) })}>{x.arquivada ? 'Desarquivar' : 'Arquivar'}</button>}
@@ -78,8 +96,19 @@ export default function Carteira({ carteira, setCarteira, notify }: { carteira: 
       <div className="row">
         <button className="primary" onClick={() => editing ? setEditing(false) : startEdit()}>{editing ? '✖ Cancelar' : '✍🏻 Editar Valores 💸'}</button>
         <button onClick={() => setCarteira({ ...carteira, hide: !carteira.hide })}>{carteira.hide ? '👁️ Revelar valores' : '🙈 Ocultar valores'}</button>
+        <button onClick={() => setConfirmZero(true)}>🧹 Zerar minha carteira</button>
       </div>
+      {confirmZero && <div className="card">
+        <h3>🧹 Zerar todos os saldos?</h3>
+        <p className="hint">A carteira física e <b>cada banco digital</b> vão ficar em <b>R$ 0,00</b> para você adicionar os valores reais. As contas e o histórico ficam; só os saldos zeram. Se quiser guardar os valores atuais antes, baixa o arquivo privado primeiro.</p>
+        <div className="row">
+          <button onClick={exportar}>⬇️ Baixar meus saldos antes</button>
+          <button className="primary" onClick={zerarTudo}>✅ Sim, zerar tudo</button>
+          <button onClick={() => setConfirmZero(false)}>✖ Cancelar</button>
+        </div>
+      </div>}
       {editing && <div className="row"><button onClick={novaConta}>+ Nova Conta</button><button className="primary" onClick={save}>💾 Salvar Saldos</button></div>}
+      {editing && <p className="hint">✍🏻 Digita o valor real de cada conta: ao sair do campo ele já salva neste aparelho automaticamente. O botão 💾 Salvar Saldos também salva tudo de uma vez.</p>}
     </div>
     <div className="card">
       <h3>📥 Importar meus saldos (só neste aparelho)</h3>
@@ -96,6 +125,7 @@ export default function Carteira({ carteira, setCarteira, notify }: { carteira: 
     </div>
     {grupo('💵 Carteira Física', ativas.filter((x) => x.grupo === 'fisica'), t.fisica)}
     {grupo('📱 Bancos Digitais & Contas', ativas.filter((x) => x.grupo === 'digital'), t.digital)}
+    {editing && <div className="card"><div className="row"><button className="primary" onClick={save}>💾 Salvar Saldos</button><button onClick={() => setEditing(false)}>✖ Fechar edição</button></div><p className="hint">Cada campo também salva sozinho ao sair dele. Depois de salvar, pode fechar e abrir o app: os valores ficam neste aparelho.</p></div>}
     <div className="card"><h3>🔁 Depósito, retirada e transferência</h3>
       <p className="hint">Transferência entre suas contas não é receita nem despesa.</p>
       <label>Tipo<select value={move.tipo} onChange={(e) => setMove({ ...move, tipo: e.target.value })}><option value="transferencia">Transferência entre contas</option><option value="deposito">Depósito</option><option value="retirada">Retirada</option></select></label>
