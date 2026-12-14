@@ -14,6 +14,7 @@ import { ConsorcioCard, Financiamento } from './Financiamento'
 import Entregas from './Entregas'
 import { ACHADINHOS_LINKS } from './achadinhos'
 import { VIDEO_LITE_APP_STORE_URL } from './videolite'
+import Treinos from './Treinos'
 import Scanner from './Scanner'
 
 type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution' | 'mei' | 'exportacao' | 'enxoval' | 'ofertas' | 'educacao' | 'scanner' | 'notas'
@@ -558,6 +559,7 @@ function Saude({ master, set, notify }: { master: MasterData; set: (p: Partial<M
           onChange={(e) => set({ bottleMl: parseInt(e.target.value) || 710 })} /></label></div>
       <RecList title="❤️ Saúde e Fitness 24H" hint="Peso, medidas, passos, sono, suplementos — registro manual. Sem diagnóstico. Relógio/balança/Apple Saúde: pendente de autorização e teste real."
         items={master.health} onChange={(health) => set({ health })} notify={notify} amountLabel="Valor (ex.: peso kg ×100)" statuses={['registrado']} />
+      <Treinos notify={notify} />
       <RecList title="💪 Academia — treinos A–E" hint="Treino pertence à data em que começou, mesmo passando da meia-noite. Anote séries, cargas e repetições na observação."
         items={master.workouts} onChange={(workouts) => { set({ workouts }); if (workouts.some((w) => w.status === 'feito')) playSound('treino') }} notify={notify} amountLabel="Carga total (kg, opcional)" statuses={['feito', 'planejado']} />
     </>

@@ -4,6 +4,7 @@ import type { Extras } from './improvements'
 import type { Planning2027 } from './planning2027'
 import { consorcioProjection, emptyConsorcio, pricePayment, type MasterData } from './master'
 import { normalizeGestao, resumoGasparzinho } from './gestao'
+import Treinos from './Treinos'
 import {
   COMMISSION_PLATFORMS, IDEIAS20, MISSIONS, SHIELD_CHECKLIST, bankCompare, budget503020, cardRadar,
   commissionsSummary, compoundInterest, decimoTerceiro, diariasForecast, discountCalc, healthSummary,
@@ -285,6 +286,8 @@ export default function Ideias20({ data, setData, extras, setExtras, master, set
           onChange={(e) => setS({ healthGoalWorkouts: Math.max(1, Math.min(7, parseInt(e.target.value) || 3)) })} /></label>
         <p className="hint">Rotina pesada (trabalho até 22h): meta realista vale mais que meta perfeita.</p>
       </div>
+
+      <Treinos notify={notify} />
 
       <div className="card"><h3>⭐ 10. Missão do Dia XP</h3>
         <p>Nível <b>{xp.level}</b> · {xp.totalXp} XP no total · hoje: <b>{xp.todayXp} XP</b></p>

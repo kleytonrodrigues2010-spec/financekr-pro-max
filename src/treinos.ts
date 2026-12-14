@@ -1,0 +1,389 @@
+// Treinos com vídeo — emagrecimento, ganho de massa e fortalecimento do
+// joelho acidentado. Cada exercício tem passo a passo simples e uma busca
+// pronta no YouTube ("como fazer ... execução correta") para assistir
+// dentro do app. Sem inventar vídeo: a busca traz vídeos reais do YouTube.
+// Segurança: joelho acidentado pede cuidado — sem impacto, sem dor forte,
+// e avaliação de médico/fisioterapeuta antes de progredir carga.
+
+export type TreinoObjetivoId = 'emagrecimento' | 'massa' | 'joelho'
+
+export interface Exercicio {
+  id: string
+  nome: string
+  emoji: string
+  /** Séries/repetições sugeridas (ponto de partida, ajustar sem dor). */
+  dose: string
+  /** Como fazer, em linguagem simples. */
+  passos: string[]
+  /** Busca pronta no YouTube para ver a execução em vídeo. */
+  buscaVideo: string
+  /** true = exige joelho; mostrar alerta de cuidado. */
+  cuidadoJoelho?: boolean
+}
+
+export interface TreinoObjetivo {
+  id: TreinoObjetivoId
+  nome: string
+  emoji: string
+  resumo: string
+  /** Quantas vezes por semana (sugestão inicial). */
+  frequencia: string
+  exercicios: Exercicio[]
+}
+
+export const AVISO_JOELHO =
+  '⚠️ Joelho acidentado: pare se der dor forte, inchaço ou travamento. Comece sem peso, ' +
+  'sem impacto e sem forçar a amplitude. O ideal é passar por médico ou fisioterapeuta ' +
+  'antes de aumentar carga — este treino não substitui avaliação profissional.'
+
+export const TREINOS: TreinoObjetivo[] = [
+  {
+    id: 'emagrecimento',
+    nome: 'Emagrecimento',
+    emoji: '🔥',
+    resumo: 'Circuito leve de corpo inteiro + caminhada. Queima caloria sem impacto no joelho.',
+    frequencia: '3x por semana + caminhada nos outros dias',
+    exercicios: [
+      {
+        id: 'caminhada-inclinada', nome: 'Caminhada (esteira ou rua)', emoji: '🚶',
+        dose: '20–40 min, ritmo que acelera a respiração mas ainda dá pra falar',
+        passos: ['Postura ereta, olhando pra frente', 'Passos firmes, braços balançando', 'Se o joelho doer, diminua o ritmo e o tempo'],
+        buscaVideo: 'caminhada na esteira para emagrecer como fazer corretamente',
+      },
+      {
+        id: 'bicicleta-ergometrica', nome: 'Bicicleta ergométrica', emoji: '🚴',
+        dose: '15–30 min, carga leve a moderada',
+        passos: ['Banco na altura do quadril', 'Pedale redondo, sem balançar o tronco', 'Ótima opção sem impacto no joelho'],
+        buscaVideo: 'bicicleta ergométrica para emagrecer como ajustar e pedalar',
+      },
+      {
+        id: 'agachamento-cadeira', nome: 'Agachamento na cadeira (sentar e levantar)', emoji: '🪑',
+        dose: '3 séries de 10–15 repetições',
+        passos: ['Sente na ponta da cadeira, pés na largura do ombro', 'Levante empurrando o chão com os calcanhares', 'Sente devagar, sem despencar', 'Joelho alinhado com a ponta do pé'],
+        buscaVideo: 'agachamento na cadeira sentar e levantar execução correta',
+        cuidadoJoelho: true,
+      },
+      {
+        id: 'flexao-parede', nome: 'Flexão na parede', emoji: '🧱',
+        dose: '3 séries de 12–20 repetições',
+        passos: ['Mãos na parede na altura do peito', 'Corpo reto da cabeça ao calcanhar', 'Dobre os cotovelos e empurre de volta'],
+        buscaVideo: 'flexão na parede para iniciantes execução correta',
+      },
+      {
+        id: 'remada-elastico', nome: 'Remada com elástico ou garrafa', emoji: '🎗️',
+        dose: '3 séries de 12–15 repetições',
+        passos: ['Puxe o elástico/garrafas em direção à barriga', 'Aperte as costas no final do movimento', 'Volte devagar, sem soltar de uma vez'],
+        buscaVideo: 'remada com elástico em casa execução correta',
+      },
+      {
+        id: 'elevacao-joelho-apoiado', nome: 'Marcha no lugar apoiado', emoji: '🦵',
+        dose: '3 séries de 30–45 segundos',
+        passos: ['Segure numa cadeira ou parede', 'Eleve um joelho de cada vez, sem pular', 'Ritmo constante, respiração controlada'],
+        buscaVideo: 'marcha no lugar exercício em casa sem impacto',
+        cuidadoJoelho: true,
+      },
+      {
+        id: 'prancha', nome: 'Prancha abdominal', emoji: '🧘',
+        dose: '3 séries de 20–40 segundos',
+        passos: ['Antebraços no chão, corpo reto', 'Barriga contraída, bumbum na linha do corpo', 'Respire sem prender o ar'],
+        buscaVideo: 'prancha abdominal execução correta para iniciantes',
+      },
+    ],
+  },
+  {
+    id: 'massa',
+    nome: 'Ganho de massa',
+    emoji: '💪',
+    resumo: 'Musculação progressiva: carga que desafia, técnica limpa, proteína e descanso.',
+    frequencia: '4x por semana (superior / inferior alternando)',
+    exercicios: [
+      {
+        id: 'supino', nome: 'Supino reto com halteres ou barra', emoji: '🏋️',
+        dose: '4 séries de 8–12 repetições',
+        passos: ['Pés firmes no chão, costas apoiadas no banco', 'Desça o peso até perto do peito, cotovelos a ~45°', 'Empurre sem travar os cotovelos no topo'],
+        buscaVideo: 'supino reto execução correta passo a passo',
+      },
+      {
+        id: 'remada-curvada', nome: 'Remada curvada', emoji: '🚣',
+        dose: '4 séries de 8–12 repetições',
+        passos: ['Tronco inclinado, coluna reta, joelhos levemente dobrados', 'Puxe o peso em direção à barriga', 'Não balance o corpo para levantar'],
+        buscaVideo: 'remada curvada execução correta musculação',
+      },
+      {
+        id: 'desenvolvimento-ombro', nome: 'Desenvolvimento de ombro', emoji: '🙆',
+        dose: '3 séries de 8–12 repetições',
+        passos: ['Peso na altura das orelhas', 'Empurre para cima até quase esticar os braços', 'Desça devagar, sem arquear as costas'],
+        buscaVideo: 'desenvolvimento de ombro com halteres execução correta',
+      },
+      {
+        id: 'rosca-direta', nome: 'Rosca direta (bíceps)', emoji: '💪',
+        dose: '3 séries de 10–15 repetições',
+        passos: ['Cotovelos colados no corpo', 'Suba sem balançar o tronco', 'Desça controlando até quase esticar'],
+        buscaVideo: 'rosca direta bíceps execução correta',
+      },
+      {
+        id: 'triceps-corda', nome: 'Tríceps na polia ou mergulho no banco', emoji: '🔱',
+        dose: '3 séries de 10–15 repetições',
+        passos: ['Cotovelos parados, só o antebraço se mexe', 'Estique o braço apertando o tríceps', 'Volte devagar'],
+        buscaVideo: 'tríceps corda polia execução correta',
+      },
+      {
+        id: 'leg-press', nome: 'Leg press (pernas, cuidando do joelho)', emoji: '🦿',
+        dose: '3 séries de 10–15 repetições, carga leve no começo',
+        passos: ['Pés altos na plataforma protegem mais o joelho', 'Desça só até onde não dói (amplitude parcial no início)', 'Não trave o joelho no topo', 'Se doer o joelho acidentado, pare e reduza a carga'],
+        buscaVideo: 'leg press execução correta posição dos pés joelho',
+        cuidadoJoelho: true,
+      },
+      {
+        id: 'stiff', nome: 'Stiff / levantamento terra romeno', emoji: '🍑',
+        dose: '3 séries de 8–12 repetições',
+        passos: ['Joelhos quase retos, quadril vai para trás', 'Peso deslizando perto das pernas', 'Coluna reta o tempo todo'],
+        buscaVideo: 'stiff levantamento terra romeno execução correta',
+      },
+      {
+        id: 'panturrilha', nome: 'Panturrilha em pé', emoji: '🦶',
+        dose: '4 séries de 12–20 repetições',
+        passos: ['Suba na ponta dos pés o máximo que der', 'Segure 1 segundo no topo', 'Desça devagar até alongar'],
+        buscaVideo: 'panturrilha em pé execução correta musculação',
+      },
+    ],
+  },
+  {
+    id: 'joelho',
+    nome: 'Fortalecimento do joelho acidentado',
+    emoji: '🦵',
+    resumo: 'Fortalecer coxa e glúteo sem impacto, para o joelho ficar mais estável e doer menos.',
+    frequencia: '3–5x por semana, leve e sem dor forte',
+    exercicios: [
+      {
+        id: 'isometria-quadriceps', nome: 'Isometria de quadríceps (apertar a coxa)', emoji: '🦵',
+        dose: '3 séries de 10 apertos de 5 segundos',
+        passos: ['Sentado ou deitado, perna esticada', 'Aperte a coxa empurrando a parte de trás do joelho contra o chão/cama', 'Relaxe entre cada aperto'],
+        buscaVideo: 'isometria quadríceps fortalecimento joelho fisioterapia',
+      },
+      {
+        id: 'elevacao-perna-reta', nome: 'Elevação da perna reta', emoji: '⬆️',
+        dose: '3 séries de 10–15 repetições por perna',
+        passos: ['Deitado, um joelho dobrado e o outro esticado', 'Levante a perna esticada até a altura do outro joelho', 'Desça devagar, sem deixar cair'],
+        buscaVideo: 'elevação perna reta fortalecimento joelho como fazer',
+      },
+      {
+        id: 'ponte-gluteo', nome: 'Ponte de glúteo', emoji: '🌉',
+        dose: '3 séries de 12–15 repetições',
+        passos: ['Deitado, joelhos dobrados, pés no chão', 'Levante o quadril apertando o bumbum', 'Segure 2 segundos e desça devagar'],
+        buscaVideo: 'ponte de glúteo execução correta fortalecimento',
+      },
+      {
+        id: 'abducao-quadril', nome: 'Abdução de quadril deitado de lado', emoji: '↔️',
+        dose: '3 séries de 12–15 repetições por lado',
+        passos: ['Deitado de lado, pernas esticadas', 'Levante a perna de cima sem girar o tronco', 'Desça devagar'],
+        buscaVideo: 'abdução de quadril deitado fortalecimento joelho',
+      },
+      {
+        id: 'mini-agachamento-parede', nome: 'Mini agachamento na parede (isometria)', emoji: '🧱',
+        dose: '3 séries de 20–40 segundos',
+        passos: ['Costas na parede, desça só um pouquinho (joelho pouco dobrado)', 'Peso nos calcanhares', 'Se doer, suba um pouco — menos amplitude'],
+        buscaVideo: 'agachamento isométrico parede joelho fortalecimento fisioterapia',
+        cuidadoJoelho: true,
+      },
+      {
+        id: 'extensao-joelho-sentado', nome: 'Extensão do joelho sentado (sem peso)', emoji: '🪑',
+        dose: '3 séries de 12–15 repetições por perna',
+        passos: ['Sentado na cadeira, estique a perna devagar', 'Segure 2 segundos no topo apertando a coxa', 'Desça controlando'],
+        buscaVideo: 'extensão joelho sentado fortalecimento quadríceps',
+      },
+      {
+        id: 'equilibrio-um-pe', nome: 'Equilíbrio num pé só (apoiado)', emoji: '⚖️',
+        dose: '3 séries de 20–30 segundos por perna',
+        passos: ['Segure numa cadeira ou parede', 'Fique num pé só, joelho levemente dobrado', 'Quando ficar fácil, solte a mão aos poucos'],
+        buscaVideo: 'equilíbrio um pé só propriocepção joelho exercício',
+        cuidadoJoelho: true,
+      },
+      {
+        id: 'alongamento-posterior', nome: 'Alongamento posterior da coxa e panturrilha', emoji: '🧘',
+        dose: '2 séries de 30 segundos por lado',
+        passos: ['Alongue sem forçar até doer', 'Respire fundo e relaxe no alongamento', 'Faça no final do treino'],
+        buscaVideo: 'alongamento posterior coxa panturrilha joelho como fazer',
+      },
+    ],
+  },
+]
+
+export function treinoPorId(id: TreinoObjetivoId): TreinoObjetivo {
+  return TREINOS.find((t) => t.id === id) || TREINOS[0]
+}
+
+/** Todos os exercícios de todos os objetivos (para conferir unicidade). */
+export function todosExercicios(): Exercicio[] {
+  return TREINOS.flatMap((t) => t.exercicios)
+}
+
+// ─── 🤖 Personal Trainer KR (grátis, dentro do app) ─────────────────────────
+// Monta o plano semanal pelas respostas dele: objetivo, dias por semana,
+// tempo por treino, equipamento disponível e dor no joelho (0–10).
+// É um assistente de regras claras (sem custo, sem internet) — não substitui
+// médico, fisioterapeuta nem personal presencial, principalmente com o
+// joelho acidentado.
+
+export type Equipamento = 'academia' | 'casa' | 'elastico'
+
+export interface PersonalPrefs {
+  objetivo: TreinoObjetivoId
+  diasSemana: number // 2–6
+  minutos: number // por treino
+  equipamento: Equipamento
+  dorJoelho: number // 0–10
+}
+
+export interface DiaPlano {
+  dia: string
+  foco: string
+  exercicios: Exercicio[]
+  observacao: string
+}
+
+export interface PlanoSemanal {
+  dias: DiaPlano[]
+  avisos: string[]
+  intensidade: 'leve' | 'moderada' | 'forte'
+}
+
+/** Exercícios que pedem equipamento de academia (polia/barra/banco). */
+const SO_ACADEMIA = new Set(['supino', 'triceps-corda', 'leg-press', 'bicicleta-ergometrica'])
+/** Em casa sem equipamento: troca por alternativa do próprio catálogo. */
+const TROCA_CASA: Record<string, string> = {
+  supino: 'flexao-parede',
+  'triceps-corda': 'flexao-parede',
+  'leg-press': 'agachamento-cadeira',
+  'bicicleta-ergometrica': 'elevacao-joelho-apoiado',
+  'remada-curvada': 'remada-elastico',
+  stiff: 'ponte-gluteo',
+}
+
+function exercicioPorId(id: string): Exercicio | undefined {
+  return todosExercicios().find((e) => e.id === id)
+}
+
+/** Ajusta a lista ao equipamento: em casa, troca o que é só de academia. */
+export function ajustarEquipamento(exercicios: Exercicio[], equipamento: Equipamento): Exercicio[] {
+  if (equipamento === 'academia') return exercicios
+  const out: Exercicio[] = []
+  for (const ex of exercicios) {
+    if (SO_ACADEMIA.has(ex.id) || (equipamento === 'casa' && ex.id === 'remada-curvada')) {
+      const troca = exercicioPorId(TROCA_CASA[ex.id] || '')
+      if (troca && !out.some((e) => e.id === troca.id)) out.push(troca)
+    } else if (!out.some((e) => e.id === ex.id)) out.push(ex)
+  }
+  return out
+}
+
+/**
+ * Ajuste pela dor no joelho:
+ * 0–3 segue normal · 4–6 tira o que força o joelho e reduz a dose ·
+ * 7–10 só mobilidade/fortalecimento leve e procurar profissional.
+ */
+export function ajustarPorDor(exercicios: Exercicio[], dorJoelho: number): { exercicios: Exercicio[]; aviso: string } {
+  const dor = Math.max(0, Math.min(10, dorJoelho || 0))
+  if (dor >= 7) {
+    const leves = treinoPorId('joelho').exercicios.filter((e) => !e.cuidadoJoelho)
+    return {
+      exercicios: leves.slice(0, 4),
+      aviso: '🚨 Dor alta no joelho hoje: nada de treino pesado. Só fortalecimento leve sem dor e, se a dor continuar, procure médico/fisioterapeuta antes de treinar de novo.',
+    }
+  }
+  if (dor >= 4) {
+    return {
+      exercicios: exercicios.filter((e) => !e.cuidadoJoelho),
+      aviso: '⚠️ Dor moderada no joelho: tirei os exercícios que forçam o joelho e reduza a carga/amplitude. Dor que aumenta durante o exercício = pare.',
+    }
+  }
+  return { exercicios, aviso: '' }
+}
+
+const DIAS_SEMANA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+
+/** Monta o plano da semana conforme objetivo, tempo, equipamento e dor. */
+export function planoSemanal(prefs: PersonalPrefs): PlanoSemanal {
+  const dias = Math.max(2, Math.min(6, Math.round(prefs.diasSemana) || 3))
+  const minutos = Math.max(15, Math.min(90, prefs.minutos || 40))
+  const porTreino = minutos <= 25 ? 4 : minutos <= 45 ? 6 : 8
+  const base = treinoPorId(prefs.objetivo)
+  const joelho = treinoPorId('joelho')
+  const avisos: string[] = []
+  const intensidade: PlanoSemanal['intensidade'] =
+    prefs.dorJoelho >= 7 || prefs.objetivo === 'joelho' ? 'leve' : minutos >= 60 && dias >= 4 ? 'forte' : 'moderada'
+  if (prefs.objetivo !== 'joelho') avisos.push('🦵 Todo plano inclui fortalecimento do joelho 2x na semana — joelho forte protege nos outros treinos.')
+  if (minutos <= 25) avisos.push('⏱️ Treino curto: poucos exercícios, descanso curto entre séries (30–45s). Melhor feito que perfeito.')
+
+  const plano: DiaPlano[] = []
+  for (let i = 0; i < dias; i++) {
+    const diaJoelho = prefs.objetivo !== 'joelho' && (i === 1 || i === dias - 1) && dias >= 3
+    const fonte = diaJoelho ? joelho : base
+    // alterna a ordem para não repetir sempre os mesmos primeiros exercícios
+    const rotacionados = [...fonte.exercicios.slice(i % 3), ...fonte.exercicios.slice(0, i % 3)]
+    let lista = ajustarEquipamento(rotacionados, prefs.equipamento)
+    const ajuste = ajustarPorDor(lista, prefs.dorJoelho)
+    lista = ajuste.exercicios.slice(0, porTreino)
+    if (ajuste.aviso && !avisos.includes(ajuste.aviso)) avisos.push(ajuste.aviso)
+    plano.push({
+      dia: DIAS_SEMANA[Math.floor((i * 6) / dias)] || DIAS_SEMANA[i],
+      foco: diaJoelho ? '🦵 Fortalecimento do joelho' : `${base.emoji} ${base.nome}`,
+      exercicios: lista,
+      observacao: prefs.dorJoelho >= 7
+        ? 'Leve, sem dor. Parou de doer? Aí sim volta ao plano normal.'
+        : `Aquecimento 5 min + ${lista.length} exercícios em ~${minutos} min. Anote a carga e tente progredir um pouquinho por semana.`,
+    })
+  }
+  return { dias: plano, avisos, intensidade }
+}
+
+// ─── Registro de evolução ────────────────────────────────────────────────────
+
+export interface EvolucaoEntry {
+  data: string // ISO yyyy-mm-dd
+  objetivo: TreinoObjetivoId
+  feito: boolean
+  pesoKg: number // 0 = não informado
+  dorJoelho: number // 0–10
+  nota: string
+}
+
+export const EVOLUCAO_KEY = 'kr-treino-evolucao'
+export const PERSONAL_KEY = 'kr-personal-prefs'
+
+export function parseEvolucao(raw: unknown): EvolucaoEntry[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((e): e is EvolucaoEntry => !!e && typeof e === 'object' && typeof (e as EvolucaoEntry).data === 'string')
+    .map((e) => ({
+      data: e.data,
+      objetivo: (['emagrecimento', 'massa', 'joelho'].includes(e.objetivo) ? e.objetivo : 'joelho') as TreinoObjetivoId,
+      feito: !!e.feito,
+      pesoKg: typeof e.pesoKg === 'number' && e.pesoKg > 0 ? e.pesoKg : 0,
+      dorJoelho: Math.max(0, Math.min(10, Number(e.dorJoelho) || 0)),
+      nota: typeof e.nota === 'string' ? e.nota : '',
+    }))
+    .sort((a, b) => b.data.localeCompare(a.data))
+    .slice(0, 180)
+}
+
+/** Resumo da evolução: treinos feitos, sequência e variação de peso/dor. */
+export function resumoEvolucao(entries: EvolucaoEntry[], hojeISO: string) {
+  const feitos = entries.filter((e) => e.feito)
+  const ultimos7 = feitos.filter((e) => {
+    const diff = (Date.parse(hojeISO) - Date.parse(e.data)) / 86400000
+    return diff >= 0 && diff < 7
+  }).length
+  const comPeso = entries.filter((e) => e.pesoKg > 0)
+  const pesoAtual = comPeso[0]?.pesoKg || 0
+  const pesoInicial = comPeso[comPeso.length - 1]?.pesoKg || 0
+  const dores = entries.slice(0, 7).map((e) => e.dorJoelho)
+  const dorMedia = dores.length ? Math.round((dores.reduce((s, d) => s + d, 0) / dores.length) * 10) / 10 : 0
+  return {
+    totalFeitos: feitos.length,
+    ultimos7,
+    pesoAtual,
+    variacaoPeso: pesoAtual && pesoInicial ? Math.round((pesoAtual - pesoInicial) * 10) / 10 : 0,
+    dorMedia,
+  }
+}
