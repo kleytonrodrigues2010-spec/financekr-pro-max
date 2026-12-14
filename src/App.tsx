@@ -13,7 +13,7 @@ import Carteira from './Carteira'
 import { normalizeCarteira, seedCarteira, type Carteira as CarteiraData } from './carteira'
 import { seedPlanning, type Planning2027 as Planning } from './planning2027'
 import MediaBar, { Ticker, MELHORIAS_10, VideoLitePlayer } from './Media'
-import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, type MasterData } from './master'
+import { emptyMaster, normalizeMaster, phraseOfDay, balanceSeries, monthlyFlow, addValeDedup, nextDiscountMonth, type MasterData } from './master'
 import MapaMasterGalaxyCover from './Cover'
 import ThemeScene from './ThemeScene'
 import { WaveChart, FlowBars, DonutChart } from './Charts'
@@ -163,7 +163,7 @@ export default function App() {
             ? <MasterHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
             : <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />)}
         {tab === 'carteira' && <Carteira carteira={carteira} setCarteira={setCarteira} notify={notify} />}
-        {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} />}
+        {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} master={master} setMaster={setMaster} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
         {tab === 'caixinhas' && <Pots data={data} setData={setData} sound={settings.sound} notify={notify} />}
@@ -566,7 +566,7 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
   )
 }
 
-function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: AppData) => void; sound: boolean; notify: (m: string) => void }) {
+function Launch({ data, setData, sound, notify, master, setMaster }: { data: AppData; setData: (d: AppData) => void; sound: boolean; notify: (m: string) => void; master: MasterData; setMaster: (m: MasterData) => void }) {
   const [type, setType] = useState<TxType>('despesa')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('Mercado')
@@ -579,7 +579,20 @@ function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: 
   const [whats, setWhats] = useState('')
   const whatsParsed = whats.trim() ? parseWhatsAppMessage(whats) : null
   const saveWhats = () => {
-    if (!whatsParsed) { if (sound) playSound('erro'); notify('Não achei o valor na mensagem. Ex.: @KR gasolina 40 ou @FinanceKRPRO gastei 23,50 no Uber'); return }
+    if (!whatsParsed) { if (sound) playSound('erro'); notify('Não achei o valor na mensagem. Ex.: @KR gasolina 40 ou @KR vale almoço 35'); return }
+    if (whatsParsed.kind === 'vale') {
+      // "@KR vale almoço 35": vale da Empresa, desconta no pagamento do mês
+      // seguinte — não é despesa de alimentação nem mexe em conta.
+      const r = addValeDedup(master.ultragaz, { date: todayISO(), amountCents: whatsParsed.amountCents, notes: `${whatsParsed.description} — lançado pelo @KR/WhatsApp.` })
+      if (r.duplicate) { if (sound) playSound('erro'); notify(`⚠️ Esse vale de ${brl(whatsParsed.amountCents)} já está registrado hoje — não dupliquei.`); return }
+      setMaster({ ...master, ultragaz: r.ultragaz })
+      if (sound) playSound('conta-paga')
+      setWhats('')
+      notify(r.pendingConfirmation
+        ? `🎟️ Vale de ${brl(whatsParsed.amountCents)} registrado separado em Empresa → Vales. ⚠️ Já havia outro vale hoje — confirma se são dois mesmo, não juntei.`
+        : `🎟️ Vale de ${brl(whatsParsed.amountCents)} salvo em Empresa → Vales, desconta no pagamento de ${nextDiscountMonth(todayISO()).split('-').reverse().join('/')}.`)
+      return
+    }
     const tx: Tx = {
       id: uid(), type: whatsParsed.type, description: whatsParsed.description, category: whatsParsed.category,
       amountCents: whatsParsed.amountCents, date: todayISO(), paid: true,
@@ -666,9 +679,11 @@ function Launch({ data, setData, sound, notify }: { data: AppData; setData: (d: 
         <h3>💬 Lançar pelo WhatsApp</h3>
         <p className="hint">Cole aqui a mensagem do WhatsApp — o app entende valor e categoria, você confere e confirma:</p>
         <label>Mensagem<textarea value={whats} onChange={(e) => setWhats(e.target.value)} rows={2}
-          placeholder="@KR gasolina 40  ou  @FinanceKRPRO gastei 23,50 no Uber" aria-label="Colar mensagem do WhatsApp" /></label>
+          placeholder="@KR gasolina 40  ·  @KR vale almoço 35  ·  @FinanceKRPRO gastei 23,50 no Uber" aria-label="Colar mensagem do WhatsApp" /></label>
         {whats.trim() && (whatsParsed
-          ? <p className="whats-preview">✅ Entendi: <b>{whatsParsed.type === 'receita' ? 'Recebi' : 'Gastei'} {brl(whatsParsed.amountCents)}</b> · {whatsParsed.description} · categoria <b>{whatsParsed.category}</b> · hoje{accountId ? '' : ' · sem conta (escolha acima se quiser)'}</p>
+          ? <p className="whats-preview">✅ Entendi: {whatsParsed.kind === 'vale'
+              ? <><b>🎟️ Vale da Empresa de {brl(whatsParsed.amountCents)}</b> · {whatsParsed.description} · entra em <b>Empresa → Vales</b> e desconta no pagamento de <b>{nextDiscountMonth(todayISO()).split('-').reverse().join('/')}</b></>
+              : <><b>{whatsParsed.type === 'receita' ? 'Recebi' : 'Gastei'} {brl(whatsParsed.amountCents)}</b> · {whatsParsed.description} · categoria <b>{whatsParsed.category}</b> · hoje{accountId ? '' : ' · sem conta (escolha acima se quiser)'}</>}</p>
           : <p className="whats-preview">⚠️ Não achei o valor. Escreve assim: <b>@FinanceKRPRO gastei 23,50 no Uber</b></p>)}
         <div className="row">
           <button className="primary" onClick={saveWhats} disabled={!whatsParsed}>✅ Confirmar e salvar</button>
@@ -1181,7 +1196,7 @@ function Gasparzinho({ data, setData, extras, setExtras, sound, notify, close, g
         ))}
       </div>
       <p className="hint">KR Score <b>{score}/1000</b> · pode gastar <b>{brl(salary.perDayCents)}/dia</b> até o salário.</p>
-      <label>Lançamento rápido<input value={text} onChange={(e) => setText(e.target.value)} placeholder="@KR gasolina 40  ou  @FinanceKRPRO gastei 23,50 no Uber" /></label>
+      <label>Lançamento rápido<input value={text} onChange={(e) => setText(e.target.value)} placeholder="@KR gasolina 40  ·  @KR vale almoço 35  ·  @FinanceKRPRO gastei 23,50 no Uber" /></label>
       <div className="row"><button className="primary" onClick={launch}>Salvar 🔊</button>
         <button onClick={() => { go('melhorias'); close() }}>✨ 20 Melhorias</button></div>
       <GasparCalculator data={data} setData={setData} extras={extras} setExtras={setExtras} sound={sound} notify={notify} />

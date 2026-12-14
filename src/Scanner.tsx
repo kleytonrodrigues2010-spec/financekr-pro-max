@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { CATEGORIES, brl, parseMoney, playSound, todayISO, uid, type AppData, type Tx } from './lib'
 import { scanImage, type ScannedItem } from './ocr'
+import { addValeDedup, nextDiscountMonth, type MasterData } from './master'
 
 declare global { interface Window { webkitSpeechRecognition?: unknown; SpeechRecognition?: unknown } }
 
@@ -11,14 +12,14 @@ export function parseSpoken(text: string) {
   return { cents, isIncome, description: text }
 }
 
-interface Draft { name: string; value: string; date: string; category: string; isIncome: boolean }
+interface Draft { name: string; value: string; date: string; category: string; isIncome: boolean; kind?: 'vale' }
 
 /**
  * Gasparzinho — voz e foto/print/Pix.
  * Nunca mostra texto bruto do OCR: só itens estruturados para revisão,
  * ou formulário manual pré-preenchido com mensagem simples se falhar.
  */
-export default function Scanner({ data, setData, notify }: { data: AppData; setData: (d: AppData) => void; notify: (m: string) => void }) {
+export default function Scanner({ data, setData, notify, master, setMaster }: { data: AppData; setData: (d: AppData) => void; notify: (m: string) => void; master?: MasterData; setMaster?: (m: MasterData) => void }) {
   const [draft, setDraft] = useState<Draft>({ name: '', value: '', date: todayISO(), category: 'Outros', isIncome: false })
   const [items, setItems] = useState<ScannedItem[]>([])
   const [img, setImg] = useState('')
@@ -51,8 +52,10 @@ export default function Scanner({ data, setData, notify }: { data: AppData; setD
       const first = r.items[0]
       setDraft((d) => ({
         ...d, name: first.name, value: (first.amountCents / 100).toFixed(2).replace('.', ','),
-        date: first.dateISO || d.date, category: first.category,
+        date: first.dateISO || d.date, category: first.category, kind: first.kind,
+        isIncome: first.kind === 'vale' ? false : d.isIncome,
       }))
+      if (first.kind === 'vale') setMessage(`🎟️ Reconheci um vale da Empresa de ${brl(first.amountCents)}. Confira e salve: ele entra em Empresa → Vales e desconta no pagamento do mês seguinte. 👻`)
     }
     // se falhar: formulário manual continua visível e editável, sem código na tela
   }
@@ -71,11 +74,26 @@ export default function Scanner({ data, setData, notify }: { data: AppData; setD
 
   const usarItem = (it: ScannedItem) => setDraft((d) => ({
     ...d, name: it.name, value: (it.amountCents / 100).toFixed(2).replace('.', ','),
-    date: it.dateISO || d.date, category: it.category,
+    date: it.dateISO || d.date, category: it.category, kind: it.kind,
   }))
 
+  const isVale = draft.kind === 'vale' || /\bvale\b/i.test(draft.name)
   const salvar = () => {
     if (!draft.name.trim() || cents <= 0) { notify('Preencha nome e valor antes de salvar.'); return }
+    if (isVale && master && setMaster) {
+      // Vale não é despesa comum: entra em Empresa → Vales, a descontar no
+      // pagamento do mês seguinte, sem duplicar (mesmo dia+valor).
+      const r = addValeDedup(master.ultragaz, { date: draft.date || todayISO(), amountCents: cents, notes: `${draft.name.trim()} — lido da foto pelo scanner.` })
+      if (r.duplicate) { notify(`⚠️ Esse vale de ${brl(cents)} já está registrado nesse dia — não dupliquei.`); return }
+      setMaster({ ...master, ultragaz: r.ultragaz })
+      playSound('conta-paga')
+      setDraft({ name: '', value: '', date: todayISO(), category: 'Outros', isIncome: false })
+      setItems([]); setImg(''); setMessage('')
+      notify(r.pendingConfirmation
+        ? `🎟️ Vale de ${brl(cents)} registrado separado em Empresa → Vales. ⚠️ Já havia outro vale nesse dia — confirma se são dois mesmo, não juntei.`
+        : `🎟️ Vale de ${brl(cents)} salvo em Empresa → Vales, desconta no pagamento de ${nextDiscountMonth(draft.date || todayISO()).split('-').reverse().join('/')}.`)
+      return
+    }
     const tx: Tx = {
       id: uid(), type: draft.isIncome ? 'receita' : 'despesa', description: draft.name.trim(),
       category: draft.category, amountCents: cents, date: draft.date || todayISO(), paid: true,
@@ -111,7 +129,7 @@ export default function Scanner({ data, setData, notify }: { data: AppData; setD
         </div>
       )}
       <div className="grid2">
-        <label>Nome<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex.: Yes Fibra" /></label>
+        <label>Nome<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex.: Yes Fibra ou Vale almoço" /></label>
         <label>Valor (R$)<input inputMode="decimal" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} placeholder="84,00" /></label>
         <label>Data<input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} /></label>
         <label>Categoria<select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
@@ -119,7 +137,7 @@ export default function Scanner({ data, setData, notify }: { data: AppData; setD
         </select></label>
       </div>
       <label className="check"><input type="checkbox" checked={draft.isIncome} onChange={(e) => setDraft({ ...draft, isIncome: e.target.checked })} /> É dinheiro que recebi (receita)</label>
-      {cents > 0 && draft.name.trim() && <p>Vai salvar: <b>{draft.isIncome ? 'Receita' : 'Despesa'} · {draft.name.trim()} · {brl(cents)}</b></p>}
+      {cents > 0 && draft.name.trim() && <p>Vai salvar: <b>{isVale ? `🎟️ Vale da Empresa · ${brl(cents)} · desconta no pagamento de ${nextDiscountMonth(draft.date || todayISO()).split('-').reverse().join('/')}` : `${draft.isIncome ? 'Receita' : 'Despesa'} · ${draft.name.trim()} · ${brl(cents)}`}</b></p>}
       <button className="primary big" onClick={salvar}>Salvar após revisão ✅</button>
     </div>
   )

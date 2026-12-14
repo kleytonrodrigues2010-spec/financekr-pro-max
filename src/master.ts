@@ -234,6 +234,36 @@ export const emptyUltragaz: Ultragaz = {
   lastPixDate: '2026-12-08', lastPixCents: 320000, lastPixFrom: 'Comércio de Gás Nossa Senhora Aparecida', lastPixNotes: 'Último comprovante de dezembro/2026',
   seededEmpresa20261213: true,
 }
+/** Mês do pagamento em que o vale desconta: mês seguinte ao vale. */
+export const nextDiscountMonth = (dateISO: string) => {
+  const [y, m] = dateISO.split('-').map(Number)
+  const d = new Date(y, (m || 1), 1) // m é 1-12; Date usa 0-11, então isto já é o mês seguinte
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+export interface AddValeResult { ultragaz: Ultragaz; added: boolean; duplicate: boolean; pendingConfirmation: boolean }
+/**
+ * Registra vale sem duplicar: mesmo dia + mesmo valor = duplicidade (não
+ * entra de novo). Mesmo dia com valor diferente (ex.: R$ 30 e R$ 35 em
+ * 13/12/2026) NÃO junta nem apaga: entra separado, marcado para ele
+ * confirmar se são dois vales mesmo.
+ */
+export function addValeDedup(u: Ultragaz, v: { date: string; amountCents: number; notes?: string; discountMonth?: string }): AddValeResult {
+  if (u.vales.some((x) => x.date === v.date && x.amountCents === v.amountCents)) {
+    return { ultragaz: u, added: false, duplicate: true, pendingConfirmation: false }
+  }
+  const sameDay = u.vales.filter((x) => x.date === v.date)
+  const pendingConfirmation = sameDay.length > 0
+  const notes = [v.notes || '', pendingConfirmation
+    ? `⚠️ Outro vale no mesmo dia (${sameDay.map((x) => `R$ ${(x.amountCents / 100).toFixed(2).replace('.', ',')}`).join(', ')}) — confirmar se são vales separados, não juntar.`
+    : ''].filter(Boolean).join(' ')
+  const vale: UltragazVale = {
+    id: `vale-${v.date}-${v.amountCents}-${Math.random().toString(36).slice(2, 7)}`,
+    date: v.date, amountCents: v.amountCents,
+    discountMonth: v.discountMonth || nextDiscountMonth(v.date),
+    notes, status: 'a-descontar',
+  }
+  return { ultragaz: { ...u, vales: [vale, ...u.vales] }, added: true, duplicate: false, pendingConfirmation }
+}
 export const ultragazPendingCents = (u: Ultragaz) => u.vales.filter(v=>v.status==='a-descontar').reduce((s,v)=>s+v.amountCents,0)
 export const ultragazByDiscountMonth = (u: Ultragaz) => { const m=new Map<string,number>(); for(const v of u.vales) if(v.status==='a-descontar') m.set(v.discountMonth,(m.get(v.discountMonth)||0)+v.amountCents); return [...m.entries()].sort().map(([month,cents])=>({month,cents})) }
 

@@ -3,10 +3,13 @@
 // Se a leitura falhar, devolve resultado vazio e a UI abre o formulário
 // manual pré-preenchido com o que der (ou vazio), com mensagem simples.
 
-export interface ScannedItem { name: string; amountCents: number; dueDay?: number; dateISO?: string; category: string; confidence: 'alta' | 'baixa' }
+export interface ScannedItem { name: string; amountCents: number; dueDay?: number; dateISO?: string; category: string; confidence: 'alta' | 'baixa'; kind?: 'vale' }
 export interface ScanResult { ok: boolean; items: ScannedItem[]; message: string }
 
 const CATEGORY_HINTS: [RegExp, string][] = [
+  // Vale da empresa ANTES de alimentação/gás: "vale almoço" não é gasto de comida,
+  // é adiantamento que desconta no pagamento (Empresa → Vales).
+  [/\bvale\b|vale[-\s]?almo|adiantamento|ultragaz/i, 'Trabalho'],
   [/netflix|spotify|assinatura|prime|hbo|disney/i, 'Assinaturas'],
   [/fibra|internet|claro|vivo|tim|celular|telefone/i, 'Contas'],
   [/enel|energia|luz|[aá]gua|sabesp|g[aá]s/i, 'Moradia'],
@@ -52,7 +55,16 @@ export function parseScanText(text: string): ScannedItem[] {
     // data completa dd/mm/aaaa ou dd/mm
     const dateM = line.match(/\b(\d{1,2})[/\-.](\d{1,2})(?:[/\-.](\d{2,4}))?\b/)
     // valor: prefere padrão com centavos; senão número solto no fim
-    const moneyM = line.match(/r\$\s*([\d.]+,\d{2}|\d+)/i) || line.match(/([\d.]+,\d{2})\b/) || line.match(/\b(\d{2,6})\s*$/)
+    const isVale = /\bvale\b|vale[-\s]?almo|adiantamento/i.test(line)
+    let moneyM = line.match(/r\$\s*([\d.]+,\d{2}|\d+)/i) || line.match(/([\d.]+,\d{2})\b/) || line.match(/\b(\d{2,6})\s*$/)
+    if (!moneyM && isVale) {
+      // Foto do vale (ex.: "@KR vale 35" / "35 vale almoço"): valor solto em
+      // qualquer posição, ignorando a data. Antes isso não era reconhecido.
+      const semData = line.replace(/\b\d{1,2}[/\-.]\d{1,2}([/\-.]\d{2,4})?\b/g, ' ')
+      const nums = [...semData.matchAll(/\b(\d{1,3}(?:[.,]\d{2})?)\b/g)]
+        .filter((m) => { const v = parseAmountBR(m[1]); return v >= 500 && v <= 100000 })
+      if (nums.length) moneyM = nums[nums.length - 1]
+    }
     if (!moneyM) continue
     const amountCents = parseAmountBR(moneyM[1])
     if (amountCents <= 0) continue
@@ -75,15 +87,25 @@ export function parseScanText(text: string): ScannedItem[] {
       const dayM = line.match(/\bdia\s*(\d{1,2})\b/i) || line.match(/^\s*(\d{1,2})\s*[-–—]\s*/)
       if (dayM && Number(dayM[1]) >= 1 && Number(dayM[1]) <= 31) dueDay = Number(dayM[1])
     }
+    if (isVale) name = /almo/i.test(line) ? 'Vale almoço — Empresa' : 'Vale — Empresa'
     items.push({
       name: name.charAt(0).toUpperCase() + name.slice(1),
       amountCents, dueDay, dateISO,
-      category: suggestCategory(name),
+      category: isVale ? 'Trabalho' : suggestCategory(name),
       confidence: moneyM[1].includes(',') && letters >= 5 ? 'alta' : 'baixa',
+      ...(isVale ? { kind: 'vale' as const } : {}),
     })
   }
   // comprovante único: se muitas linhas, mantém as de maior valor primeiro? Não:
   // preserva ordem do documento, só remove duplicatas exatas.
+  if (items.length === 0 && /\bvale\b/i.test(text)) {
+    const semData = text.replace(/\b\d{1,2}[/\-.]\d{1,2}([/\-.]\d{2,4})?\b/g, ' ')
+    const m = semData.match(/r\$\s*([\d.]+,\d{2}|\d+)/i) || semData.match(/\b(\d{1,3}(?:[.,]\d{2})?)\b/)
+    const amountCents = m ? parseAmountBR(m[1]) : 0
+    if (amountCents >= 500 && amountCents <= 100000) {
+      items.push({ name: /almo/i.test(text) ? 'Vale almoço — Empresa' : 'Vale — Empresa', amountCents, category: 'Trabalho', confidence: 'baixa', kind: 'vale' })
+    }
+  }
   const seen = new Set<string>()
   return items.filter((i) => {
     const k = `${i.name.toLowerCase()}|${i.amountCents}|${i.dueDay || ''}`

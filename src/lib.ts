@@ -175,8 +175,11 @@ export { playSound, playMoneySound, unlockSound, getSoundVolume, setSoundVolume,
  * Não envia nada sozinho — o app lê a mensagem colada, mostra a revisão e
  * só salva quando o Kleyton confirma. Envio direto automático exigiria a
  * API oficial do WhatsApp (ou mandar para a Pipa, que registra por ele). */
-export interface WhatsParsed { type: 'despesa' | 'receita'; description: string; category: string; amountCents: number }
+export interface WhatsParsed { type: 'despesa' | 'receita'; description: string; category: string; amountCents: number; kind?: 'vale' }
 const WHATS_CATEGORIES: [RegExp, string][] = [
+  // Vale da empresa primeiro: "@KR vale almoço 35" é vale (desconta no
+  // pagamento), não gasto de alimentação.
+  [/\bvale\b|vale[-\s]?almo|adiantamento/, 'Trabalho'],
   // Kleyton (13/12/2026): gasolina é despesa da moto, dentro de transporte.
   [/gasolina|combust|moto|óleo|oleo|pneu/, 'Moto'],
   [/uber|99|ônibus|onibus|metrô|metro|transporte|pedágio|pedagio|estacion/, 'Transporte'],
@@ -193,7 +196,9 @@ const WHATS_CATEGORIES: [RegExp, string][] = [
   [/cinema|lazer|jogo|futebol/, 'Lazer'],
 ]
 export function parseWhatsAppMessage(text: string): WhatsParsed | null {
-  const clean = text.replace(/@financekrpro/gi, '').replace(/@kr\b/gi, '').trim() // formato curto: "@KR gasolina 40"
+  const clean = text.replace(/@financekrpro/gi, '').replace(/@kr\b/gi, '')
+    .replace(/\b\d{1,2}[/\-.]\d{1,2}([/\-.]\d{2,4})?\b/g, ' ') // data não é valor ("vale 13/12 35")
+    .trim() // formato curto: "@KR gasolina 40"
   const amountMatch = clean.match(/(?:r\$\s*)?(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i)
   if (!amountMatch) return null
   const amountCents = parseMoney(amountMatch[1])
@@ -207,5 +212,7 @@ export function parseWhatsAppMessage(text: string): WhatsParsed | null {
   description = description.charAt(0).toUpperCase() + description.slice(1)
   const lower = clean.toLowerCase()
   const category = WHATS_CATEGORIES.find(([re]) => re.test(lower))?.[1] || (receita ? 'Outros' : 'Outros')
-  return { type: receita ? 'receita' : 'despesa', description, category, amountCents }
+  const isVale = /\bvale\b|vale[-\s]?almo|adiantamento/.test(lower)
+  if (isVale) description = /almo/.test(lower) ? 'Vale almoço — Empresa' : 'Vale — Empresa'
+  return { type: receita ? 'receita' : 'despesa', description, category, amountCents, ...(isVale ? { kind: 'vale' as const } : {}) }
 }

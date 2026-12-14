@@ -6,7 +6,7 @@ import {
   CONDO_TYPES, COURSES, COURSE_CATEGORIES, EVOLUTION_ROADMAP, EVOLUTION_VERSIONS, FAMILY_RELATIONS, KM_BANDS,
   LIBRARY_LINKS, NEW_IDEAS, NOTE_COLORS, NOTE_EMOJIS, SHOPPING_EXAMPLE, assetValue, balanceSeries, deliveryProfit, dueNotes, noteStatus, shoppingExampleByCategory,
   dividendsTotal, marketByStore, marketTotal, monthlyFlow, portfolioTotal,
-  ultragazByDiscountMonth, ultragazPendingCents, diariasSummary, isSundayISO, diariasCalendar,
+  ultragazByDiscountMonth, ultragazPendingCents, addValeDedup, diariasSummary, isSundayISO, diariasCalendar,
   type Asset, type FamilyMember, type MarketItem, type MasterData, type Note, type Rec, type Ultragaz,
 } from './master'
 import { DonutChart, FlowBars, WaveChart } from './Charts'
@@ -71,7 +71,7 @@ export default function Master({ data, setData, master, setMaster, sound, notify
         {section === 'enxoval' && <RecList title="🛋️ Vitrine Enxoval Achadinhos" hint="Itens do enxoval/reforma com preço e link de afiliado na observação. Valores das imagens são exemplos." items={master.achadinhos} onChange={(achadinhos) => set({ achadinhos })} notify={notify} />}
         {section === 'ofertas' && <GeradorOfertas notify={notify} />}
         {section === 'educacao' && <EducacaoHub />}
-        {section === 'scanner' && <Scanner data={data} setData={setData} notify={notify} />}
+        {section === 'scanner' && <Scanner data={data} setData={setData} notify={notify} master={master} setMaster={setMaster} />}
         {section === 'notas' && <Notas master={master} set={set} notify={notify} sound={sound} />}
         {section === 'ideias' && <><YoutubeSpotify /><Ideias10 /><Ideias data={data} master={master} set={set} notify={notify} /></>}
       </section>
@@ -346,8 +346,11 @@ function UltragazCard({ master, set, notify }: { master: MasterData; set: (p: Pa
   const receivedTotal = u.receivedByMonthCents.reduce((a,b)=>a+b,0)
   const addVale = () => {
     if (parseMoney(vVal) <= 0) { notify('Informe o valor do vale.'); return }
-    upd({ vales: [{ id: uid(), date: vDate, amountCents: parseMoney(vVal), discountMonth: vMonth, notes: vNotes, status: 'a-descontar' }, ...u.vales] })
-    setVVal(''); setVNotes(''); notify('✅ Vale registrado!')
+    const r = addValeDedup(u, { date: vDate, amountCents: parseMoney(vVal), discountMonth: vMonth, notes: vNotes })
+    if (r.duplicate) { notify('⚠️ Esse vale já está registrado nesse dia com esse valor — não dupliquei.'); return }
+    upd({ vales: r.ultragaz.vales })
+    setVVal(''); setVNotes('')
+    notify(r.pendingConfirmation ? '🎟️ Vale registrado separado. ⚠️ Já havia outro vale nesse dia — confirma se são dois mesmo.' : '✅ Vale registrado!')
   }
   return (
     <div className="card">
