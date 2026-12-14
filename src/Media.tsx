@@ -398,6 +398,8 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const [dragY, setDragY] = useState(0)
+  const dragRef = useRef<{ y: number; t: number; id: number } | null>(null)
   const generation = useRef(0)
   const lastSearched = useRef('')
 
@@ -462,6 +464,29 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
 
   const semelhantes = similarQueries(busca, results, current)
 
+  // Minimizar sensível: responde já no encostar do dedo (pointerdown), sem
+  // esperar o clique soltar; o player some escondido e segue tocando.
+  const minimizar = () => {
+    dragRef.current = null; setDragY(0); setView('mini')
+    notify('▶️ Minimizado e escondido — continua tocando em segundo plano. Toca no play lá no topo para reabrir')
+  }
+  // Gesto fácil: arrastar a barrinha/cabeçalho para baixo minimiza.
+  // Limiar curto (36px) ou puxada rápida — sensível, sem precisar arrastar muito.
+  const dragStart = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('button')) return
+    dragRef.current = { y: e.clientY, t: performance.now(), id: e.pointerId }
+    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  }
+  const dragMove = (e: React.PointerEvent) => {
+    const d = dragRef.current
+    if (!d || d.id !== e.pointerId) return
+    const dy = Math.max(0, e.clientY - d.y)
+    setDragY(dy)
+    const velocidade = dy / Math.max(1, performance.now() - d.t)
+    if (dy > 36 || (dy > 18 && velocidade > 0.45)) minimizar()
+  }
+  const dragEnd = () => { dragRef.current = null; setDragY(0) }
+
   if (view === 'closed') {
     return <button className="video-fab" onClick={() => { setView('open'); setTimeout(() => inputRef.current?.focus(), 60) }} aria-label="Abrir YouTube Video Lite: buscar música">▶️</button>
   }
@@ -470,10 +495,18 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
     {/* Minimizado: este bloco some da tela (CSS .video-lite.mini) mas o iframe
         continua montado e tocando em segundo plano — não desmontar nem trocar
         a key, senão a música reinicia/para. */}
-    <div className={view === 'mini' ? 'video-lite mini' : 'video-lite open'} role="dialog" aria-label="YouTube Video Lite" aria-hidden={view === 'mini'}>
-      <div className="video-lite-head">
+    <div className={view === 'mini' ? 'video-lite mini' : 'video-lite open'} role="dialog" aria-label="YouTube Video Lite" aria-hidden={view === 'mini'}
+      style={view === 'open' && dragY > 0 ? { transform: `translateY(${dragY}px)`, opacity: Math.max(.45, 1 - dragY / 260), transition: 'none' } : undefined}>
+      <div className="video-lite-grab" role="button" aria-label="Arrastar para baixo para minimizar e continuar tocando escondido"
+        onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}>
+        <span className="video-lite-grab-bar" />
+        <small>⌄ arrasta para baixo para minimizar</small>
+      </div>
+      <div className="video-lite-head" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}>
         <strong>▶️ YouTube Video Lite</strong>
-        <button className="radio-minimize" onClick={() => { setView('mini'); notify('▶️ Minimizado e escondido — continua tocando em segundo plano. Toca no play para reabrir') }}>➖ Minimizar</button>
+        <button className="video-minimize" aria-label="Minimizar agora e continuar tocando escondido"
+          onPointerDown={(e) => { e.preventDefault(); minimizar() }}
+          onClick={(e) => { if (e.detail === 0) minimizar() }}>➖ Minimizar</button>
         <button className="video-lite-close" aria-label="Fechar player" onClick={() => { setView('closed'); setCurrent(null) }}>✕</button>
       </div>
       {current
@@ -523,7 +556,7 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
               </div>
             </div>
           )}
-          <p className="hint">➖ Minimizar some com o player da tela e a música continua tocando escondida em segundo plano — sobra só o ▶️ bem pequeno lá no topo, junto dos temas, para reabrir. Com a tela bloqueada o iOS/YouTube pode pausar — isso é limite do iPhone, não do FinanceKR.</p>
+          <p className="hint">➖ Minimizar (botão grande, responde no encostar) ou arrastar a barrinha para baixo some com o player da tela e a música continua tocando escondida em segundo plano — sobra só o ▶️ bem pequeno lá no topo, junto dos temas, para reabrir. Com a tela bloqueada o iOS/YouTube pode pausar — isso é limite do iPhone, não do FinanceKR.</p>
           <div className="row small">
             {busca.trim() && <a className="btnlink" href={youtubeSearchUrl(busca)} target="_blank" rel="noreferrer">Reserva: buscar no site do YouTube</a>}
             <a className="btnlink" href={VIDEO_LITE_APP_STORE_URL} target="_blank" rel="noreferrer">🍎 Instalar Video Lite (opcional)</a>

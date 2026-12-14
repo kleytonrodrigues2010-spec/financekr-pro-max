@@ -111,6 +111,17 @@ describe('YouTube Video Lite direto no app', () => {
     expect(media).toContain('video-fab playing')
     expect(media).toContain('key={current.videoId}')
   })
+  it('minimizar sensível: botão grande, pointerdown imediato e arrastar para baixo', () => {
+    expect(css).toContain('.video-minimize{flex:none;min-width:148px;min-height:58px')
+    expect(css).toContain('.video-lite-grab{min-height:56px')
+    expect(css).toContain('touch-action:none')
+    expect(media).toContain('onPointerDown={(e) => { e.preventDefault(); minimizar() }}')
+    expect(media).toContain('arrasta para baixo para minimizar')
+    expect(media).toContain('dy > 36')
+    // continua escondido tocando, só ícone no topo
+    expect(css).toContain('.video-lite.mini{')
+    expect(media).toContain("setView('mini')")
+  })
   it('semelhantes traz mais do artista e variações do gênero', () => {
     const results = [{ videoId: 'jHq4ik-xQDI', title: 'MC Tuto - 2027', author: 'MC Tuto', lengthSeconds: 1, thumbnail: '' }]
     const sim = similarQueries('funk músicas lançamento', results, results[0])

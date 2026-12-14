@@ -557,3 +557,17 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
 .calc-history{display:grid;gap:6px}
 .calc-hist-item{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:inherit;text-align:left}
 .calc-hist-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Minimizar do YouTube sensível: botão grande, resposta imediata e gesto
+   de arrastar para baixo pela barrinha — player some escondido tocando. */
+.video-lite.open{transition:transform .18s ease,opacity .18s ease}
+.video-lite-grab{min-height:56px;margin:-6px -6px 2px;padding:8px 10px 4px;display:grid;justify-items:center;align-content:center;gap:3px;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.video-lite-grab:active{cursor:grabbing}
+.video-lite-grab-bar{width:72px;height:7px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:0 0 10px rgba(0,255,157,.45)}
+.video-lite-grab small{font-size:12px;font-weight:700;color:var(--muted)}
+.video-lite-head{touch-action:none}
+.video-minimize{flex:none;min-width:148px;min-height:58px;padding:14px 20px;border-radius:999px;border:0;background:#00ff9d;color:#04150c;font-size:17px;font-weight:900;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 18px rgba(0,255,157,.35)}
+.video-minimize:active{transform:scale(.94);background:#7dffc4}
+.video-lite-close{min-width:58px;min-height:58px;font-size:18px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.video-lite-close:active{transform:scale(.94)}
+@media(max-width:430px){.video-minimize{min-width:132px;padding:14px 14px;font-size:16px}.video-lite-head strong{font-size:13px}}
