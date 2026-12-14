@@ -2,6 +2,7 @@ import { monthKey, monthTotals, reserveTotal, totalBalance, type AppData, type T
 import { emptyGestao, type GestaoState } from './gestao'
 import { emptyIdeias20, type Ideias20State } from './ideias20'
 import { emptyFiscal, type FiscalState } from './fiscal'
+import { emptyIdeias40, type Ideias40State } from './ideias40'
 
 export interface DocItem { id: string; name: string; expires: string }
 export interface Coupon { id: string; name: string; code: string; expires: string }
@@ -16,10 +17,11 @@ export interface Extras {
   calcHistory: CalcEntry[]
   ideias20: Ideias20State
   fiscal: FiscalState
+  ideias40: Ideias40State
 }
 export const emptyExtras: Extras = {
   monthlyLimitCents: 0, salaryDay: 5, hourlyCents: 0,
-  docs: [], coupons: [], rooms: [], challengeWeeks: [], motoKm: 0, motoNextReviewKm: 0, layout: 'premium', gestao: emptyGestao, calcHistory: [], ideias20: emptyIdeias20, fiscal: emptyFiscal,
+  docs: [], coupons: [], rooms: [], challengeWeeks: [], motoKm: 0, motoNextReviewKm: 0, layout: 'premium', gestao: emptyGestao, calcHistory: [], ideias20: emptyIdeias20, fiscal: emptyFiscal, ideias40: emptyIdeias40,
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
