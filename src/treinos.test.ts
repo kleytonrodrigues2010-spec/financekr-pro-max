@@ -69,3 +69,24 @@ describe('personal trainer KR', () => {
     expect(r.variacaoPeso).toBe(-2)
   })
 })
+
+import { MODOS, ROTINA_5_DIAS, rotinaAjustada } from './treinos'
+
+describe('modos e rotina 5 dias', () => {
+  it('rotina tem 5 dias, perna protegida e modos completos', () => {
+    expect(ROTINA_5_DIAS).toHaveLength(5)
+    expect(MODOS.map((m) => m.id)).toEqual(['academia', 'casa', 'corrido', 'recuperacao'])
+    const r = rotinaAjustada({ diasSemana: 5, minutos: 60, nivel: 'intermediario', desconforto: 'leve', foco: 'massa', modo: 'academia' })
+    expect(r.dias).toHaveLength(5)
+    for (const d of r.dias) expect(d.exercicios.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('desconforto agudo tira carga do joelho e alerta; corrido encurta', () => {
+    const agudo = rotinaAjustada({ diasSemana: 5, minutos: 60, nivel: 'iniciante', desconforto: 'agudo', foco: 'joelho', modo: 'academia' })
+    expect(agudo.avisos.join(' ')).toContain('NÃO treine perna com carga')
+    for (const d of agudo.dias) for (const ex of d.exercicios) expect(ex.cuidadoJoelho).toBeFalsy()
+    const corrido = rotinaAjustada({ diasSemana: 5, minutos: 20, nivel: 'avancado', desconforto: 'nenhum', foco: 'emagrecimento', modo: 'corrido' })
+    for (const d of corrido.dias) expect(d.exercicios.length).toBeLessThanOrEqual(3)
+    expect(corrido.avisos.join(' ')).toContain('cardio')
+  })
+})

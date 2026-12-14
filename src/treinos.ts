@@ -305,7 +305,7 @@ const DIAS_SEMANA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'
 /** Monta o plano da semana conforme objetivo, tempo, equipamento e dor. */
 export function planoSemanal(prefs: PersonalPrefs): PlanoSemanal {
   const dias = Math.max(2, Math.min(6, Math.round(prefs.diasSemana) || 3))
-  const minutos = Math.max(15, Math.min(90, prefs.minutos || 40))
+  const minutos = Math.max(15, Math.min(120, prefs.minutos || 90))
   const porTreino = minutos <= 25 ? 4 : minutos <= 45 ? 6 : 8
   const base = treinoPorId(prefs.objetivo)
   const joelho = treinoPorId('joelho')
@@ -386,4 +386,114 @@ export function resumoEvolucao(entries: EvolucaoEntry[], hojeISO: string) {
     variacaoPeso: pesoAtual && pesoInicial ? Math.round((pesoAtual - pesoInicial) * 10) / 10 : 0,
     dorMedia,
   }
+}
+
+// ─── Modos + rotina semanal de 5 dias (ele treina 5x/semana) ────────────────
+// Rotina adaptada ao joelho acidentado SEM dor aguda: perna 2x com exercícios
+// controlados, sem impacto (nada de pular/correr), amplitude parcial quando
+// precisar. Dor aguda = parar o treino de perna e procurar profissional.
+
+export type ModoTreino = 'academia' | 'casa' | 'corrido' | 'recuperacao'
+export type Nivel = 'iniciante' | 'intermediario' | 'avancado'
+export type Desconforto = 'nenhum' | 'leve' | 'moderado' | 'agudo'
+export type Foco = 'emagrecimento' | 'massa' | 'joelho' | 'forca'
+
+export const MODOS: { id: ModoTreino; nome: string; emoji: string; desc: string }[] = [
+  { id: 'academia', nome: 'Academia completa', emoji: '🏋️', desc: 'Equipamentos da academia, treino completo' },
+  { id: 'casa', nome: 'Em casa', emoji: '🏠', desc: 'Sem equipamento ou só elástico/garrafas' },
+  { id: 'corrido', nome: 'Dia corrido (20 min)', emoji: '⏱️', desc: 'Versão curta: só os exercícios principais' },
+  { id: 'recuperacao', nome: 'Recuperação do joelho', emoji: '🦵', desc: 'Dia leve: fortalecimento e mobilidade, sem carga pesada' },
+]
+
+export interface DiaRotina {
+  dia: string
+  titulo: string
+  foco: string
+  exercicioIds: string[]
+  cardio: string
+}
+
+export const ROTINA_5_DIAS: DiaRotina[] = [
+  {
+    dia: 'Segunda', titulo: 'A — Peito, ombro e tríceps', foco: 'Empurrar (parte de cima)',
+    exercicioIds: ['supino', 'desenvolvimento-ombro', 'flexao-parede', 'triceps-corda'],
+    cardio: '🚶 10 min caminhada leve no final',
+  },
+  {
+    dia: 'Terça', titulo: 'B — Pernas + joelho protegido', foco: 'Perna controlada, sem impacto e sem dor aguda',
+    exercicioIds: ['isometria-quadriceps', 'leg-press', 'ponte-gluteo', 'panturrilha', 'equilibrio-um-pe'],
+    cardio: '🚴 10–15 min bicicleta leve (sem impacto no joelho)',
+  },
+  {
+    dia: 'Quarta', titulo: 'C — Costas e bíceps', foco: 'Puxar (parte de cima)',
+    exercicioIds: ['remada-curvada', 'remada-elastico', 'rosca-direta', 'prancha'],
+    cardio: '🚶 10 min caminhada leve no final',
+  },
+  {
+    dia: 'Quinta', titulo: 'D — Glúteo, posterior e core', foco: 'Parte de trás da perna + barriga, joelho descansando da carga',
+    exercicioIds: ['stiff', 'ponte-gluteo', 'abducao-quadril', 'prancha', 'alongamento-posterior'],
+    cardio: '🚴 10 min bicicleta leve',
+  },
+  {
+    dia: 'Sexta', titulo: 'E — Corpo inteiro leve + joelho', foco: 'Circuito leve e fortalecimento final da semana',
+    exercicioIds: ['agachamento-cadeira', 'elevacao-perna-reta', 'mini-agachamento-parede', 'extensao-joelho-sentado', 'marcha-apoiado'],
+    cardio: '🚶 15–20 min caminhada (emagrecimento) ou bicicleta',
+  },
+]
+
+export interface AjustePersonal {
+  diasSemana: number
+  minutos: number
+  nivel: Nivel
+  desconforto: Desconforto
+  foco: Foco
+  modo: ModoTreino
+}
+
+export interface RotinaAjustada {
+  dias: (DiaRotina & { exercicios: Exercicio[]; observacao: string })[]
+  avisos: string[]
+  seriesSugeridas: string
+}
+
+/** Dor aguda/moderada muda a rotina: perna vira recuperação, sem forçar. */
+export function rotinaAjustada(ajuste: AjustePersonal): RotinaAjustada {
+  const avisos: string[] = []
+  const seriesSugeridas =
+    ajuste.nivel === 'iniciante' ? '2–3 séries por exercício, carga leve, técnica primeiro'
+    : ajuste.nivel === 'intermediario' ? '3–4 séries por exercício, progredindo a carga aos poucos'
+    : '4 séries por exercício, carga desafiadora com técnica limpa'
+  if (ajuste.desconforto === 'agudo') {
+    avisos.push('🚨 Desconforto agudo no joelho: NÃO treine perna com carga hoje. Só recuperação leve sem dor e procure médico/fisioterapeuta se persistir, inchar ou travar.')
+  } else if (ajuste.desconforto === 'moderado') {
+    avisos.push('⚠️ Desconforto moderado: reduzi os exercícios que forçam o joelho, amplitude parcial e carga leve. Aumentou a dor durante o exercício? Pare.')
+  } else if (ajuste.desconforto === 'leve') {
+    avisos.push('🦵 Desconforto leve: treino normal com atenção — aquecimento caprichado e nada de impacto.')
+  }
+  if (ajuste.foco === 'emagrecimento') avisos.push('🔥 Foco emagrecimento: mantenha o cardio no final de cada dia e descanso curto (30–60s) entre séries.')
+  if (ajuste.foco === 'massa') avisos.push('💪 Foco massa: tente subir um pouquinho a carga ou 1 repetição por semana e capriche na proteína e no sono.')
+  if (ajuste.foco === 'joelho') avisos.push('🦵 Foco joelho: os dias B e E são os mais importantes — não pule o fortalecimento.')
+  if (ajuste.foco === 'forca') avisos.push('🏋️ Foco força: exercícios principais com mais descanso (2–3 min) entre séries pesadas.')
+  if (ajuste.modo === 'corrido' || ajuste.minutos <= 25) avisos.push('⏱️ Modo corrido: só os 3 primeiros exercícios de cada dia, sem enrolar no celular. 😉')
+  if (ajuste.modo === 'recuperacao') avisos.push('🦵 Modo recuperação: semana leve inteira para o joelho — mobilidade, isometria e cardio sem impacto.')
+
+  const limite = ajuste.modo === 'corrido' || ajuste.minutos <= 25 ? 3 : ajuste.minutos <= 45 ? 5 : 8
+  const equipamento: Equipamento = ajuste.modo === 'casa' ? 'casa' : 'academia'
+  const dias = ROTINA_5_DIAS.slice(0, Math.max(2, Math.min(5, ajuste.diasSemana || 5))).map((d) => {
+    let exercicios = d.exercicioIds
+      .map((id) => exercicioPorId(id === 'marcha-apoiado' ? 'elevacao-joelho-apoiado' : id))
+      .filter((e): e is Exercicio => !!e)
+    exercicios = ajustarEquipamento(exercicios, equipamento)
+    if (ajuste.modo === 'recuperacao' || ajuste.desconforto === 'agudo') {
+      exercicios = treinoPorId('joelho').exercicios.filter((e) => !e.cuidadoJoelho)
+    } else if (ajuste.desconforto === 'moderado') {
+      exercicios = exercicios.filter((e) => !e.cuidadoJoelho)
+    }
+    return {
+      ...d,
+      exercicios: exercicios.slice(0, limite),
+      observacao: `${seriesSugeridas}. Tempo do dia (~${ajuste.minutos} min): aquecimento 8 min + exercícios com descanso + ${d.cardio.replace(/^[^ ]+ /, '')} + alongamento 5 min.`,
+    }
+  })
+  return { dias, avisos, seriesSugeridas }
 }

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import {
-  AVISO_JOELHO, EVOLUCAO_KEY, PERSONAL_KEY, TREINOS, parseEvolucao, planoSemanal, resumoEvolucao,
-  treinoPorId, type Equipamento, type EvolucaoEntry, type Exercicio, type TreinoObjetivoId,
+  AVISO_JOELHO, EVOLUCAO_KEY, MODOS, PERSONAL_KEY, TREINOS, parseEvolucao, planoSemanal, resumoEvolucao,
+  rotinaAjustada, treinoPorId, type Desconforto, type Equipamento, type EvolucaoEntry, type Exercicio,
+  type Foco, type ModoTreino, type Nivel, type TreinoObjetivoId,
 } from './treinos'
 import { todayISO } from './lib'
 import { formatDuration, searchCacheKey, searchYoutube, youtubeEmbedUrl, youtubeSearchUrl, type YoutubeResult } from './videolite'
@@ -23,11 +24,16 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
   const treino = treinoPorId(objetivo)
 
   // 🤖 Personal Trainer KR: plano semanal pelas respostas + evolução salva
-  const [diasSemana, setDiasSemana] = useState(3)
-  const [minutos, setMinutos] = useState(40)
+  const [diasSemana, setDiasSemana] = useState(5)
+  const [minutos, setMinutos] = useState(90)
   const [equipamento, setEquipamento] = useState<Equipamento>('academia')
   const [dor, setDor] = useState(2)
   const [planoAberto, setPlanoAberto] = useState(false)
+  const [modo, setModo] = useState<ModoTreino>('academia')
+  const [nivel, setNivel] = useState<Nivel>('iniciante')
+  const [desconforto, setDesconforto] = useState<Desconforto>('leve')
+  const [foco, setFoco] = useState<Foco>('joelho')
+  const rotina = rotinaAjustada({ diasSemana, minutos, nivel, desconforto, foco, modo })
   const plano = planoSemanal({ objetivo, diasSemana, minutos, equipamento, dorJoelho: dor })
   const [evolucao, setEvolucao] = useState<EvolucaoEntry[]>(() => {
     try { return parseEvolucao(JSON.parse(localStorage.getItem(EVOLUCAO_KEY) || '[]')) } catch { return [] }
@@ -151,6 +157,7 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
               <option value={20}>20 min (corrido)</option>
               <option value={40}>40 min</option>
               <option value={60}>60 min</option>
+              <option value={90}>1h30 (seu treino)</option>
             </select></label>
           <label>Equipamento
             <select value={equipamento} onChange={(e) => setEquipamento(e.target.value as Equipamento)}>
@@ -182,6 +189,49 @@ export default function Treinos({ notify }: { notify?: (m: string) => void }) {
             ))}
           </div>
         )}
+        <h3 style={{ marginTop: 14 }}>📅 Minha rotina da semana — 5 dias</h3>
+        <p className="hint">Modo do treino e ajustes rápidos. A rotina já vem adaptada ao joelho acidentado, sem impacto e sem dor aguda.</p>
+        <div className="music-chips" role="tablist" aria-label="Modo de treino">
+          {MODOS.map((m) => (
+            <button key={m.id} role="tab" aria-selected={modo === m.id} title={m.desc}
+              className={modo === m.id ? 'music-chip active' : 'music-chip'} onClick={() => setModo(m.id)}>
+              {m.emoji} {m.nome}
+            </button>
+          ))}
+        </div>
+        <div className="row">
+          <label>Seu nível
+            <select value={nivel} onChange={(e) => setNivel(e.target.value as Nivel)}>
+              <option value="iniciante">🌱 Iniciante</option>
+              <option value="intermediario">💪 Intermediário</option>
+              <option value="avancado">🔥 Avançado</option>
+            </select></label>
+          <label>Desconforto no joelho
+            <select value={desconforto} onChange={(e) => setDesconforto(e.target.value as Desconforto)}>
+              <option value="nenhum">✅ Nenhum</option>
+              <option value="leve">🦵 Leve</option>
+              <option value="moderado">⚠️ Moderado</option>
+              <option value="agudo">🚨 Agudo (dor forte)</option>
+            </select></label>
+          <label>Foco principal
+            <select value={foco} onChange={(e) => setFoco(e.target.value as Foco)}>
+              <option value="emagrecimento">🔥 Emagrecer</option>
+              <option value="massa">💪 Ganhar massa</option>
+              <option value="joelho">🦵 Fortalecer o joelho</option>
+              <option value="forca">🏋️ Força</option>
+            </select></label>
+        </div>
+        {rotina.avisos.map((a) => <p key={a} className="hint">{a}</p>)}
+        {rotina.dias.map((d) => (
+          <div key={d.dia} style={{ borderTop: '1px solid rgba(128,128,128,.25)', padding: '8px 0' }}>
+            <p style={{ margin: '0 0 4px' }}><b>{d.dia} — {d.titulo}</b></p>
+            <p className="hint" style={{ margin: '0 0 4px' }}>{d.foco}</p>
+            <ol style={{ margin: '0 0 4px', paddingLeft: 20 }}>
+              {d.exercicios.map((ex) => <li key={ex.id}>{ex.emoji} {ex.nome} <small>· {ex.dose}</small></li>)}
+            </ol>
+            <p className="hint" style={{ margin: 0 }}>{d.observacao} Sábado e domingo: descanso ou caminhada leve. Vídeos: lista aqui em cima, botão ▶️.</p>
+          </div>
+        ))}
         <h3 style={{ marginTop: 14 }}>📈 Minha evolução</h3>
         <p>Treinos feitos: <b>{resumo.totalFeitos}</b> · últimos 7 dias: <b>{resumo.ultimos7}</b>
           {resumo.pesoAtual ? <> · peso: <b>{resumo.pesoAtual} kg</b> ({resumo.variacaoPeso > 0 ? '+' : ''}{resumo.variacaoPeso} kg desde o início)</> : ''}
