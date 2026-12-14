@@ -25,6 +25,7 @@ import MeuDia from './MeuDia'
 import { LimiteFiscalResumo } from './LimiteFiscal'
 import { MEU_DIA_KEY, emptyMeuDia, normalizeMeuDia, type MeuDiaState } from './meudia'
 import { HERO_IMG } from './images'
+import { BIOMARKERS, dayScore, fmtNum, latestBiomarker, proteinOn, waterOn, waterPct } from './saude'
 
 const DATA_KEY = 'financekr-max-data-v1'
 const SETTINGS_KEY = 'financekr-max-settings-v1'
@@ -75,7 +76,7 @@ export const GENERAL_THEMES: [string, string][] = [
   ['gt-galaxy-premium','🌌 Galaxy Premium'],['gt-azul-neon','💙 Azul Neon'],
   ['gt-academy-roxo','🎓 Academy Roxo'],['gt-master','🏆 Master'],
   ['gt-90-vermelho','🥊 9.0 Vermelho / Street Fighter'],
-  ['gt-gta-neon','🌴 GTA VI Neon — Vice City'],['gt-god-war','🪓 God of War'],['gt-street-fighter','🥊 Street Fighter'],['gt-super-mario','🍄 Super Mario'],['gt-hitman','🎯 Hitman'],['gt-tio-patinhas','💰 Tio Patinhas'],['gt-cadillac','🚗 Cadillac Luxo'],['gt-vida-fitness-academy','💚 Vida Fitness & Academy Plus'],
+  ['gt-gta-neon','🌴 GTA VI Neon — Vice City'],['gt-god-war','🪓 God of War'],['gt-street-fighter','🥊 Street Fighter'],['gt-super-mario','🍄 Super Mario'],['gt-hitman','🎯 Hitman'],['gt-tio-patinhas','💰 Tio Patinhas'],['gt-cadillac','🚗 Cadillac Luxo'],['gt-vida-fitness-academy','💚 Vida Fitness & Academy Plus'],['gt-galaxy-elite','💎 Galaxy Elite Health & Personal AI'],
 ]
 interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; homeToolsHidden?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro'; gasparSize?: 'pequeno' | 'medio' | 'grande'; coverTheme?: string }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
@@ -241,7 +242,9 @@ export default function App() {
         {tab === 'painel' && <>
           <LimiteFiscalResumo data={data} extras={extras} master={master}
             onOpen={() => { go('melhorias'); window.setTimeout(() => document.getElementById('limite-fiscal')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80) }} />
-          {settings.generalTheme === 'galaxy-os2'
+          {settings.generalTheme === 'gt-galaxy-elite'
+            ? <GalaxyEliteHome data={data} master={master} setMaster={setMaster} go={go} notify={notify} />
+            : settings.generalTheme === 'galaxy-os2'
             ? <GalaxyOsHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
             : ['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
               ? <MasterHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
@@ -284,7 +287,9 @@ export default function App() {
       <nav className="bottomnav">
         {(settings.generalTheme === 'gt-gta-neon'
           ? [['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','📊','Relatórios'],['meudia','🌴','Meu Dia'],['master','🎓','Academy'],['ajustes','☁️','Backup']] as [Tab,string,string][]
-          : settings.generalTheme === 'gt-vida-fitness-academy'
+          : settings.generalTheme === 'gt-galaxy-elite'
+            ? [['painel','🏠','Início'],['master','🏋️','Treino'],['master','❤️','Saúde'],['despesas','📊','Finanças'],['master','🎓','Academy']] as [Tab,string,string][]
+            : settings.generalTheme === 'gt-vida-fitness-academy'
             ? [['painel','🏠','Início'],['master','💚','Fitness'],['melhorias','🎓','Academy'],['meudia','📅','Agenda'],['caixinhas','🎯','Metas'],['lancar','➕','Lançamento']] as [Tab,string,string][]
             : [['painel','🏠','Início'],['meudia','☀️','Meu Dia'],['contas','🏦','Contas'],['lancar','➕','Lançar'],['caixinhas','🎯','Metas'],['melhorias','✨','Melhorias']] as [Tab,string,string][]
         ).map(([t, icon, label]) => (
@@ -375,6 +380,93 @@ function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => voi
  *  Baseado nas 5 referências (mapa de departamentos, Missão do Dia do
  *  Gasparzinho, Desafio 52 Semanas + KR Professor, KR Academy trilha/áudio,
  *  Biblioteca/Mapa/Simulador/Replay). Valores das imagens são exemplos. */
+/** Galaxy Elite Health & Personal AI (imagens dele, 2026-12-14): financeiro,
+ *  hidratação com garrafa, anéis esforço/recuperação/sono, treino de hoje,
+ *  biomarcadores e Gasparzinho — tudo com dados reais do aparelho.
+ *  Valores das imagens eram exemplos; aqui nada é inventado. */
+function GalaxyEliteHome({ data, master, setMaster, go, notify }: { data: AppData; master: MasterData; setMaster: (m: MasterData) => void; go: (t: Tab) => void; notify: (m: string) => void }) {
+  const hoje = todayISO()
+  const saude = master.saude
+  const score = dayScore(saude, hoje)
+  const aguaMl = waterOn(saude, hoje)
+  const pct = waterPct(saude, hoje)
+  const garrafa = master.bottleMl || 710
+  const totals = useMemo(() => monthTotals(data.txs, monthKey(hoje)), [data.txs, hoje])
+  const finalizarGarrafa = () => {
+    setMaster({ ...master, saude: { ...saude, water: [...saude.water, { id: uid(), date: hoje, time: new Date().toTimeString().slice(0, 5), ml: garrafa }] } })
+    notify(`💧 Garrafa de ${garrafa} ml registrada! Hidratação do dia atualizada.`)
+  }
+  const anel = (label: string, valor: number, cor: string) => (
+    <div className="elite-ring" key={label}>
+      <div className="elite-ring-circle" style={{ background: `conic-gradient(${cor} ${Math.min(100, valor) * 3.6}deg, rgba(148,163,184,.25) 0deg)` }}>
+        <span>{valor ? `${valor}%` : '—'}</span>
+      </div>
+      <small>{label}</small>
+    </div>
+  )
+  return (
+    <section className="elite">
+      <div className="elite-head">
+        <small>💎 FINANCEKR PRO · GALAXY ELITE HEALTH &amp; PERSONAL AI</small>
+        <h2>Olá, Kleyton! 👋</h2>
+        <p>{phraseOfDay()} · Suas finanças, saúde e evolução em um só lugar.</p>
+      </div>
+      <div className="elite-grid">
+        <div className="card elite-card">
+          <h3>💰 Financeiro</h3>
+          <small>Saldo das contas</small>
+          <p className="elite-big">{brl(totalBalance(data.accounts))}</p>
+          <p className="hint">Receitas do mês {brl(totals.receitas)} · Despesas {brl(totals.despesas)} · Falta pagar {brl(totals.aPagar)}</p>
+          <div className="row">
+            <button className="primary" onClick={() => go('lancar')}>⬇️ Lançar despesa</button>
+            <button onClick={() => go('lancar')}>⬆️ Lançar receita</button>
+            <button onClick={() => go('despesas')}>📊 Fluxo de caixa</button>
+          </div>
+        </div>
+        <div className="card elite-card">
+          <h3>💧 Hidratação <small>Meta: {fmtNum(saude.waterGoalMl / 1000)} L</small></h3>
+          <p className="elite-big">{fmtNum(aguaMl / 1000)} L</p>
+          <div className="bar"><span style={{ width: `${pct}%` }} /></div>
+          <p className="hint">{pct}% da meta · faltam {Math.max(0, saude.waterGoalMl - aguaMl)} ml · sua garrafa: {garrafa} ml</p>
+          <button className="primary big" onClick={finalizarGarrafa}>✅ Finalizei minha garrafa · {garrafa} ml</button>
+        </div>
+        <div className="card elite-card">
+          <h3>❤️ Saúde hoje</h3>
+          <div className="elite-rings">
+            {anel('🔥 Esforço', score.esforco, '#f97316')}
+            {anel('🔋 Recuperação', score.recuperacao, '#22c55e')}
+            {anel('🌙 Sono', score.sono, '#818cf8')}
+          </div>
+          <p className="hint">{score.esforco || score.recuperacao || score.sono ? 'Anéis de hoje registrados por você.' : 'Sem anéis hoje ainda — registre em Master → Saúde (pode copiar % do seu relógio/app).'}</p>
+          <button onClick={() => go('master')}>Abrir Saúde por categorias</button>
+        </div>
+        <div className="card elite-card">
+          <h3>🧬 Biomarcadores</h3>
+          {BIOMARKERS.slice(0, 5).map((b) => {
+            const ultimo = latestBiomarker(saude, b.kind)
+            return <p key={b.kind} className="elite-bio"><span>{b.label}</span><strong>{ultimo ? `${fmtNum(ultimo.value)} ${b.unit}` : 'sem registro'}</strong></p>
+          })}
+          <p className="hint">Só valores que você registrou — nada inventado.</p>
+        </div>
+        <div className="card elite-card">
+          <h3>🏋️ Treino de hoje</h3>
+          <p>5 dias/semana · 1h30 · foco equilibrado: emagrecer + ganhar massa, respeitando o joelho direito.</p>
+          <p className="hint">🍗 Proteína de hoje: {proteinOn(saude, hoje)} g registrada</p>
+          <div className="row">
+            <button className="primary" onClick={() => go('master')}>▶️ Ver treino com vídeo</button>
+            <button onClick={() => go('meudia')}>☀️ Meu Dia</button>
+          </div>
+        </div>
+        <div className="card elite-card elite-gaspar">
+          <h3>👻 Gasparzinho Personal AI <small>Elite</small></h3>
+          <p>Análise do seu dia, ajustes de treino, nutrição e saúde — e agora os cursos completos na Academy: 🤖 Claude Master e 📈 Analista de Dados.</p>
+          <button className="primary" onClick={() => go('master')}>🎓 Abrir Academy e cursos</button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function GalaxyOsHome({ data, master, go, settings, setSettings }: { data: AppData; master: MasterData; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void }) {
   const month = monthKey(todayISO())
   const totals = useMemo(() => monthTotals(data.txs, month), [data.txs, month])
@@ -1177,7 +1269,7 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
       </div>
       <div className="card">
         <h3>🔄 Atualização do app</h3>
-        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque) + 🖼️ imagem da página inicial muda conforme o tema (GTA VI, God of War, Cadillac, Street Fighter, Super Mario, Tio Patinhas, Hitman e demais) + ❤️ Saúde organizada por categorias (esforço/recuperação/sono em anéis, 💧 hidratação com copo e meta, 🥗 alimentação, 🧬 biomarcadores) + 🖼️ capas com as artes reais que você enviou (GTA VI, God of War, Street Fighter, Vida Fitness, Miami, Tio Patinhas, Patrimônio, Galaxy)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
+        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque) + 🖼️ imagem da página inicial muda conforme o tema (GTA VI, God of War, Cadillac, Street Fighter, Super Mario, Tio Patinhas, Hitman e demais) + ❤️ Saúde organizada por categorias (esforço/recuperação/sono em anéis, 💧 hidratação com copo e meta, 🥗 alimentação, 🧬 biomarcadores) + 🖼️ capas com as artes reais que você enviou (GTA VI, God of War, Street Fighter, Vida Fitness, Miami, Tio Patinhas, Patrimônio, Galaxy) + 🎓 cursos completos no app (🤖 Claude Master 4 semanas e 📈 Analista de Dados: Word, Excel, Sheets, SQL, Tableau, Power BI e Python, com aulas, tarefas, vídeo, podcast, audiobook e ebook) + 💎 tema Galaxy Elite Health &amp; Personal AI (financeiro, hidratação com garrafa, anéis de saúde, treino e biomarcadores)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
         <button className="primary" onClick={async () => {
           try {
             if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))) }

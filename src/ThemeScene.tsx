@@ -128,4 +128,5 @@ export const GENERAL_COVER: Record<string, { name: string; emoji: string; bg: st
   'gt-hitman': { name: 'Hitman', emoji: '🎯', bg: '#0a0a0a', surface: '#1c1c1c', accent: '#dc2626', accent2: '#e5e7eb' },
   'gt-cadillac': { name: 'Cadillac Luxo', emoji: '🚗', bg: '#0b0b10', surface: '#1c1c26', accent: '#d4af37', accent2: '#93c5fd' },
   'gt-vida-fitness-academy': { name: 'Vida Fitness & Academy Plus', emoji: '💚', bg: '#061a12', surface: '#0d2b1e', accent: '#22c55e', accent2: '#a855f7' },
+  'gt-galaxy-elite': { name: 'Galaxy Elite Health & Personal AI', emoji: '💎', bg: '#050816', surface: '#101736', accent: '#7c5cff', accent2: '#22d3ee' },
 }

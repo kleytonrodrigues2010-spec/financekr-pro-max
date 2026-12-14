@@ -17,6 +17,7 @@ import { VIDEO_LITE_APP_STORE_URL } from './videolite'
 import Treinos from './Treinos'
 import SaudeCategorias from './Saude'
 import Scanner from './Scanner'
+import { CURSOS_COMPLETOS, ebookCurso, roteiroAudio, totalAulas, type CursoCompleto } from './cursos'
 
 type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution' | 'mei' | 'exportacao' | 'enxoval' | 'ofertas' | 'educacao' | 'scanner' | 'notas'
 const SECTIONS: [Section, string, string][] = [
@@ -559,6 +560,82 @@ function Saude({ master, set, notify }: { master: MasterData; set: (p: Partial<M
   )
 }
 
+/** Cursos completos dentro do app (Claude Master + Analista de Dados):
+ *  aulas em texto simples, tarefa prática, vídeo gratuito, podcast/audiobook
+ *  pela voz do aparelho e ebook baixável. Progresso por módulo salvo. */
+function CursosCompletos({ master, notify, toggle }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void; toggle: (courseId: string, idx: number) => void }) {
+  const [openCurso, setOpenCurso] = useState<string | null>('analista-dados-completo')
+  const [openMod, setOpenMod] = useState<string | null>(null)
+  const [ouvindo, setOuvindo] = useState('')
+  const ouvir = (curso: CursoCompleto, modId: string) => {
+    const mod = curso.modulos.find((m) => m.id === modId)!
+    if (ouvindo === modId) { window.speechSynthesis?.cancel(); setOuvindo(''); return }
+    if (!('speechSynthesis' in window)) { notify('Este aparelho não tem voz de leitura — o roteiro está no ebook para baixar.'); return }
+    window.speechSynthesis.cancel()
+    const u = new SpeechSynthesisUtterance(roteiroAudio(curso, mod))
+    u.lang = 'pt-BR'; u.rate = 0.95
+    u.onend = () => setOuvindo('')
+    window.speechSynthesis.speak(u)
+    setOuvindo(modId)
+    notify('🎧 Podcast/audiobook tocando pela voz do aparelho.')
+  }
+  const baixarEbook = (curso: CursoCompleto) => {
+    const blob = new Blob([ebookCurso(curso)], { type: 'text/markdown;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `${curso.id}-ebook.md`
+    a.click()
+    URL.revokeObjectURL(a.href)
+    notify('📚 Ebook baixado! Abra no celular ou compartilhe.')
+  }
+  return (
+    <>
+      {CURSOS_COMPLETOS.map((curso) => {
+        const done = master.courses[curso.id]?.doneModules || []
+        const pct = Math.round((done.length / curso.modulos.length) * 100)
+        const aberto = openCurso === curso.id
+        return (
+          <div key={curso.id} className="card curso-completo">
+            <button className="course-head" onClick={() => setOpenCurso(aberto ? null : curso.id)}>
+              <strong>{curso.emoji} {curso.nome}</strong><span>{done.length}/{curso.modulos.length} módulos · {pct}% {aberto ? '▲' : '▼'}</span>
+            </button>
+            <div className="bar small"><span style={{ width: `${pct}%` }} /></div>
+            <p className="hint">{curso.resumo} · {curso.semanas} · {totalAulas(curso)} aulas com tarefa prática, vídeo, podcast, audiobook e ebook — tudo grátis, dentro do app.</p>
+            {aberto && <>
+              <div className="row">
+                <button className="primary" onClick={() => baixarEbook(curso)}>📚 Baixar ebook completo</button>
+              </div>
+              {curso.modulos.map((mod, mi) => (
+                <div key={mod.id} className="curso-modulo">
+                  <button className="course-head" onClick={() => setOpenMod(openMod === mod.id ? null : mod.id)}>
+                    <strong>{mod.emoji} {mod.nome}</strong><span>{done.includes(mi) ? '✅ feito' : `${mod.aulas.length} aulas`} {openMod === mod.id ? '▲' : '▼'}</span>
+                  </button>
+                  <p className="hint">{mod.resumo}</p>
+                  {openMod === mod.id && <>
+                    <div className="row">
+                      <button onClick={() => ouvir(curso, mod.id)}>{ouvindo === mod.id ? '⏹️ Parar áudio' : '🎧 Ouvir podcast/audiobook'}</button>
+                      <a className="linkbtn" href={mod.oficial} target="_blank" rel="noreferrer">🌐 Material oficial grátis</a>
+                    </div>
+                    {mod.aulas.map((a, ai) => (
+                      <div key={a.titulo} className="curso-aula">
+                        <strong>▶️ Aula {ai + 1} — {a.titulo}</strong>
+                        <p>{a.texto}</p>
+                        <p className="hint">✍️ <b>Tarefa prática:</b> {a.tarefa}</p>
+                        <a className="linkbtn" href={a.video} target="_blank" rel="noreferrer">🎬 Vídeo gratuito desta aula</a>
+                      </div>
+                    ))}
+                    <label className="check"><input type="checkbox" checked={done.includes(mi)} onChange={() => toggle(curso.id, mi)} /> Concluí este módulo (aulas + tarefas)</label>
+                  </>}
+                </div>
+              ))}
+            </>}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
 function Academy({ master, set, notify, sound }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void; sound: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
   const [cat, setCat] = useState('Todas')
@@ -582,6 +659,7 @@ function Academy({ master, set, notify, sound }: { master: MasterData; set: (p: 
         <div className="row">{COURSE_CATEGORIES.map((c) => (
           <button key={c} className={cat === c ? 'primary' : ''} onClick={() => setCat(c)}>{c}</button>))}</div>
       </div>
+      <CursosCompletos master={master} set={set} notify={notify} toggle={toggle} />
       {visible.length === 0 && <p className="empty card">Nenhum curso nessa busca/categoria.</p>}
       {visible.map((c) => {
         const done = master.courses[c.id]?.doneModules || []
