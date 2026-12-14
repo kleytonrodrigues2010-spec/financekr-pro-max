@@ -13,8 +13,8 @@ const tx = (id: string, type: Tx['type'], description: string, category: string,
   ({ id, type, description, category, amountCents, date, paid, createdAt: date + 'T00:00:00Z' })
 const data: AppData = mergeSeedData({
   accounts: [
-    { id: 'nu', name: 'Nubank', kind: 'Nubank', balanceCents: 35204, color: '#8b5cf6' },
-    { id: 'mp', name: 'Mercado Pago', kind: 'Mercado Pago', balanceCents: 31953, color: '#38bdf8' },
+    { id: 'nu', name: 'Nubank', kind: 'Nubank', balanceCents: 22222, color: '#8b5cf6' },
+    { id: 'mp', name: 'Mercado Pago', kind: 'Mercado Pago', balanceCents: 11111, color: '#38bdf8' },
   ],
   txs: [
     tx('t1', 'despesa', 'Gasolina', 'Moto', 4000, '2026-12-13'),
@@ -105,7 +105,7 @@ describe('20 Ideias Novas', () => {
   })
   it('15 Comparador de Bancos ordena por saldo real', () => {
     const b = bankCompare(data)
-    expect(b.best?.name).toBe('Nubank'); expect(b.totalCents).toBe(67157)
+    expect(b.best?.name).toBe('Nubank'); expect(b.totalCents).toBe(33333)
   })
   it('16 Planejador do 13º proporcional e divisão', () => {
     const d = decimoTerceiro(180400, 12, emptyIdeias20.decimoSplit)
