@@ -8,6 +8,7 @@ import {
 import { THEMES } from './themes'
 import Gestao from './Gestao'
 import RadarCdi from './RadarCdi'
+import LimiteFiscal from './LimiteFiscal'
 import Ideias20 from './Ideias20'
 import type { MasterData } from './master'
 import type { Planning2027 } from './planning2027'
@@ -93,6 +94,8 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
       <Gestao data={data} extras={extras} setExtras={setExtras} planning={planning} notify={notify} />
 
       <RadarCdi extras={extras} setExtras={setExtras} notify={notify} />
+
+      <LimiteFiscal data={data} extras={extras} setExtras={setExtras} master={master} notify={notify} />
 
       <Ideias20 data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} planning={planning} notify={notify} />
 

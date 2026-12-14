@@ -6,6 +6,8 @@ export interface Tx {
   id: string; type: TxType; description: string; category: string;
   amountCents: number; date: string; dueDate?: string; paid: boolean;
   accountId?: string; toAccountId?: string; createdAt: string;
+  /** 📍 Onde foi lançado (local do celular ou escrito na mão) — só no aparelho. */
+  place?: import('./local').TxPlace;
 }
 export interface Pot { id: string; name: string; emoji: string; goalCents: number; savedCents: number; destination?: string }
 export interface AppData { accounts: Account[]; txs: Tx[]; pots: Pot[]; seededComprovantes20261213?: boolean; seededDiaria20261213?: boolean; seededCofrinho2027?: boolean; pagosSupersomObra20261213?: boolean }

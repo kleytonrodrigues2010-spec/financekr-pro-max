@@ -19,6 +19,8 @@ import ThemeScene from './ThemeScene'
 import { WaveChart, FlowBars, DonutChart } from './Charts'
 import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, type Extras } from './improvements'
 import { supabase, supabaseConfigured } from './supabase'
+import { pullInbox, pushStateBackup, type CloudState } from './sync'
+import { capturePlace, freshTxsForPlace, placeAutoEnabled, placeLine, setPlaceAuto } from './local'
 
 const DATA_KEY = 'financekr-max-data-v1'
 const SETTINGS_KEY = 'financekr-max-settings-v1'
@@ -78,7 +80,7 @@ function load<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
-  const [data, setData] = useState<AppData>(() => mergeSeedData(load(DATA_KEY, emptyData)))
+  const [data, setDataRaw] = useState<AppData>(() => mergeSeedData(load(DATA_KEY, emptyData)))
   const [settings, setSettings] = useState<Settings>(() => load(SETTINGS_KEY, { themeId: 'galaxy', sound: true }))
   const [tab, setTab] = useState<Tab>('painel')
   const [history, setHistory] = useState<Tab[]>([])
@@ -91,6 +93,26 @@ export default function App() {
   const [planning, setPlanning] = useState<Planning>(() => seedPlanning(load(PLANNING_KEY, null)))
   const [drawer, setDrawer] = useState(false)
   const [gaspar, setGaspar] = useState(false)
+  // Ponte WhatsApp → app: só funciona logado no Supabase (e-mail/senha).
+  // No modo PIN/local, syncUserId fica null e nada muda no app.
+  const [syncUserId, setSyncUserId] = useState<string | null>(null)
+  const [syncInfo, setSyncInfo] = useState('')
+  const stateRef = useRef({ data, master })
+  stateRef.current = { data, master }
+  // 📍 Todo lançamento novo ganha local + dia/hora automáticos do celular
+  // (permissão uma vez, sem rastreio contínuo; fica só no aparelho).
+  const setData = (next: AppData) => {
+    const fresh = freshTxsForPlace(stateRef.current.data.txs, next.txs)
+    setDataRaw(next)
+    if (fresh.length && placeAutoEnabled()) {
+      capturePlace().then((place) => {
+        if (!place) return
+        const ids = new Set(fresh.map((t) => t.id))
+        setDataRaw((prev) => ({ ...prev, txs: prev.txs.map((t) => (ids.has(t.id) && !t.place ? { ...t, place } : t)) }))
+      }).catch(() => { /* sem local, lançamento já salvo */ })
+    }
+  }
+  const pullingRef = useRef(false)
 
   const theme = THEMES.find((t) => t.id === settings.themeId) || THEMES[0]
 
@@ -118,8 +140,14 @@ export default function App() {
     if (!supabase) return
     supabase.auth.getSession().then(({ data: s }) => {
       setUserEmail(s.session?.user.email ?? null)
+      setSyncUserId(s.session?.user.id ?? null)
       if (s.session) setUnlocked(true)
     })
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSyncUserId(session?.user.id ?? null)
+      if (session?.user.email) setUserEmail(session.user.email)
+    })
+    return () => sub.subscription.unsubscribe()
   }, [])
 
   useEffect(() => {
@@ -137,6 +165,52 @@ export default function App() {
   const notify = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3200) }
   const go = (t: Tab) => { setHistory((h) => [...h, tab]); setTab(t); window.scrollTo(0, 0) }
   const back = () => { const prev = history[history.length - 1]; if (prev) { setHistory(history.slice(0, -1)); setTab(prev) } }
+
+  // Ponte WhatsApp → app: lê a caixa de entrada ao abrir, ao voltar pro app
+  // e a cada 60s. Mistura sem apagar nada; falha de rede só adia pra próxima.
+  useEffect(() => {
+    if (!supabase || !syncUserId) return
+    const client = supabase
+    let alive = true
+    const pull = async () => {
+      if (pullingRef.current) return
+      pullingRef.current = true
+      try {
+        const merged = await pullInbox(client, syncUserId, stateRef.current)
+        if (!alive) return
+        const total = merged ? merged.addedTxs + merged.addedVales : 0
+        if (merged && total > 0) {
+          setDataRaw(merged.data)
+          setMaster(merged.master)
+          notify(`📥 ${total} lançamento(s) do WhatsApp entrou no app!`)
+          if (merged.valeWarnings[0]) setTimeout(() => notify(`⚠️ ${merged.valeWarnings[0]}`), 3400)
+        }
+        setSyncInfo(`sincronizado às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${total ? ` · ${total} lançamento(s) novo(s) do WhatsApp` : ''}.`)
+      } catch { /* sem internet agora: tenta de novo no próximo ciclo */ }
+      finally { pullingRef.current = false }
+    }
+    void pull()
+    const timer = setInterval(() => { void pull() }, 60000)
+    const onVisible = () => { if (document.visibilityState === 'visible') void pull() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { alive = false; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
+  }, [syncUserId])
+
+  // Backup automático na nuvem (mesmo formato do backup JSON), 2s depois
+  // da última mudança. Só logado; no modo local nada sai do aparelho.
+  useEffect(() => {
+    if (!supabase || !syncUserId) return
+    const client = supabase
+    const timer = setTimeout(() => {
+      const state: CloudState = {
+        app: 'financekr-pro-max', version: 9, exportedAt: new Date().toISOString(),
+        radio: Object.fromEntries(['kr-radio-favoritos', 'kr-radio-historico', 'kr-radio-last', 'kr-radio-volume', 'kr-radio-ducking', 'kr-radio-custom'].map((k) => [k, localStorage.getItem(k)])),
+        data, extras, master, planning2027: planning, carteira, settings,
+      }
+      pushStateBackup(client, syncUserId, state).catch(() => { /* tenta na próxima mudança */ })
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [syncUserId, data, extras, master, planning, carteira, settings])
 
   if (!unlocked) {
     return <LockScreen onUnlock={(email) => { setUnlocked(true); if (email) setUserEmail(email) }} themeName={theme.name} />
@@ -172,7 +246,7 @@ export default function App() {
         {tab === 'planejamento2027' && <Planning2027 data={data} setData={setData} master={master} planning={planning} setPlanning={setPlanning} sound={settings.sound} notify={notify} />}
         {tab === 'ajustes' && (
           <SettingsScreen data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} planning={planning} setPlanning={setPlanning} carteira={carteira} setCarteira={setCarteira} settings={settings} setSettings={setSettings}
-            userEmail={userEmail} notify={notify}
+            userEmail={userEmail} syncInfo={syncInfo} notify={notify}
             onLock={() => { setUnlocked(false); setHistory([]); setTab('painel') }} />
         )}
       </main>
@@ -674,6 +748,9 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
       {type === 'despesa' && (
         <label className="check"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> Já paguei</label>
       )}
+      <label className="check"><input type="checkbox" defaultChecked={placeAutoEnabled()}
+        onChange={(e) => { setPlaceAuto(e.target.checked); notify(e.target.checked ? '📍 Local automático ligado — o iPhone pede permissão uma vez só.' : '📍 Local automático desligado — você escreve o lugar na mão ao editar.') }} />
+        📍 Salvar local, dia e hora automáticos do celular (sem rastreio contínuo; fica só no aparelho)</label>
       <button className="primary big" onClick={save}>Salvar lançamento 🔊</button>
       <div className="whats-card">
         <h3>💬 Lançar pelo WhatsApp</h3>
@@ -754,6 +831,7 @@ function Expenses({ data, setData, sound, notify }: { data: AppData; setData: (d
             <div className="txmain">
               <strong>{tx.description}</strong>
               <small>{tx.category} · {tx.date.split('-').reverse().join('/')}{tx.dueDate ? ` · vence ${(tx.dueDate || tx.date).split('-').reverse().join('/')}` : ''}</small>
+              <small>{placeLine(tx.place, tx.createdAt)}</small>
               {tx.type === 'despesa' && <small className={statusLabel[st][1]}>{statusLabel[st][0]}</small>}
               {tx.type === 'transferencia' && <small>🔁 Transferência interna</small>}
             </div>
@@ -779,6 +857,12 @@ function Expenses({ data, setData, sound, notify }: { data: AppData; setData: (d
           <label>Categoria<select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
             {CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
           <label>Data<input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} /></label>
+          <label>📍 Local onde foi (automático do celular, pode corrigir na mão)
+            <input value={editing.place?.label || ''} placeholder="Ex.: Posto da Sapopemba"
+              onChange={(e) => setEditing({ ...editing, place: e.target.value.trim()
+                ? { label: e.target.value, source: 'manual', capturedAt: editing.place?.capturedAt || new Date().toISOString() }
+                : undefined })} /></label>
+          <small>{placeLine(editing.place, editing.createdAt)}</small>
           <div className="row"><button className="primary" onClick={saveEdit}>Salvar</button><button onClick={() => setEditing(null)}>Cancelar</button></div>
         </div>
       )}
@@ -950,9 +1034,9 @@ function SoundSettings({ settings, setSettings }: { settings: Settings; setSetti
   )
 }
 
-function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, planning, setPlanning, carteira, setCarteira, settings, setSettings, userEmail, notify, onLock }: {
+function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, planning, setPlanning, carteira, setCarteira, settings, setSettings, userEmail, syncInfo, notify, onLock }: {
   data: AppData; setData: (d: AppData) => void; extras: Extras; setExtras: (e: Extras) => void; master: MasterData; setMaster: (m: MasterData) => void; planning: Planning; setPlanning: (p: Planning) => void; carteira: CarteiraData; setCarteira: (c: CarteiraData) => void; settings: Settings; setSettings: (s: Settings) => void
-  userEmail: string | null; notify: (m: string) => void; onLock: () => void
+  userEmail: string | null; syncInfo?: string; notify: (m: string) => void; onLock: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const exportBackup = () => {
@@ -1057,7 +1141,12 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, p
       </div>
       <div className="card">
         <h3>🔐 Segurança</h3>
-        <p className="hint">{supabaseConfigured ? `Conectado${userEmail ? ` como ${userEmail}` : ''} (Supabase).` : 'Modo local com PIN. Conecte o Supabase gratuito para e-mail/senha e sincronização (README).'}</p>
+        <p className="hint">{supabaseConfigured
+          ? (userEmail
+            ? `Conectado como ${userEmail} (Supabase). Os lançamentos que você manda pra Pipa no WhatsApp caem aqui sozinhos.`
+            : 'Supabase ligado. Entre com e-mail e senha para os lançamentos do WhatsApp caírem aqui sozinhos.')
+          : 'Modo local com PIN. Conecte o Supabase gratuito para e-mail/senha e sincronização (README).'}</p>
+        {syncInfo && <p className="hint">📥 WhatsApp → app: {syncInfo}</p>}
         <div className="row">
           {!supabaseConfigured && <button onClick={changePin}>Trocar PIN</button>}
           <button onClick={async () => notify(await passkeyRegister() ? '🔐 Face ID/passkey cadastrado neste aparelho!' : '⚠️ Este aparelho/navegador não permitiu passkey agora.')}>Cadastrar Face ID / passkey</button>
@@ -1067,7 +1156,7 @@ function SettingsScreen({ data, setData, extras, setExtras, master, setMaster, p
       </div>
       <div className="card">
         <h3>🔄 Atualização do app</h3>
-        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
+        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
         <button className="primary" onClick={async () => {
           try {
             if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))) }

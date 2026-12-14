@@ -600,3 +600,17 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
 .treino-video-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000;display:block}
 .treino-video-opcao{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0;padding:8px;border-radius:12px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,0,51,.45);color:inherit;font-weight:700;cursor:pointer}
 .treino-video-opcao img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none}
+
+/* 🌡️ Barra do limite anual do autônomo: 🥶 frio → 🥵 perto → 🔥 99% */
+.fiscal-card{overflow:hidden}
+.fiscal-head{display:flex;align-items:center;gap:14px;margin:12px 0 4px}
+.fiscal-face{font-size:52px;line-height:1;flex:none}
+.fiscal-bar{position:relative;height:26px;border-radius:99px;margin:12px 0 6px;overflow:hidden;
+  background:linear-gradient(90deg,#0ea5e9 0%,#34d399 25%,#facc15 50%,#fb923c 80%,#ef4444 99%)}
+.fiscal-bar::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.fiscal-bar span{position:absolute;left:0;top:0;height:100%;border-radius:99px;z-index:1;
+  box-shadow:0 0 14px rgba(255,255,255,.35) inset;transition:width .5s}
+.fiscal-bar i{position:absolute;top:0;width:2px;height:100%;background:rgba(255,255,255,.75);z-index:2}
+.fiscal-scale{display:flex;justify-content:space-between;font-size:13px;opacity:.9;margin-bottom:8px}
+.fiscal-alert{border:1.5px solid #fb923c;background:rgba(251,146,60,.16);border-radius:14px;padding:12px;font-weight:700}
+.fiscal-card a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
