@@ -31,6 +31,7 @@ export const CARTEIRA_CATALOGO: WalletAccount[] = [
   a('caixa-tem', 'Caixa Tem', 'Conta digital', 'digital', 'disponivel', '#005ca9'),
   a('pagbank', 'PagBank', 'Conta digital', 'digital', 'disponivel', '#00b04f'),
   a('recargapay', 'Recarga Pay', 'Conta digital', 'digital', 'disponivel', '#7c3aed'),
+  a('99pay', '99 Pay', 'Conta digital', 'digital', 'disponivel', '#eab308'),
   a('infinipay', 'InfiniPay', 'Conta digital', 'digital', 'disponivel', '#0ea5e9'),
 ]
 

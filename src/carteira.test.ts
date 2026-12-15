@@ -36,6 +36,16 @@ describe('Carteira KR — privacidade e catálogo', () => {
     expect(normalizeCarteira(null).accounts.length).toBe(CARTEIRA_CATALOGO.length)
     expect(normalizeCarteira({ accounts: [] }).accounts.length).toBe(CARTEIRA_CATALOGO.length)
   })
+  it('99 Pay existe no catálogo e aceita importação/autosave de saldo', () => {
+    const conta = CARTEIRA_CATALOGO.find((x) => x.id === '99pay')
+    expect(conta?.nome).toBe('99 Pay'); expect(conta?.grupo).toBe('digital')
+    const entries = parseCarteiraImport(JSON.stringify({ accounts: [{ id: '99pay', saldoCents: 123 }] }))
+    expect(entries).toEqual([{ id: '99pay', saldoCents: 123 }])
+    const c = applyCarteiraImport(seedCarteira(), entries, '2026-12-15', () => 'x')
+    expect(walletTotals(c).digital).toBe(123)
+    const editada = updateAccountBalance(c, '99pay', 1000, '2026-12-15', () => 'y')
+    expect(editada.accounts.find((x) => x.id === '99pay')?.saldoCents).toBe(1000)
+  })
   it('transferência não muda total', () => {
     const base = applyCarteiraImport(seedCarteira(), [
       { id: 'nubank', saldoCents: 10000 }, { id: 'fisica', saldoCents: 5000 },
