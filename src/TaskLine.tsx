@@ -13,6 +13,7 @@ import {
   nextHolidays, openInvoices, parseCSVExtrato, parseOFX, pendingDiarias, reviewQueue,
   suggestCategory, weekdayName, weekendCompare, type AreaKR, type TaskLineState,
 } from './taskline'
+import FaturasPrevisao from './FaturasPrevisao'
 
 const moneyInput = (cents: number) => (cents ? (cents / 100).toFixed(2).replace('.', ',') : '')
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -474,6 +475,8 @@ export default function TaskLine({ data, setData, master, setMaster, meuDia, not
         ))}
         {invoices.length === 0 && tl.cards.length === 0 &&
           <p className="empty">Nenhuma fatura aberta. Cadastre seus cartões abaixo para alerta 3 dias antes.</p>}
+        <FaturasPrevisao entries={tl.invoiceForecast} notify={notify}
+          onChange={(invoiceForecast) => setTl({ invoiceForecast })} />
         <div className="grid2">
           <label>Cartão<input value={cardName} onChange={(e) => setCardName(e.target.value)} placeholder="Caixa Visa" /></label>
           <label>Limite (R$)<input inputMode="decimal" value={cardLimit} onChange={(e) => setCardLimit(e.target.value)} placeholder="Opcional" /></label>
