@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+// @ts-expect-error sem @types/node no projeto; o Vitest roda em Node e resolve
+import { readFileSync } from 'node:fs'
 import type { Tx } from './lib'
 import {
   areaTotals, buildDiariaRecebida, cardAlerts, categoryBars, categoryCompare,
@@ -169,5 +171,18 @@ describe('17-20. Patrimônio, ponte, vencimento em feriado e central', () => {
   it('normalize completa estado antigo', () => {
     expect(normalizeTaskLine(undefined).quietStart).toBe('08:00')
     expect(normalizeTaskLine({ monthGoalCents: 500 }).monthGoalCents).toBe(500)
+  })
+})
+
+describe('6b. Mapa de calor enquadrado no iPhone (sábado visível)', () => {
+  it('7 colunas minmax(0,1fr), dia sem padding lateral que estoura a tela', () => {
+    const css: string = readFileSync(new URL('./styles.css', import.meta.url), 'utf8')
+    const tela: string = readFileSync(new URL('./TaskLine.tsx', import.meta.url), 'utf8')
+    expect(css).toContain('.heatmap-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))')
+    expect(css).toContain('.heatmap-day{display:flex')
+    expect(css).toContain('min-width:0;max-width:100%;min-height:48px;padding:5px 1px')
+    expect(tela).toContain('className="heatmap-grid"')
+    expect(tela).toContain('className="heatmap-day"')
+    expect(tela).not.toContain("gridTemplateColumns: 'repeat(7, 1fr)'")
   })
 })

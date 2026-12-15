@@ -368,15 +368,16 @@ export default function TaskLine({ data, setData, master, setMaster, meuDia, not
       <div className="card">
         <h3>🔥 Mapa de Calor — gasto por dia</h3>
         <label>Mês<input type="month" value={heatMonth} onChange={(e) => { setHeatMonth(e.target.value || month); setHeatDay(null) }} /></label>
-        <div className="chips" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
-          {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => <small key={i} className="center"><b>{d}</b></small>)}
-          {Array.from({ length: heat.firstWeekday }).map((_, i) => <span key={`v${i}`} />)}
+        <div className="heatmap-grid" role="grid" aria-label="Calendário do mapa de calor">
+          {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => <small key={i} className="heatmap-weekday"><b>{d}</b></small>)}
+          {Array.from({ length: heat.firstWeekday }).map((_, i) => <span key={`v${i}`} className="heatmap-blank" />)}
           {heat.days.map((d) => (
-            <button key={d.date} onClick={() => setHeatDay(d.date)}
-              style={{ minHeight: 44, borderRadius: 10, border: heatDay === d.date ? '2px solid #fff' : 'none',
+            <button key={d.date} type="button" className="heatmap-day" onClick={() => setHeatDay(d.date)}
+              aria-label={`Dia ${d.day}: ${brl(d.cents)}`}
+              style={{ border: heatDay === d.date ? '2px solid #fff' : '2px solid transparent',
                 color: d.level >= 3 ? '#111' : 'inherit',
                 background: ['rgba(127,127,127,.15)', '#92400e', '#d97706', '#f97316', '#ec4899'][d.level] }}>
-              <b>{d.day}</b>{d.cents > 0 && <><br /><small>{Math.round(d.cents / 100)}</small></>}
+              <b>{d.day}</b>{d.cents > 0 && <small>{Math.round(d.cents / 100).toLocaleString('pt-BR')}</small>}
             </button>
           ))}
         </div>

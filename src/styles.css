@@ -758,3 +758,21 @@ input[type="date"],input[type="month"]{min-width:0;max-width:100%}
 button.simrow{width:100%;text-align:left;background:transparent;border:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 20%,transparent);border-radius:0;padding:10px 4px;min-width:0}
 button.simrow.on{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:12px}
 button.simrow .txmain{min-width:0}
+
+/* 🔥 Mapa de Calor enquadrado no iPhone (2026-12-15): 7 colunas iguais,
+   sábado visível, números sem cortar. minmax(0,1fr)+min-width:0 vencem o
+   padding padrão dos botões, que empurrava a última coluna para fora. */
+.heatmap-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;max-width:100%;min-width:0;margin:10px 0;box-sizing:border-box}
+.heatmap-weekday{display:block;min-width:0;text-align:center;overflow:hidden}
+.heatmap-blank{display:block;min-width:0}
+.heatmap-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;min-width:0;max-width:100%;min-height:48px;padding:5px 1px;border-radius:10px;overflow:hidden;box-sizing:border-box;line-height:1.1}
+.heatmap-day b{display:block;max-width:100%;font-size:15px;line-height:1.1;white-space:nowrap}
+.heatmap-day small{display:block;max-width:100%;font-size:11px;line-height:1.1;color:inherit;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weeks{grid-template-columns:repeat(7,minmax(0,1fr));max-width:100%;min-width:0}
+.weeks>*{min-width:0;overflow:hidden}
+@media(max-width:430px){
+  .heatmap-grid{gap:3px}
+  .heatmap-day{min-height:46px;padding:4px 0;border-radius:9px}
+  .heatmap-day b{font-size:14px}
+  .heatmap-day small{font-size:10px}
+}
