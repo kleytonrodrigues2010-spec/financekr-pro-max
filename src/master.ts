@@ -1,5 +1,6 @@
 import { monthKey, monthTotals, type AppData } from './lib'
 import { emptySaude, normalizeSaude, type SaudeData } from './saude'
+import type { ApartamentoFluxo } from './apartamento'
 export type { SaudeData } from './saude'
 
 export interface Rec { id: string; title: string; amountCents: number; date: string; extra: string; status: string; kind?: string; competence?: string; dueDate?: string; bank?: string; txId?: string }
@@ -63,6 +64,7 @@ export interface Financing {
   pagoIncorporadoraCents?: number; saldoIncorporadoraCents?: number; totalPagoCaixaCents?: number; saldoDevedorCaixaCents?: number; saldoDevedorData?: string
   posChavesAmortJurosCents?: number; posChavesTarifaCents?: number; posChavesSegurosCents?: number; condominioEstimadoCents?: number
   documentos?: string[]
+  fluxoIncc?: ApartamentoFluxo // fluxo construtora importado/editado no aparelho (sem contrato completo no código)
 }
 export const emptyFinancing: Financing = {
   empreendimento: 'Griffe Club Sapopemba', torreUnidade: 'Torre B · unidade 712', areaM2: '38,2',

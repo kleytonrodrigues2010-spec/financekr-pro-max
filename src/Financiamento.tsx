@@ -1,4 +1,5 @@
 import { brl, parseMoney, todayISO } from './lib'
+import ApartamentoIndices from './ApartamentoIndices'
 import {
   consorcioProjection, pricePayment, simulateAmortization,
   type Consorcio, type Financing, type MasterData,
@@ -37,6 +38,7 @@ export function Financiamento({ master, set, notify }: { master: MasterData; set
 
   return (
     <>
+      <ApartamentoIndices master={master} set={set} notify={notify} />
       <div className="card">
         <h3>🏠 Imóvel e entrada</h3>
         <p className="hint">Fonte: {f.fonte} Tudo editável e salvo neste aparelho + no backup JSON.</p>
@@ -46,7 +48,7 @@ export function Financiamento({ master, set, notify }: { master: MasterData; set
         </div>
         <div className="grid2">
           <Text label="Área (m²)" value={f.areaM2} onChange={(v) => up({ areaM2: v })} />
-          <Money label="Valor total do imóvel (R$)" value={f.valorImovelCents} onChange={(v) => up({ valorImovelCents: v })} hint="Não consta nos arquivos — confira no contrato." />
+          <Money label="Valor total do imóvel (R$)" value={f.valorImovelCents} onChange={(v) => up({ valorImovelCents: v })} hint="Aquisição declarada no contrato Caixa; preço comercial fica no card acima." />
         </div>
         <div className="grid2">
           <Money label="Entrada total (R$)" value={f.entradaTotalCents} onChange={(v) => up({ entradaTotalCents: v })} />
