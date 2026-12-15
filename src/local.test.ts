@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { freshTxsForPlace, placeLabelFromGeocode, placeLine } from './local'
+import { expenseDetailLines, freshTxsForPlace, placeLabelFromGeocode, placeLabelFromNominatim, placeLine } from './local'
 
 describe('local automático do lançamento', () => {
   it('monta nome do lugar bairro · cidade · UF', () => {
@@ -17,6 +17,37 @@ describe('local automático do lançamento', () => {
     expect(line).toContain('📍 Sapopemba')
     expect(line).toMatch(/14\/12\/2026/)
     expect(placeLine(undefined, '2026-12-14T09:13:00.000Z')).toContain('🕐 Lançado em')
+  })
+
+  it('endereço completo do OpenStreetMap: rua, número, bairro, cidade, UF', () => {
+    expect(placeLabelFromNominatim({ address: {
+      road: 'Rua Exemplo', house_number: '123', suburb: 'Sapopemba',
+      city: 'São Paulo', state_code: 'BR-SP',
+    } })).toBe('Rua Exemplo, 123 · Sapopemba · São Paulo · SP')
+    // sem número devolvido, não inventa número
+    expect(placeLabelFromNominatim({ address: { road: 'Av. Sapopemba', suburb: 'Sapopemba', city: 'São Paulo', state: 'São Paulo' } }))
+      .toBe('Av. Sapopemba · Sapopemba · São Paulo · São Paulo')
+    expect(placeLabelFromNominatim(null)).toBe('')
+    expect(placeLabelFromNominatim({ display_name: 'Rua X, Sapopemba, São Paulo, SP, Brasil, 03900' }))
+      .toBe('Rua X, Sapopemba, São Paulo, SP')
+  })
+
+  it('despesa mostra produto, valor, data, hora da adição e endereço', () => {
+    const lines = expenseDetailLines({
+      description: 'Gasolina', amountLabel: 'R$ 40,00', date: '2026-12-15',
+      createdAt: '2026-12-15T05:30:00.000Z',
+      place: { label: 'Rua Exemplo, 123 · Sapopemba · São Paulo · SP', source: 'gps', capturedAt: '2026-12-15T05:30:00.000Z' },
+    })
+    expect(lines.product).toBe('🛒 Produto: Gasolina')
+    expect(lines.amount).toBe('💰 Valor: R$ 40,00')
+    expect(lines.date).toBe('📅 Data: 15/12/2026')
+    expect(lines.time).toContain('🕐 Hora da adição:')
+    expect(lines.address).toBe('📍 Endereço: Rua Exemplo, 123 · Sapopemba · São Paulo · SP')
+    const semEndereco = expenseDetailLines({
+      description: 'Uber', amountLabel: 'R$ 23,50', date: '2026-12-15', createdAt: '2026-12-15T05:30:00.000Z',
+    })
+    expect(semEndereco.address).toContain('não registrado')
+    expect(semEndereco.address).toContain('Editar')
   })
 
   it('carimba só lançamento novo e recente, nunca importação em massa', () => {

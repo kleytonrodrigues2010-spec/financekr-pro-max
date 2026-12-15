@@ -1,5 +1,6 @@
 import { monthKey, monthTotals, type AppData } from './lib'
 import { emptySaude, normalizeSaude, type SaudeData } from './saude'
+import { normalizeDiarista, type DiaristaJob } from './diarista'
 import type { ApartamentoFluxo } from './apartamento'
 export type { SaudeData } from './saude'
 
@@ -369,6 +370,8 @@ export interface MasterData {
   deliveryRuns: DeliveryRun[]; deliveryCostPerKmCents: number
   notes: Note[]; seededMarketExample?: boolean
   saude: SaudeData
+  /** 🧹 Trabalho autônomo — diárias de limpeza (KR Limpeza & Organização). */
+  diarista: DiaristaJob[]
 }
 export const emptyMaster: MasterData = {
   condoFeeCents: 32000, condoOccupied: false, condo: [], apartment: [], market: SHOPPING_EXAMPLE.map(i=>({...i})), assets: [],
@@ -377,7 +380,7 @@ export const emptyMaster: MasterData = {
   ideasDone: [], diary: [], travel: [], family: [],
   financing: { ...emptyFinancing, jurosObraHistorico: emptyFinancing.jurosObraHistorico.map((r) => ({ ...r })) },
   consorcio: { ...emptyConsorcio }, deliveryRuns: [], deliveryCostPerKmCents: 40,
-  notes: [], seededMarketExample: true, saude: { ...emptySaude },
+  notes: [], seededMarketExample: true, saude: { ...emptySaude }, diarista: [],
   ultragaz: { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), pix: emptyUltragaz.pix.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents], receivedDetails: emptyUltragaz.receivedDetails.map(d=>({...d})) },
 }
 
@@ -393,6 +396,7 @@ export function normalizeMaster(raw: Partial<MasterData> | undefined | null): Ma
     family: Array.isArray(raw?.family) ? raw.family : [],
     notes: Array.isArray(raw?.notes) ? raw.notes : [],
     saude: normalizeSaude(raw?.saude),
+    diarista: normalizeDiarista(raw?.diarista),
     // Exemplo de compras entra uma única vez (quem já usa o app também recebe);
     // se ele excluir, a flag impede voltar. Nunca lança em despesas sozinho.
     market: raw?.seededMarketExample ? (Array.isArray(raw?.market) ? raw.market : [])

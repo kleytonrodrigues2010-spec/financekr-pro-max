@@ -20,8 +20,9 @@ import { WaveChart, FlowBars, DonutChart } from './Charts'
 import { emptyExtras, krScore, monthTrafficLight, purchaseGuardian, salaryMode, type Extras } from './improvements'
 import { supabase, supabaseConfigured } from './supabase'
 import { pullInbox, pushStateBackup, type CloudState } from './sync'
-import { capturePlace, freshTxsForPlace, placeAutoEnabled, placeLine, setPlaceAuto } from './local'
+import { capturePlace, expenseDetailLines, freshTxsForPlace, placeAutoEnabled, placeLine, setPlaceAuto, type TxPlace } from './local'
 import MeuDia from './MeuDia'
+import Diarista from './Diarista'
 import { LimiteFiscalResumo } from './LimiteFiscal'
 import { MEU_DIA_KEY, emptyMeuDia, normalizeMeuDia, type MeuDiaState } from './meudia'
 import { HERO_IMG } from './images'
@@ -63,7 +64,7 @@ export async function passkeyUnlock(): Promise<boolean> {
 const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 const PLANNING_KEY = 'financekr-max-planning2027-v1'
-type Tab = 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
+type Tab = 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'diarista' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
 
 export const GENERAL_THEMES: [string, string][] = [
   ['classico','👑 Clássico Galaxy Premium'],['galaxy-os2','🌌 Galaxy OS'],
@@ -261,6 +262,7 @@ export default function App() {
         {tab === 'carteira' && <Carteira carteira={carteira} setCarteira={setCarteira} notify={notify} />}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} master={master} setMaster={setMaster} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
+        {tab === 'diarista' && <Diarista data={data} setData={setData} master={master} setMaster={setMaster} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
         {tab === 'caixinhas' && <Pots data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id, coverTheme: id })} planning={planning} master={master} setMaster={setMaster} notify={notify} />}
@@ -280,7 +282,7 @@ export default function App() {
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
-            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
+            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['diarista','🧹','Trabalho Autônomo — Diarista KR'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
             ))}
             <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>
@@ -483,7 +485,7 @@ function GalaxyOsHome({ data, master, go, settings, setSettings }: { data: AppDa
   const deptos: [string, string, Tab][] = [
     ['💰','Financeiro','despesas'],['🏦','Bancos','contas'],['🏢','Apartamento','master'],['🎯','Caixinhas','caixinhas'],
     ['📈','Investimentos','master'],['🔵','Empresa Ultragaz','master'],['🏍️','Delivery','master'],['🛍️','Achadinhos','master'],
-    ['💪','Saúde e Academia','master'],['🎓','KR Academy','master'],['📚','Biblioteca','master'],['🧾','Fiscal','master'],
+    ['💪','Saúde e Academia','master'],['🎓','KR Academy','master'],['📚','Biblioteca','master'],['🧾','Fiscal','master'],['🧹','Diarista KR','diarista'],
     ['👻','Gasparzinho IA','master'],['🗓️','Organização','master'],['🎨','Design Studio','ajustes'],['💾','Backup','ajustes'],
   ]
   return (
@@ -548,7 +550,7 @@ function MasterHome({ data, master, go, settings, setSettings }: { data: AppData
   const deptos: [string, string, Tab][] = [
     ['💰','Financeiro','despesas'],['🏦','Bancos','contas'],['🏢','Apartamento','master'],['🎯','Caixinhas','caixinhas'],
     ['📈','Investimentos','master'],['🔵','Empresa','master'],['🏍️','Delivery','master'],['🛍️','Achadinhos','master'],
-    ['💪','Saúde','master'],['🎓','Academy','master'],['📚','Biblioteca','master'],['🧾','Fiscal','master'],
+    ['💪','Saúde','master'],['🎓','Academy','master'],['📚','Biblioteca','master'],['🧾','Fiscal','master'],['🧹','Diarista KR','diarista'],
     ['👻','Gasparzinho','master'],['🗓️','Organização','planejamento2027'],['🎨','Temas','ajustes'],['💾','Backup','ajustes'],
   ]
   return (
@@ -567,6 +569,7 @@ function MasterHome({ data, master, go, settings, setSettings }: { data: AppData
           <button className="primary" onClick={() => go('lancar')}>➕ Lançar</button>
           <button onClick={() => go('contas')}>🏦 Contas</button>
           <button onClick={() => go('caixinhas')}>😎 Caixinhas</button>
+          <button onClick={() => go('diarista')}>🧹 Diarista KR</button>
         </div>
       </div>
       <div className="master-tiles">
@@ -708,6 +711,7 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
           <button className="primary" onClick={() => go('lancar')}>➕ Lançar</button>
           <button onClick={() => go('contas')}>🏦 Contas</button>
           <button onClick={() => go('caixinhas')}>😎 Caixinhas</button>
+          <button onClick={() => go('diarista')}>🧹 Diarista KR</button>
         </div>
       </div>
 
@@ -771,6 +775,26 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
   const [accountId, setAccountId] = useState('')
   const [toAccountId, setToAccountId] = useState('')
   const [whats, setWhats] = useState('')
+  // 📍 Endereço em tempo real (15/12/2026): ele quer ver produto, valor,
+  // data, hora da adição e endereço na hora de lançar, bem visível.
+  const [place, setPlace] = useState<TxPlace | null>(null)
+  const [manualPlace, setManualPlace] = useState('')
+  const [placeState, setPlaceState] = useState<'buscando' | 'ok' | 'sem' | 'desligado'>(
+    placeAutoEnabled() ? 'buscando' : 'desligado')
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const grabPlace = () => {
+    if (!placeAutoEnabled()) { setPlaceState('desligado'); return }
+    setPlaceState('buscando')
+    capturePlace().then((found) => {
+      if (found) { setPlace(found); setPlaceState('ok') }
+      else setPlaceState('sem')
+    }).catch(() => setPlaceState('sem'))
+  }
+  useEffect(() => { grabPlace() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const whatsParsed = whats.trim() ? parseWhatsAppMessage(whats) : null
   const saveWhats = () => {
     if (!whatsParsed) { if (sound) playSound('erro'); notify('Não achei o valor na mensagem. Ex.: @KR gasolina 40 ou @KR vale almoço 35'); return }
@@ -791,6 +815,9 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
       id: uid(), type: whatsParsed.type, description: whatsParsed.description, category: whatsParsed.category,
       amountCents: whatsParsed.amountCents, date: todayISO(), paid: true,
       accountId: accountId || undefined, createdAt: new Date().toISOString(),
+      place: manualPlace.trim()
+        ? { label: manualPlace.trim(), source: 'manual', capturedAt: new Date().toISOString() }
+        : place || undefined,
     }
     setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
     if (sound) playSound(whatsParsed.type === 'receita' ? 'receita' : 'conta-paga')
@@ -814,6 +841,9 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
       amountCents: cents, date, dueDate: dueDate || undefined, paid: type === 'despesa' ? paid : true,
       accountId: accountId || undefined, toAccountId: type === 'transferencia' ? toAccountId : undefined,
       createdAt: new Date().toISOString(),
+      place: manualPlace.trim()
+        ? { label: manualPlace.trim(), source: 'manual', capturedAt: new Date().toISOString() }
+        : place || undefined,
     }
     setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
     if (sound) { const d = (description + ' ' + category).toLowerCase()
@@ -826,8 +856,10 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
         : /crédito|credito|fatura/.test(d) ? 'credito'
         : /débito|debito/.test(d) ? 'debito'
         : type === 'receita' ? 'receita' : !paid ? 'despesa' : 'conta-paga') }
-    setDescription(''); setAmount('')
-    notify(type === 'receita' ? `💰 Recebeu ${brl(cents)} — salvo!` : type === 'transferencia' ? '🔁 Transferência salva!' : `🧾 Gasto de ${brl(cents)} salvo!`)
+    setDescription(''); setAmount(''); setManualPlace('')
+    notify(type === 'receita' ? `💰 Recebeu ${brl(cents)} — salvo!` : type === 'transferencia' ? '🔁 Transferência salva!'
+      : `🧾 ${tx.description} · ${brl(cents)} salvo${tx.place ? ` · 📍 ${tx.place.label}` : ''}! Veja em Minhas Despesas.`)
+    grabPlace()
   }
 
   return (
@@ -868,9 +900,24 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
       {type === 'despesa' && (
         <label className="check"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> Já paguei</label>
       )}
-      <label className="check"><input type="checkbox" defaultChecked={placeAutoEnabled()}
-        onChange={(e) => { setPlaceAuto(e.target.checked); notify(e.target.checked ? '📍 Local automático ligado — o iPhone pede permissão uma vez só.' : '📍 Local automático desligado — você escreve o lugar na mão ao editar.') }} />
-        📍 Salvar local, dia e hora automáticos do celular (sem rastreio contínuo; fica só no aparelho)</label>
+      <div className="card" aria-live="polite">
+        <h3>🧾 Como vai ficar a despesa</h3>
+        <p>🛒 <b>Produto:</b> {description.trim() || 'escreve o que foi aqui em cima'}</p>
+        <p>💰 <b>Valor:</b> {parseMoney(amount) > 0 ? brl(parseMoney(amount)) : 'coloca o valor aqui em cima'}</p>
+        <p>📅 <b>Data:</b> {date.split('-').reverse().join('/')} · 🕐 <b>Hora da adição:</b> {now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} (agora, em tempo real)</p>
+        <p>📍 <b>Endereço:</b> {manualPlace.trim() || (placeState === 'ok' && place ? place.label
+          : placeState === 'buscando' ? 'buscando seu endereço atual…'
+          : placeState === 'desligado' ? 'automático desligado — escreve o endereço abaixo'
+          : 'não consegui pegar (sem permissão ou sem internet) — escreve o endereço abaixo')}</p>
+        <div className="row">
+          <button onClick={grabPlace}>📍 Pegar meu endereço agora</button>
+        </div>
+        <label>📍 Endereço na mão (se quiser corrigir ou se o automático falhar)
+          <input value={manualPlace} onChange={(e) => setManualPlace(e.target.value)} placeholder="Ex.: Posto da Sapopemba, São Paulo" /></label>
+        <label className="check"><input type="checkbox" defaultChecked={placeAutoEnabled()}
+          onChange={(e) => { setPlaceAuto(e.target.checked); if (e.target.checked) { notify('📍 Endereço automático ligado — o iPhone pede permissão uma vez só.'); grabPlace() } else { setPlaceState('desligado'); notify('📍 Endereço automático desligado — você escreve o endereço na mão.') } }} />
+          📍 Pegar endereço, dia e hora automáticos do celular ao lançar (só nesse momento, sem rastreio contínuo; fica só no aparelho)</label>
+      </div>
       <button className="primary big" onClick={save}>Salvar lançamento 🔊</button>
       <div className="whats-card">
         <h3>💬 Lançar pelo WhatsApp</h3>
@@ -950,8 +997,13 @@ function Expenses({ data, setData, sound, notify }: { data: AppData; setData: (d
           <div key={tx.id} className="card txrow">
             <div className="txmain">
               <strong>{tx.description}</strong>
-              <small>{tx.category} · {tx.date.split('-').reverse().join('/')}{tx.dueDate ? ` · vence ${(tx.dueDate || tx.date).split('-').reverse().join('/')}` : ''}</small>
-              <small>{placeLine(tx.place, tx.createdAt)}</small>
+              {(() => { const d = expenseDetailLines({ description: tx.description, amountLabel: brl(tx.amountCents), date: tx.date, createdAt: tx.createdAt, place: tx.place })
+                return <>
+                  <small>{d.product} · {tx.category}</small>
+                  <small>{d.amount} · {d.date}{tx.dueDate ? ` · vence ${(tx.dueDate || tx.date).split('-').reverse().join('/')}` : ''}</small>
+                  <small>{d.time}</small>
+                  <small>{d.address}</small>
+                </> })()}
               {tx.type === 'despesa' && <small className={statusLabel[st][1]}>{statusLabel[st][0]}</small>}
               {tx.type === 'transferencia' && <small>🔁 Transferência interna</small>}
             </div>
@@ -977,8 +1029,8 @@ function Expenses({ data, setData, sound, notify }: { data: AppData; setData: (d
           <label>Categoria<select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
             {CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
           <label>Data<input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} /></label>
-          <label>📍 Local onde foi (automático do celular, pode corrigir na mão)
-            <input value={editing.place?.label || ''} placeholder="Ex.: Posto da Sapopemba"
+          <label>📍 Endereço onde foi (automático do celular em tempo real, pode corrigir na mão)
+            <input value={editing.place?.label || ''} placeholder="Ex.: Rua Exemplo, 123 · Sapopemba · São Paulo"
               onChange={(e) => setEditing({ ...editing, place: e.target.value.trim()
                 ? { label: e.target.value, source: 'manual', capturedAt: editing.place?.capturedAt || new Date().toISOString() }
                 : undefined })} /></label>

@@ -45,6 +45,18 @@ describe('🌡️ limite anual do autônomo', () => {
     expect(t.totalCents).toBe(10000)
   })
 
+  it('diária de limpeza recebida conta no limite, sem duplicar a receita', () => {
+    const m = master({ diarista: [
+      { id: 'd1', client: 'Maria', service: 'Faxina completa', date: '2027-04-10', agreedCents: 22000, status: 'recebido', receivedCents: 22000, receivedDate: '2027-04-10', costsCents: 2000, txId: 'tx-d1', createdAt: '2027-04-01T00:00:00Z' },
+      { id: 'd2', client: 'João', service: 'Faxina simples', date: '2027-04-12', agreedCents: 18000, status: 'agendado', receivedCents: 0, costsCents: 0, createdAt: '2027-04-01T00:00:00Z' },
+    ] })
+    const receita = tx({ id: 'tx-d1', category: 'Trabalho Autônomo', amountCents: 22000, date: '2027-04-10' })
+    const t = fiscalYearTotal([receita], m, emptyFiscal, 2027)
+    expect(t.diaristaCents).toBe(22000)
+    expect(t.diaristaCount).toBe(1)
+    expect(t.totalCents).toBe(22000) // uma vez só, agendada não conta
+  })
+
   it('outro ano não entra e ajuste manual soma', () => {
     const state = { ...emptyFiscal, manualByYear: { '2027': 70000 } }
     const t = fiscalYearTotal([tx({ date: '2026-12-01' })], master({}), state, 2027)

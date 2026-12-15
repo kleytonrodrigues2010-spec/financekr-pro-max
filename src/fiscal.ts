@@ -55,6 +55,9 @@ const inYear = (date: string, year: number) => date.slice(0, 4) === String(year)
  * - receitas da categoria Vendas (comissão/venda lançada no Financeiro),
  *   sem duplicar comissão já registrada no Achadinhos no mesmo dia/valor;
  * - entregas por conta própria: só 25% do bruto conta (regra do entregador);
+ * - diárias de limpeza recebidas (trabalho autônomo): conta o valor recebido
+ *   (a receita lançada no Financeiro é categoria Trabalho Autônomo, que não
+ *   entra de novo aqui — sem duplicar);
  * - ajuste manual dele.
  * Salário, diária e vale da empresa NUNCA entram.
  */
@@ -68,12 +71,16 @@ export function fiscalYearTotal(txs: Tx[], master: MasterData, state: FiscalStat
   const runs = master.deliveryRuns.filter((r) => inYear(r.date, year))
   const deliveryGrossCents = runs.reduce((s, r) => s + r.grossCents + r.tipCents + r.bonusCents, 0)
   const deliveryCountedCents = Math.round(deliveryGrossCents * 0.25)
+  const diaristaJobs = (master.diarista || []).filter((j) => j.status === 'recebido' && j.receivedCents > 0
+    && inYear(j.receivedDate || j.date, year))
+  const diaristaCents = diaristaJobs.reduce((s, j) => s + j.receivedCents, 0)
   const manualCents = state.manualByYear[String(year)] || 0
-  const totalCents = commissionsCents + vendasCents + deliveryCountedCents + manualCents
+  const totalCents = commissionsCents + vendasCents + deliveryCountedCents + diaristaCents + manualCents
   return {
     year, totalCents, commissionsCents, commissionsCount: commissions.length,
     vendasCents, vendasCount: vendas.length,
     deliveryGrossCents, deliveryCountedCents, deliveryCount: runs.length,
+    diaristaCents, diaristaCount: diaristaJobs.length,
     manualCents,
   }
 }
@@ -117,7 +124,7 @@ export const FISCAL_RULES: [string, string][] = [
   ['🧊 O que é esse limite?', 'Quem trabalha por conta própria e fatura menos da metade do teto do MEI no ano é "nanoempreendedor": não paga os impostos novos (CBS/IBS) e está dispensado do tal CNPJ técnico e de emitir nota dessa regra.'],
   ['💰 Quanto é?', 'Em 2026: até R$ 40.500 no ano. Em 2027: até R$ 55.000 no ano (metade do novo teto do MEI, R$ 110 mil). Dá uns R$ 4.583 por mês em 2027.'],
   ['🏢 Salário não conta', 'Seu salário, diária e vale da Ultragaz são de empregado: NÃO entram nessa conta. Só entra renda por conta própria.'],
-  ['🛍️ O que conta para você', 'Comissões de afiliado (Shopee, TikTok Shop, Mercado Livre), vendas por fora e entregas por conta própria. Pix, cartão ou dinheiro: soma tudo do mesmo jeito.'],
+  ['🛍️ O que conta para você', 'Comissões de afiliado (Shopee, TikTok Shop, Mercado Livre), vendas por fora, entregas por conta própria e diárias de limpeza recebidas. Pix, cartão ou dinheiro: soma tudo do mesmo jeito.'],
   ['🛵 Entrega conta só 25%', 'Para entregador/motorista de aplicativo, só 25% do que recebe entra na conta do limite. A barra já faz essa conta sozinha.'],
   ['🪪 O que é o CNPJ técnico?', 'É só um cadastro ligado ao seu CPF, para quem passar do limite a partir de 01/01/2027. Não é abrir empresa e, sozinho, não cria imposto novo.'],
   ['📄 E se passar do limite?', 'Aí a pessoa entra nos impostos novos (CBS/IBS), se inscreve no CNPJ e emite nota — ou avalia virar MEI, que em 2027 pode faturar até R$ 110 mil pagando o DAS mensal.'],

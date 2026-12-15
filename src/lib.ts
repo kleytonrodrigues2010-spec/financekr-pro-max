@@ -89,7 +89,7 @@ export const CATEGORIES = [
   'Cartão PicPay','Cartão Itaú','Cartão Santander','Cartão Inter','Cartão Koin','Caixa Habitação',
   'Caixa Conta Corrente','Caixa Débito','Lazer','Estudo','Farmácia','Transporte','Mercado','Moradia',
   'Contas','Saúde','Assinaturas','Vestuário','Beleza e Cuidados','Casa e Manutenção','Pets','Viagem',
-  'Presentes e Doações','Impostos e Taxas','Investimentos','Trabalho','Vendas','Salário','Outros',
+  'Presentes e Doações','Impostos e Taxas','Investimentos','Trabalho','Trabalho Autônomo','Vendas','Salário','Outros',
 ]
 export const BANK_KINDS = ['Caixa Poupança','Caixa Habitação','Caixa Tem','Itaú','Inter','Mercado Pago','PicPay','Nubank','Santander','C6','Carteira (dinheiro)','Outro']
 

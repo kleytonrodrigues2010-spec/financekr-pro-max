@@ -1,9 +1,17 @@
-// 📍 Local automático do lançamento — usa a localização do celular só no
-// momento de lançar (permissão pedida uma vez pelo iPhone; sem rastreio
-// contínuo). O lugar fica salvo só no aparelho, junto do lançamento.
-// Para virar nome de bairro/cidade, as coordenadas arredondadas (~100 m)
-// são consultadas num serviço público gratuito de nomes de lugares;
-// desligando o automático, dá para escrever o lugar na mão.
+// 📍 Endereço em tempo real do lançamento — pedido do Kleyton em
+// 15/12/2026: ao adicionar a despesa, aparecer produto, valor, data,
+// hora da adição e endereço em tempo real, bem visível (ele não viu a
+// versão anterior, que só mostrava bairro/cidade em letra pequena).
+//
+// Como funciona, sem rastreio contínuo:
+// - a localização do celular é pedida só no momento de lançar (o iPhone
+//   pede permissão uma vez); posição nova, sem reaproveitar posição velha;
+// - para virar endereço (rua, bairro, cidade), as coordenadas são
+//   consultadas em serviço público gratuito de nomes de lugares
+//   (OpenStreetMap/Nominatim, com reserva no BigDataCloud);
+// - o endereço fica salvo só no aparelho, junto do lançamento;
+// - sem permissão/internet, o lançamento salva igual e ele escreve o
+//   endereço na mão (campo visível na tela Lançar e ao editar).
 
 export interface TxPlace {
   label: string
@@ -22,9 +30,9 @@ export const setPlaceAuto = (on: boolean) => {
   try { localStorage.setItem(AUTO_KEY, on ? 'on' : 'off') } catch { /* aparelho sem storage */ }
 }
 
-const round3 = (n: number) => Math.round(n * 1000) / 1000
+const round4 = (n: number) => Math.round(n * 10000) / 10000
 
-/** Nome aproximado do lugar a partir da resposta do serviço de nomes. */
+/** Nome aproximado do lugar a partir da resposta do BigDataCloud. */
 export function placeLabelFromGeocode(j: Record<string, unknown> | null | undefined): string {
   if (!j) return ''
   const s = (k: string) => (typeof j[k] === 'string' ? (j[k] as string).trim() : '')
@@ -35,25 +43,53 @@ export function placeLabelFromGeocode(j: Record<string, unknown> | null | undefi
   return partes.join(' · ')
 }
 
-async function reverseName(lat: number, lng: number): Promise<string> {
+/** Endereço legível a partir do OpenStreetMap/Nominatim:
+ *  "Rua Exemplo, 123 · Sapopemba · São Paulo · SP". Sem inventar número:
+ *  só entra o que o serviço devolver. */
+export function placeLabelFromNominatim(j: Record<string, unknown> | null | undefined): string {
+  if (!j) return ''
+  const a = (j.address && typeof j.address === 'object' ? j.address : {}) as Record<string, unknown>
+  const s = (k: string) => (typeof a[k] === 'string' ? (a[k] as string).trim() : '')
+  const rua = s('road') || s('pedestrian') || s('footway') || s('residential')
+  const numero = s('house_number')
+  const bairro = s('suburb') || s('neighbourhood') || s('city_district') || s('quarter')
+  const cidade = s('city') || s('town') || s('municipality') || s('village')
+  const ufRaw = s('state_code') || s('state')
+  const uf = /^BR-[A-Z]{2}$/.test(ufRaw) ? ufRaw.replace(/^BR-/, '') : ufRaw
+  const ruaNum = rua ? (numero ? `${rua}, ${numero}` : rua) : ''
+  const partes = [ruaNum, bairro, cidade && cidade !== bairro ? cidade : '', uf].filter(Boolean)
+  if (partes.length) return partes.join(' · ')
+  const display = typeof j.display_name === 'string' ? j.display_name.trim() : ''
+  return display ? display.split(',').slice(0, 4).join(',').trim() : ''
+}
+
+async function fetchJson(url: string, timeoutMs = 7000): Promise<Record<string, unknown> | null> {
   try {
     const ctrl = new AbortController()
-    const t = setTimeout(() => ctrl.abort(), 6000)
-    const r = await fetch(
-      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=pt`,
-      { signal: ctrl.signal },
-    )
+    const t = setTimeout(() => ctrl.abort(), timeoutMs)
+    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
     clearTimeout(t)
-    if (!r.ok) return ''
-    return placeLabelFromGeocode(await r.json())
-  } catch { return '' }
+    if (!r.ok) return null
+    return (await r.json()) as Record<string, unknown>
+  } catch { return null }
+}
+
+async function reverseAddress(lat: number, lng: number): Promise<string> {
+  const osm = await fetchJson(
+    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=pt-BR`,
+  )
+  const fromOsm = placeLabelFromNominatim(osm)
+  if (fromOsm) return fromOsm
+  const bdc = await fetchJson(
+    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=pt`,
+  )
+  return placeLabelFromGeocode(bdc)
 }
 
 /**
- * Pega a localização atual do celular uma única vez (aceita posição de até
- * 5 min atrás, para ser rápido e não ficar ligando GPS toda hora).
- * Retorna null se não houver permissão/suporte — o lançamento salva igual,
- * e o lugar pode ser escrito na mão ao editar.
+ * Pega a localização atual do celular uma única vez, em tempo real
+ * (posição nova, sem cache de minutos atrás). Retorna null se não houver
+ * permissão/suporte — o lançamento salva igual, com endereço na mão.
  */
 export function capturePlace(): Promise<TxPlace | null> {
   if (!placeAutoEnabled()) return Promise.resolve(null)
@@ -61,11 +97,11 @@ export function capturePlace(): Promise<TxPlace | null> {
   return new Promise((resolve) => {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const lat = round3(pos.coords.latitude)
-        const lng = round3(pos.coords.longitude)
-        const name = await reverseName(lat, lng)
+        const lat = round4(pos.coords.latitude)
+        const lng = round4(pos.coords.longitude)
+        const name = await reverseAddress(lat, lng)
         resolve({
-          label: name || 'Localização do celular',
+          label: name || 'Localização atual do celular',
           lat, lng,
           accuracyM: Math.round(pos.coords.accuracy || 0) || undefined,
           source: 'gps',
@@ -73,21 +109,48 @@ export function capturePlace(): Promise<TxPlace | null> {
         })
       },
       () => resolve(null),
-      { enableHighAccuracy: false, timeout: 9000, maximumAge: 5 * 60 * 1000 },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
     )
   })
 }
 
-/** "📍 Bairro · Cidade · SP · 14/12/2026 às 06:13" a partir do lançamento. */
-export function placeLine(place: TxPlace | undefined, createdAt: string): string {
+/** "14/12/2026" e "06:13" a partir do momento em que foi lançado. */
+export function launchedDateTime(createdAt: string): { date: string; time: string } {
   const when = new Date(createdAt)
-  const diaHora = Number.isNaN(when.getTime()) ? '' :
-    when.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às')
+  if (Number.isNaN(when.getTime())) return { date: '', time: '' }
+  return {
+    date: when.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+    time: when.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+  }
+}
+
+/** "📍 Rua · Bairro · Cidade · SP · 14/12/2026 às 06:13" do lançamento. */
+export function placeLine(place: TxPlace | undefined, createdAt: string): string {
+  const { date, time } = launchedDateTime(createdAt)
+  const diaHora = date ? `${date}${time ? ` às ${time}` : ''}` : ''
   if (!place?.label) return diaHora ? `🕐 Lançado em ${diaHora}` : ''
   return `📍 ${place.label}${diaHora ? ` · ${diaHora}` : ''}`
 }
 
-/** Lançamentos novos que merecem carimbo de local (não importação em massa). */
+/** Linhas bem visíveis da despesa: produto, valor, data, hora e endereço.
+ *  Valor entra formatado por quem chama (brl) para não acoplar moeda aqui. */
+export function expenseDetailLines(tx: {
+  description: string; amountLabel: string; date: string; createdAt: string; place?: TxPlace
+}): { product: string; amount: string; date: string; time: string; address: string } {
+  const launched = launchedDateTime(tx.createdAt)
+  const txDate = tx.date ? tx.date.split('-').reverse().join('/') : launched.date
+  return {
+    product: `🛒 Produto: ${tx.description}`,
+    amount: `💰 Valor: ${tx.amountLabel}`,
+    date: `📅 Data: ${txDate}`,
+    time: `🕐 Hora da adição: ${launched.time || 'não registrada'}${launched.date && launched.date !== txDate ? ` (${launched.date})` : ''}`,
+    address: tx.place?.label
+      ? `📍 Endereço: ${tx.place.label}`
+      : '📍 Endereço: não registrado — toque em Editar para escrever',
+  }
+}
+
+/** Lançamentos novos que merecem carimbo de endereço (não importação em massa). */
 export function freshTxsForPlace<T extends { id: string; type: string; createdAt: string; place?: TxPlace }>(
   prev: T[], next: T[], now = Date.now(),
 ): T[] {
