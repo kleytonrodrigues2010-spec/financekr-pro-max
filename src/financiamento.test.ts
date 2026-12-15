@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DELIVERY_PLATFORMS, consorcioProjection, deliverySummary, emptyConsorcio,
-  emptyFinancing, emptyMaster, financingBalanceCents, financingRatePct, normalizeMaster, payoffSimulation, pricePayment, simulateAmortization,
+  emptyFinancing, emptyMaster, financingBalanceCents, financingRatePct, normalizeMaster, payoffScenarios, payoffSimulation, pricePayment, simulateAmortization,
 } from './master'
 
 describe('Financiamento Griffe Club Sapopemba (valores do backup, editáveis)', () => {
@@ -61,6 +61,30 @@ describe('Financiamento Griffe Club Sapopemba (valores do backup, editáveis)', 
     // anos editável: 10 anos paga menos juros que 15
     const q10 = payoffSimulation(23799838, 7.9347, 10, 420)
     expect(q10.months).toBe(120); expect(q10.totalCents).toBeLessThan(q.totalCents)
+  })
+  it('simulação Caixa em anos/meses com valor real, tarifa+seguros e cenários', () => {
+    expect(emptyFinancing.metaMesesQuitar).toBe(180) // 15 anos sincronizado
+    const fees = (emptyFinancing.posChavesTarifaCents || 0) + (emptyFinancing.posChavesSegurosCents || 0)
+    expect(fees).toBe(7200) // R$ 25 tarifa + R$ 47 seguros
+    const q = payoffSimulation(23799838, 7.9347, 15, 420, fees)
+    expect(q.principalCents).toBe(23799838)
+    expect(q.paymentWithFeesCents).toBe(222796 + 7200)
+    expect(q.totalWithFeesCents).toBe(40103280 + 7200 * 180)
+    expect(q.contractPaymentWithFeesCents).toBe(163195 + 7200) // R$ 1.703,95 pós-chaves
+    expect(q.contractTotalWithFeesCents).toBe(68541900 + 7200 * 420)
+    expect(q.savedWithFeesCents).toBeGreaterThan(q.savedCents)
+    // meses editável: 90 meses = 7,5 anos
+    const q90 = payoffSimulation(23799838, 7.9347, 90 / 12, 420, fees)
+    expect(q90.months).toBe(90); expect(q90.years).toBe(7.5)
+    expect(q90.totalCents).toBeLessThan(q.totalCents)
+    // tabela de cenários 5–35 anos: total e juros crescem com o prazo
+    const cen = payoffScenarios(23799838, 7.9347, [5, 10, 15, 20, 25, 30, 35], 420, fees)
+    expect(cen.map((c) => c.months)).toEqual([60, 120, 180, 240, 300, 360, 420])
+    for (let i = 1; i < cen.length; i++) {
+      expect(cen[i].totalCents).toBeGreaterThan(cen[i - 1].totalCents)
+      expect(cen[i].paymentCents).toBeLessThan(cen[i - 1].paymentCents)
+    }
+    expect(cen[6].totalCents).toBe(cen[6].contractTotalCents) // 35 anos = contrato
   })
 })
 

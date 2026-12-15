@@ -751,3 +751,10 @@ input[type="date"],input[type="month"]{min-width:0;max-width:100%}
 .elite-ring-circle span{background:#0b1026;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-weight:800}
 .elite-bio{display:flex;justify-content:space-between;gap:10px;margin:6px 0}
 .elite-gaspar{border-color:rgba(34,211,238,.75)!important}
+/* Simulação Caixa quitar em X anos/meses (2026-12-15) */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{padding:8px 12px;border-radius:999px;font-size:14px}
+.chip.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;font-weight:700}
+button.simrow{width:100%;text-align:left;background:transparent;border:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 20%,transparent);border-radius:0;padding:10px 4px;min-width:0}
+button.simrow.on{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:12px}
+button.simrow .txmain{min-width:0}

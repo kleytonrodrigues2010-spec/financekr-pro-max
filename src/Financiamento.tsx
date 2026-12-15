@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { brl, parseMoney, todayISO } from './lib'
 import ApartamentoIndices from './ApartamentoIndices'
 import {
-  consorcioProjection, financingBalanceCents, financingRatePct, payoffSimulation, pricePayment, simulateAmortization,
+  consorcioProjection, financingBalanceCents, financingRatePct, payoffScenarios, payoffSimulation, pricePayment, simulateAmortization,
   type Consorcio, type Financing, type MasterData,
 } from './master'
 
@@ -38,8 +39,22 @@ export function Financiamento({ master, set, notify }: { master: MasterData; set
   const trSobreSaldo = Math.round(saldo * (f.trPct / 100))
   const itbiEstimado = f.itbiCents || Math.round(f.valorImovelCents * (f.itbiPct / 100))
   const historicoPago = f.jurosObraHistorico.reduce((s, r) => s + r.paidCents, 0)
-  const anosQuitar = f.metaAnosQuitar && f.metaAnosQuitar > 0 ? f.metaAnosQuitar : 15
-  const quitar = payoffSimulation(saldo, taxa, anosQuitar, mesesRestantes || f.prazoMeses)
+  // Simulação Caixa: prazo em anos E meses, sincronizados e editáveis.
+  const mesesQuitarInicial = f.metaMesesQuitar && f.metaMesesQuitar > 0
+    ? f.metaMesesQuitar
+    : Math.round((f.metaAnosQuitar && f.metaAnosQuitar > 0 ? f.metaAnosQuitar : 15) * 12)
+  const [anosStr, setAnosStr] = useState(String(mesesQuitarInicial / 12))
+  const [mesesStr, setMesesStr] = useState(String(mesesQuitarInicial))
+  const mesesQuitar = Math.max(1, parseInt(mesesStr.replace(/\D/g, '')) || mesesQuitarInicial)
+  const anosQuitar = mesesQuitar / 12
+  const aplicarMeses = (meses: number) => {
+    const m = Math.max(1, Math.round(meses))
+    setMesesStr(String(m)); setAnosStr(String(m / 12))
+    up({ metaMesesQuitar: m, metaAnosQuitar: m / 12 })
+  }
+  const tarifaSegurosMes = (f.posChavesTarifaCents || 0) + (f.posChavesSegurosCents || 0)
+  const quitar = payoffSimulation(saldo, taxa, anosQuitar, mesesRestantes || f.prazoMeses, tarifaSegurosMes)
+  const cenariosQuitar = payoffScenarios(saldo, taxa, [5, 10, 15, 20, 25, 30, 35], mesesRestantes || f.prazoMeses, tarifaSegurosMes)
   const entradaDeclarada = f.entradaTotalCents || f.recursosPropriosDeclaradosCents || 0
 
   return (
@@ -184,6 +199,62 @@ export function Financiamento({ master, set, notify }: { master: MasterData; set
       </div>
 
       <div className="card">
+        <h3>🎯 Simulação Caixa: quitar em X anos / X meses</h3>
+        <p className="hint">Com o valor real do seu financiamento Caixa. Mude os anos ou os meses e veja a prestação, o total pago e os juros. Tudo editável e salvo neste aparelho.</p>
+        <div className="grid2">
+          <Money label="Valor real do financiamento Caixa (R$)" value={f.financiadoCents} onChange={(v) => up({ financiadoCents: v })} hint="Valor financiado no contrato Caixa." />
+          <Money label="Saldo usado na simulação (R$)" value={f.saldoDevedorCents} onChange={(v) => up({ saldoDevedorCents: v })} hint="Vazio = usa o valor real do financiamento acima." />
+        </div>
+        <div className="grid2">
+          <Num decimal label="Taxa de juros do contrato (% ao ano)" value={taxa} onChange={(v) => up({ taxaJurosAnualPct: v })} />
+          <Num label="Prazo do contrato (meses)" value={f.prazoMeses} onChange={(v) => up({ prazoMeses: v })} />
+        </div>
+        <div className="grid2">
+          <label>Quero quitar em (anos)<input inputMode="decimal" value={anosStr.replace('.', ',')}
+            onChange={(e) => { const v = e.target.value; setAnosStr(v.replace(',', '.')); const a = parseFloat(v.replace(',', '.')); if (a > 0) aplicarMeses(a * 12) }} /></label>
+          <label>Quero quitar em (meses)<input inputMode="numeric" value={mesesStr}
+            onChange={(e) => { const v = e.target.value.replace(/\D/g, ''); setMesesStr(v); const m = parseInt(v); if (m > 0) aplicarMeses(m) }} /></label>
+        </div>
+        <div className="chips">
+          {[5, 10, 15, 20, 25, 30, 35].map((a) => (
+            <button key={a} className={mesesQuitar === a * 12 ? 'chip on' : 'chip'} onClick={() => aplicarMeses(a * 12)}>{a} anos</button>
+          ))}
+        </div>
+        {taxa > 0 && saldo > 0
+          ? <>
+              <p>Financiamento Caixa de <b>{brl(f.financiadoCents)}</b>
+                {saldo !== f.financiadoCents && <> · saldo simulado <b>{brl(saldo)}</b></>}
+                {' '}· taxa {String(taxa).replace('.', ',')}% ao ano · quitando em <b>{anosQuitar % 1 === 0 ? anosQuitar : anosQuitar.toFixed(1).replace('.', ',')} anos ({quitar.months} meses)</b>:</p>
+              <div className="plan-stats">
+                <div className="plan-stat destaque"><span>🏁 Quanto você paga em {quitar.months} meses</span>
+                  <b>{brl(quitar.totalCents)}</b>
+                  <small>Prestação (amortização + juros): <b>{brl(quitar.paymentCents)}/mês</b> × {quitar.months} meses
+                    · juros no total: <b>{brl(quitar.interestCents)}</b>
+                    {tarifaSegurosMes > 0 && <> · com tarifa + seguros de hoje ({brl(tarifaSegurosMes)}/mês): prestação cheia <b>{brl(quitar.paymentWithFeesCents)}/mês</b>, total <b>{brl(quitar.totalWithFeesCents)}</b></>}
+                    {entradaDeclarada > 0 && <> · somando a entrada declarada de {brl(entradaDeclarada)}, o apartamento sai por <b>{brl(quitar.totalCents + entradaDeclarada)}</b> no total</>}</small></div>
+                <div className="plan-stat"><span>🐢 No prazo do contrato ({quitar.contractMonths} meses = {quitar.contractMonths / 12} anos)</span>
+                  <b>{brl(quitar.contractTotalCents)}</b>
+                  <small>Prestação {brl(quitar.contractPaymentCents)}/mês · juros no total: {brl(quitar.contractInterestCents)}
+                    {tarifaSegurosMes > 0 && <> · com tarifa + seguros: {brl(quitar.contractPaymentWithFeesCents)}/mês, total {brl(quitar.contractTotalWithFeesCents)}</>}
+                    {entradaDeclarada > 0 && <> · com a entrada declarada: {brl(quitar.contractTotalCents + entradaDeclarada)}</>}</small></div>
+              </div>
+              <p>💚 Quitando em {quitar.months} meses você economiza <b className="green">{brl(quitar.savedCents)}</b> de juros
+                e termina {quitar.monthsSaved} meses antes — pagando <b>{brl(quitar.extraMonthlyCents)}/mês a mais</b> que a prestação do contrato
+                (amortizações extras ao longo do caminho chegam no mesmo resultado).</p>
+              <h4>📊 Quanto paga em cada prazo (toque para simular)</h4>
+              {cenariosQuitar.map((c) => (
+                <button key={c.months} className={c.months === quitar.months ? 'txrow recrow simrow on' : 'txrow recrow simrow'} onClick={() => aplicarMeses(c.months)}>
+                  <span className="txmain"><strong>{c.years} anos · {c.months} meses</strong>
+                    <small>prestação {brl(c.paymentCents)}/mês · juros {brl(c.interestCents)}</small></span>
+                  <strong>{brl(c.totalCents)}</strong>
+                </button>
+              ))}
+              <p className="hint">Estimativa PRICE sobre o valor/saldo acima, sem TR futura (ela muda todo mês) e sem a correção INCC da entrada. Tarifa + seguros são os valores atuais do pós-chaves e podem mudar. A Caixa confirma o valor exato. Entrada declarada não significa já paga.</p>
+            </>
+          : <p className="hint">Informe o valor do financiamento e a taxa do contrato para simular.</p>}
+      </div>
+
+      <div className="card">
         <h3>📐 INCC / TR e amortização</h3>
         <div className="grid2">
           <Num decimal label="INCC acumulado no período (%)" value={f.inccPct} onChange={(v) => up({ inccPct: v })} />
@@ -212,27 +283,6 @@ export function Financiamento({ master, set, notify }: { master: MasterData; set
               <p className="hint">Estimativa PRICE sem TR, seguros e tarifas futuras — a Caixa confirma o valor exato na amortização.</p>
             </>
           : <p className="hint">Digite só o valor extra acima: a taxa do contrato ({String(taxa).replace('.', ',')}% ao ano) e o saldo já entram sozinhos.</p>}
-        <h4>🎯 Quitar em quantos anos?</h4>
-        <Num label="Quero quitar em (anos)" value={anosQuitar} onChange={(v) => up({ metaAnosQuitar: v })} />
-        {taxa > 0 && saldo > 0
-          ? <>
-              <p>Pagando o financiamento de {brl(saldo)} em <b>{anosQuitar} anos ({quitar.months} meses)</b>, taxa {String(taxa).replace('.', ',')}% ao ano:</p>
-              <div className="plan-stats">
-                <div className="plan-stat destaque"><span>🏁 Total pago em {anosQuitar} anos</span>
-                  <b>{brl(quitar.totalCents)}</b>
-                  <small>Prestação necessária: <b>{brl(quitar.paymentCents)}/mês</b> · juros no total: {brl(quitar.interestCents)}
-                    {entradaDeclarada > 0 && <> · somando a entrada declarada de {brl(entradaDeclarada)}, o apartamento sai por <b>{brl(quitar.totalCents + entradaDeclarada)}</b> no total</>}</small></div>
-                <div className="plan-stat"><span>🐢 No prazo do contrato ({quitar.contractMonths} meses)</span>
-                  <b>{brl(quitar.contractTotalCents)}</b>
-                  <small>Prestação {brl(quitar.contractPaymentCents)}/mês · juros no total: {brl(quitar.contractInterestCents)}
-                    {entradaDeclarada > 0 && <> · com a entrada declarada: {brl(quitar.contractTotalCents + entradaDeclarada)}</>}</small></div>
-              </div>
-              <p>💚 Quitando em {anosQuitar} anos você economiza <b className="green">{brl(quitar.savedCents)}</b> de juros
-                e termina {quitar.monthsSaved} meses antes — pagando <b>{brl(quitar.extraMonthlyCents)}/mês a mais</b> que a prestação do contrato
-                (amortizações extras ao longo do caminho chegam no mesmo resultado).</p>
-              <p className="hint">Estimativa PRICE sobre o saldo atual, sem TR, seguros, tarifas e sem a correção INCC da entrada — a Caixa confirma o valor exato. Entrada declarada não significa já paga.</p>
-            </>
-          : <p className="hint">Informe saldo e taxa do contrato para simular a quitação.</p>}
       </div>
 
       <div className="card">
