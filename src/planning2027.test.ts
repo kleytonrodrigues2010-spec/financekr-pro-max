@@ -15,16 +15,16 @@ describe('Financial Planning 2027 — cadastro inicial', () => {
     expect(jan.count).toBe(19)
     expect(p.entries.filter((e) => e.month === '2027-01').every((e) => !e.paid)).toBe(true)
   })
-  it('totais exatos: 7.274 / reservas 136 / apartamento 1.110 / faturas 2.800 / consórcio 280', () => {
-    expect(jan.total).toBe(727400)
+  it('totais exatos: 7.273,45 / reservas 136 / apartamento 1.110 / faturas 2.800 / consórcio 280', () => {
+    expect(jan.total).toBe(727345)
     expect(jan.reserves).toBe(13600)
-    expect(jan.consumption).toBe(713800)
+    expect(jan.consumption).toBe(713745)
     expect(jan.apartment).toBe(111000)
     expect(jan.invoices).toBe(280000)
     expect(jan.consorcio).toBe(28000)
   })
-  it('quinzenas 3.513 / 3.761', () => {
-    expect(jan.firstHalf).toBe(351300)
+  it('quinzenas 3.512,45 / 3.761', () => {
+    expect(jan.firstHalf).toBe(351245)
     expect(jan.secondHalf).toBe(376100)
   })
 })
@@ -38,17 +38,17 @@ describe('recorrência e parcelas', () => {
     for (const m of ['2027-02', '2027-06', '2027-12'])
       expect(p.entries.some((e) => e.month === m)).toBe(true)
   })
-  it('parcelas: CLT 11x587 até nov, César 3x200 e Shopee 3x190 até mar', () => {
+  it('parcelas: CLT 11x586,45 até nov, César 3x200 e Shopee 3x190 até mar', () => {
     const debts = debtsOf(p)
     const by = Object.fromEntries(debts.map((d) => [d.name, d]))
-    expect(by['Empréstimo consignado CLT']).toMatchObject({ remainingInstallments: 11, remainingCents: 645700, lastMonth: '2027-11' })
+    expect(by['Empréstimo consignado CLT']).toMatchObject({ remainingInstallments: 11, remainingCents: 645095, lastMonth: '2027-11' })
     expect(by['César']).toMatchObject({ remainingInstallments: 3, remainingCents: 60000, lastMonth: '2027-03' })
     expect(by['Shopee']).toMatchObject({ remainingInstallments: 3, remainingCents: 57000, lastMonth: '2027-03' })
     expect(debts.reduce((s, d) => s + d.remainingInstallments, 0)).toBe(17)
-    expect(debts.reduce((s, d) => s + d.remainingCents, 0)).toBe(762700)
+    expect(debts.reduce((s, d) => s + d.remainingCents, 0)).toBe(762095)
     // abril sem César/Shopee; dezembro sem CLT
-    expect(monthSummary(p.entries, '2027-04', TODAY).total).toBe(727400 - 39000)
-    expect(monthSummary(p.entries, '2027-12', TODAY).total).toBe(727400 - 97700)
+    expect(monthSummary(p.entries, '2027-04', TODAY).total).toBe(727345 - 39000)
+    expect(monthSummary(p.entries, '2027-12', TODAY).total).toBe(727345 - 97645)
   })
   it('quitação: pagar todas encerra e não gera novas', () => {
     const cesar = p.items.find((i) => i.name === 'César')!

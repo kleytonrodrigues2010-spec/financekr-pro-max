@@ -28,21 +28,21 @@ describe('QR Pix (BR Code)', () => {
   it('sem chave não gera payload', () => {
     expect(pixPayload({ key: ' ', name: 'KR', city: 'SP' })).toBe('')
   })
-  it('importação privada: código JSON com as 6 contas, nome e cidade', () => {
+  it('importação privada: código JSON com as 7 contas, nome e cidade', () => {
     const parsed = parsePixKeysImport(JSON.stringify({
       app: 'financekr-pix-import', nome: 'KLEYTON RODRIGUES', cidade: 'SAO PAULO',
       chaves: {
         'mercado-pago': 'mp@teste.com', nubank: '+5511999990000',
         inter: 'inter@teste.com', picpay: '123e4567-e89b-12d3-a456-426614174000',
-        caixa: 'caixa@teste.com', santander: 'santander@teste.com',
+        caixa: 'caixa@teste.com', santander: 'santander@teste.com', itau: 'itau@teste.com',
       },
     }))!
-    expect(Object.keys(parsed.keys)).toHaveLength(6)
+    expect(Object.keys(parsed.keys)).toHaveLength(7)
     expect(parsed.keys.nubank).toBe('+5511999990000')
     expect(parsed.name).toBe('KLEYTON RODRIGUES')
     // aliases que a Pipa pode mandar
-    const alias = parsePixKeysImport('{"pixKeys":{"Mercado Pago":"a@b.co","Nu":"c@d.co","Banco Inter":"e@f.co","Pic Pay":"g@h.co","Caixa Econômica":"i@j.co","Banco Santander":"k@l.co"}}')!
-    expect(Object.keys(alias.keys).sort()).toEqual(['caixa', 'inter', 'mercado-pago', 'nubank', 'picpay', 'santander'])
+    const alias = parsePixKeysImport('{"pixKeys":{"Mercado Pago":"a@b.co","Nu":"c@d.co","Banco Inter":"e@f.co","Pic Pay":"g@h.co","Caixa Econômica":"i@j.co","Banco Santander":"k@l.co","Itaú":"m@n.co"}}')!
+    expect(Object.keys(alias.keys).sort()).toEqual(['caixa', 'inter', 'itau', 'mercado-pago', 'nubank', 'picpay', 'santander'])
   })
   it('importação privada: linhas "Banco: chave" coladas', () => {
     const parsed = parsePixKeysImport('Mercado Pago: mp@teste.com\nNubank = +5511999990000\nInter: inter@teste.com\nCaixa: caixa@teste.com\nSantander: santander@teste.com')!

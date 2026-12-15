@@ -34,7 +34,7 @@ describe('10 ideias gestão financeira', () => {
   })
   it('quitar dívida: menor primeiro e extra encurta o prazo', () => {
     const d = quitarDivida(planning, 50000)
-    expect(d.totalRemaining).toBe(762700) // CLT 11×587 + César 3×200 + Shopee 3×190
+    expect(d.totalRemaining).toBe(762095) // CLT 11×586,45 + César 3×200 + Shopee 3×190
     expect(d.first?.name).toBe('Shopee') // menor saldo: 3×190
     expect(d.monthsWithExtra).toBeLessThan(d.monthsNow)
   })

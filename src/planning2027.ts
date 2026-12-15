@@ -45,7 +45,7 @@ const item = (id: string, name: string, category: string, kind: PlanKind, reais:
 /** Cadastro inicial exato de janeiro/2027 (19 lançamentos, total R$ 7.274,00). */
 export const SEED_ITEMS_2027: PlanItem[] = [
   item('p27-cartao-todos', 'Cartão de Todos', 'Saúde', 'fixa', 35, 1),
-  item('p27-clt', 'Empréstimo consignado CLT', 'Contas', 'parcelada', 587, 2, { installments: 11 }),
+  item('p27-clt', 'Empréstimo consignado CLT', 'Contas', 'parcelada', 586.45, 2, { installments: 11, note: 'Parcelas 14/24 a 24/24, vencimento PicPay dia 02, jan a nov/2027 (prints 15/12/2026).' }),
   item('p27-ifood', 'iFood', 'Alimentação', 'variavel', 400, 7),
   item('p27-koin', 'Koin', 'Cartão Koin', 'variavel', 697, 9),
   item('p27-cesar', 'César', 'Outros', 'parcelada', 200, 10, { installments: 3 }),

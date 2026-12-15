@@ -12,6 +12,7 @@ export const PIX_ACCOUNTS = [
   { id: 'picpay', label: 'PicPay', icon: '💚' },
   { id: 'caixa', label: 'Caixa', icon: '💙' },
   { id: 'santander', label: 'Santander', icon: '❤️' },
+  { id: 'itau', label: 'Itaú', icon: '🟧' },
 ] as const
 export type PixAccountId = (typeof PIX_ACCOUNTS)[number]['id']
 
@@ -27,6 +28,7 @@ const PIX_ALIASES: Record<string, PixAccountId> = {
   picpay: 'picpay', 'pic pay': 'picpay',
   caixa: 'caixa', 'caixa economica': 'caixa', cef: 'caixa',
   santander: 'santander', 'banco santander': 'santander',
+  itau: 'itau', 'banco itau': 'itau',
 }
 const normAlias = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
