@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+// @ts-expect-error sem @types/node no projeto; o Vitest roda em Node e resolve
 import { readFileSync } from 'node:fs'
 import {
   acumularPct, cenarioIncc, cenariosIncc, emptyApartamentoFluxo, normalizeApartamentoFluxo,
@@ -89,14 +90,14 @@ describe('Apartamento — importação privada (sem contrato completo no código
 })
 
 describe('Apartamento — tela (achável e sem dados privados)', () => {
-  const tela = readFileSync(new URL('./ApartamentoIndices.tsx', import.meta.url), 'utf8')
+  const tela: string = readFileSync(new URL('./ApartamentoIndices.tsx', import.meta.url), 'utf8')
   it('mostra valor, INCC/TR online, fluxo, cenários e importação', () => {
     for (const trecho of ['Valor do apartamento, INCC e TR', 'INCC e TR online — fonte oficial',
       'Fluxo da construtora e cenários de INCC', 'Importar dados do apartamento',
       'Atenção pós-chave', 'Atualizar INCC e TR agora']) expect(tela).toContain(trecho)
   })
   it('busca nas séries oficiais do BCB ao abrir', () => {
-    const lib = readFileSync(new URL('./apartamento.ts', import.meta.url), 'utf8')
+    const lib: string = readFileSync(new URL('./apartamento.ts', import.meta.url), 'utf8')
     for (const serie of ['bcdata.sgs.7456', 'bcdata.sgs.192', 'bcdata.sgs.7811', 'bcdata.sgs.226', 'bcdata.sgs.432'])
       expect(lib).toContain(serie)
     expect(tela).toContain('buscar(true)')
