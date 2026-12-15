@@ -27,6 +27,14 @@ if ('serviceWorker' in navigator) {
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') check()
         })
+        // 🔄 Atualizador automático: confere a cada 30 min (se ligado na Adm)
+        setInterval(() => {
+          try {
+            const m = JSON.parse(localStorage.getItem('financekr-max-master-v1') || '{}')
+            if (m?.adm?.autoUpdate === false) return
+          } catch { /* padrão: ligado */ }
+          check()
+        }, 30 * 60 * 1000)
       })
       .catch(() => { /* offline é bônus */ })
   })

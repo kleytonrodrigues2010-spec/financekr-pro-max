@@ -50,8 +50,8 @@ describe('Cofrinho 2027 painel + 5 layouts novos', () => {
     expect(COFRINHO_2027_POTS[11].goalCents).toBe(120000)
     expect(cofrinho2027Totals(COFRINHO_2027_POTS).goalCents).toBe(780000)
   })
-  it('26 layouts gerais incluindo GTA VI, God of War, Street Fighter, Mario, Hitman, Patinhas e Cadillac', () => {
-    expect(GENERAL_THEMES).toHaveLength(26)
+  it('27 layouts gerais incluindo GTA VI, God of War, Street Fighter, Mario, Hitman, Patinhas e Cadillac', () => {
+    expect(GENERAL_THEMES).toHaveLength(27)
     const ids = GENERAL_THEMES.map(([id]) => id)
     for (const id of ['gt-galaxy-premium', 'gt-azul-neon', 'gt-academy-roxo', 'gt-master', 'gt-90-vermelho', 'gt-gta-neon', 'gt-god-war', 'gt-street-fighter', 'gt-super-mario', 'gt-hitman', 'gt-tio-patinhas', 'gt-cadillac'])
       expect(ids).toContain(id)

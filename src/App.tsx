@@ -27,6 +27,7 @@ import Freelancer from './Freelancer'
 import TaskLine from './TaskLine'
 import IdeiasNovas from './IdeiasNovas'
 import Ferramentas from './Ferramentas'
+import Adm, { MiamiHome } from './Adm'
 import { LimiteFiscalResumo } from './LimiteFiscal'
 import { MEU_DIA_KEY, emptyMeuDia, normalizeMeuDia, type MeuDiaState } from './meudia'
 import { HERO_IMG } from './images'
@@ -68,11 +69,11 @@ export async function passkeyUnlock(): Promise<boolean> {
 const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 const PLANNING_KEY = 'financekr-max-planning2027-v1'
-type Tab = 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'diarista' | 'freelancer' | 'taskline' | 'ideiasnovas' | 'ferramentas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
+type Tab = 'adm' | 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'diarista' | 'freelancer' | 'taskline' | 'ideiasnovas' | 'ferramentas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
 
 export const GENERAL_THEMES: [string, string][] = [
   ['classico','👑 Clássico Galaxy Premium'],['galaxy-os2','🌌 Galaxy OS'],
-  ['gt-neon-miami','🌴 Neon Miami'],['gt-ouro-imperio','👑 Ouro Império'],
+  ['gt-miami-pro-max','🌴 Miami Neon PRO MAX'],['gt-neon-miami','🌴 Neon Miami'],['gt-ouro-imperio','👑 Ouro Império'],
   ['gt-gelo-god','❄️ Gelo God of Finance'],['gt-tricolor','🇾🇪 Tricolor SPFC'],
   ['gt-verde-dinheiro','💵 Verde Dinheiro'],['gt-roxo-royal','💜 Roxo Royal'],
   ['gt-laranja-finest','🧡 Laranja Finest'],['gt-azul-oceano','🌊 Azul Oceano'],
@@ -232,6 +233,19 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [syncUserId, data, extras, master, planning, carteira, settings])
 
+  // 💾 Backup automático semanal no aparelho (snapshot rotativo, sem baixar arquivo)
+  useEffect(() => {
+    if (!unlocked || !master.adm.autoBackup) return
+    const last = master.adm.lastAutoSnapshot ? new Date(master.adm.lastAutoSnapshot).getTime() : 0
+    if (Date.now() - last < 7 * 86400000) return
+    try {
+      const snap = JSON.stringify({ app: 'financekr-pro-max', version: 9, exportedAt: new Date().toISOString(), data, extras, master, planning2027: planning, carteira, settings, meuDia })
+      localStorage.setItem('financekr-auto-backup', snap)
+      setMaster({ ...master, adm: { ...master.adm, lastAutoSnapshot: new Date().toISOString() } })
+    } catch { /* armazenamento cheio: segue sem snapshot */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unlocked])
+
   if (!unlocked) {
     return <LockScreen onUnlock={(email) => { setUnlocked(true); if (email) setUserEmail(email) }} themeName={theme.name} />
   }
@@ -254,7 +268,9 @@ export default function App() {
         {tab === 'painel' && <>
           <LimiteFiscalResumo data={data} extras={extras} master={master}
             onOpen={() => { go('melhorias'); window.setTimeout(() => document.getElementById('limite-fiscal')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80) }} />
-          {settings.generalTheme === 'gt-galaxy-elite'
+          {settings.generalTheme === 'gt-miami-pro-max'
+            ? <MiamiHome data={data} master={master} go={go} notify={notify} />
+            : settings.generalTheme === 'gt-galaxy-elite'
             ? <GalaxyEliteHome data={data} master={master} setMaster={setMaster} go={go} notify={notify} />
             : settings.generalTheme === 'galaxy-os2'
             ? <GalaxyOsHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
@@ -276,6 +292,9 @@ export default function App() {
         {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id, coverTheme: id })} planning={planning} setPlanning={setPlanning} carteira={carteira} setCarteira={setCarteira} master={master} setMaster={setMaster} notify={notify} />}
         {tab === 'master' && <Master data={data} setData={setData} master={master} setMaster={setMaster} sound={settings.sound} notify={notify} />}
         {tab === 'planejamento2027' && <Planning2027 data={data} setData={setData} master={master} planning={planning} setPlanning={setPlanning} sound={settings.sound} notify={notify} />}
+        {tab === 'adm' && <Adm data={data} setData={setData} master={master} setMaster={setMaster} settings={settings} setSettings={setSettings} go={go} notify={notify}
+          onExportBackup={() => { const blob = new Blob([JSON.stringify({ app: 'financekr-pro-max', version: 9, exportedAt: new Date().toISOString(), data, extras, master, planning2027: planning, carteira, settings, meuDia }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `financekr-backup-${todayISO()}.json`; a.click(); URL.revokeObjectURL(a.href); notify('💾 Backup baixado. Guarde esse arquivo!') }}
+          onImportBackup={async (file) => { try { const parsed = JSON.parse(await file.text()); const d = parsed.data; if (!d || !Array.isArray(d.txs)) throw new Error('formato'); if (!confirm('Importar esse backup? Ele substitui os dados atuais deste aparelho.')) return; setData(mergeSeedData(d)); if (parsed.extras) setExtras({ ...emptyExtras, ...parsed.extras }); if (parsed.master) setMaster(normalizeMaster(parsed.master)); if (parsed.planning2027) setPlanning(seedPlanning(parsed.planning2027)); if (parsed.carteira) setCarteira(normalizeCarteira(parsed.carteira)); if (parsed.settings) setSettings({ ...settings, ...parsed.settings }); if (parsed.meuDia) setMeuDia(normalizeMeuDia(parsed.meuDia)); notify('✅ Backup restaurado!') } catch { notify('Esse arquivo não é um backup válido do FinanceKR.') } }} />}
         {tab === 'ajustes' && (
           <SettingsScreen meuDia={meuDia} setMeuDia={setMeuDia} data={data} setData={setData} extras={extras} setExtras={setExtras} master={master} setMaster={setMaster} planning={planning} setPlanning={setPlanning} carteira={carteira} setCarteira={setCarteira} settings={settings} setSettings={setSettings}
             userEmail={userEmail} syncInfo={syncInfo} notify={notify}
@@ -288,9 +307,9 @@ export default function App() {
       {drawer && (
         <div className="drawer-wrap" onClick={() => setDrawer(false)}>
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
-            <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>
+            {master.adm.adminPhoto ? <div className="drawer-head"><img className="adm-avatar" src={master.adm.adminPhoto} alt="Foto do Adm" /><div><strong>{master.adm.adminName}</strong><small>👑 Adm · FINANCEKR PRO MAX</small></div></div> : <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>}
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
-            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['diarista','🧹','Trabalho Autônomo — Diarista KR'],['freelancer','🆓','Freelancer — serviços, valores, datas e horários'],['taskline','📆','Feriados + TaskLine KR — revisar e onde foi'],['ideiasnovas','💡','10 Ideias Novas + QR Pix'],['ferramentas','🧰','Ferramentas KR — clima, xadrez, CEP e mais'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
+            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['diarista','🧹','Trabalho Autônomo — Diarista KR'],['freelancer','🆓','Freelancer — serviços, valores, datas e horários'],['taskline','📆','Feriados + TaskLine KR — revisar e onde foi'],['ideiasnovas','💡','10 Ideias Novas + QR Pix'],['ferramentas','🧰','Ferramentas KR — clima, xadrez, CEP e mais'],['adm','👑','Área Adm — atualizador, gráficos e sons'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
             ))}
             <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>
@@ -302,7 +321,9 @@ export default function App() {
       <button className="gaspar-fab" onClick={() => setGaspar(!gaspar)} aria-label="Gasparzinho IA">👻</button>
 
       <nav className="bottomnav">
-        {(settings.generalTheme === 'gt-gta-neon'
+        {(settings.generalTheme === 'gt-miami-pro-max'
+          ? [['painel','🏠','Início'],['lancar','➕','Lançar'],['adm','📊','Relatórios'],['painel','🌴','Miami'],['master','🎓','Academy'],['adm','☁️','Backup']] as [Tab,string,string][]
+          : settings.generalTheme === 'gt-gta-neon'
           ? [['painel','🏠','Início'],['lancar','➕','Lançar'],['despesas','📊','Relatórios'],['meudia','🌴','Meu Dia'],['master','🎓','Academy'],['ajustes','☁️','Backup']] as [Tab,string,string][]
           : settings.generalTheme === 'gt-galaxy-elite'
             ? [['painel','🏠','Início'],['master','🏋️','Treino'],['master','❤️','Saúde'],['despesas','📊','Finanças'],['master','🎓','Academy']] as [Tab,string,string][]
@@ -314,7 +335,7 @@ export default function App() {
             <span>{icon}</span><small>{label}</small>
           </button>
         ))}
-        <button className={drawer ? 'active' : ''} onClick={() => setDrawer(true)}><span>☰</span><small>{settings.generalTheme === 'gt-gta-neon' ? 'Mais' : 'Menu'}</small></button>
+        <button className={drawer ? 'active' : ''} onClick={() => setDrawer(true)}><span>☰</span><small>{settings.generalTheme === 'gt-gta-neon' || settings.generalTheme === 'gt-miami-pro-max' ? 'Mais' : 'Menu'}</small></button>
       </nav>
     </div>
   )
@@ -582,6 +603,7 @@ function MasterHome({ data, master, go, settings, setSettings }: { data: AppData
           <button onClick={() => go('taskline')}>📆 Feriados + Revisar</button>
           <button onClick={() => go('ideiasnovas')}>💡 Ideias + QR Pix</button>
           <button onClick={() => go('ferramentas')}>🧰 Ferramentas KR</button>
+          <button onClick={() => go('adm')}>👑 Área Adm + Atualizador</button>
         </div>
       </div>
       <div className="master-tiles">
@@ -728,6 +750,7 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
           <button onClick={() => go('taskline')}>📆 Feriados + Revisar</button>
           <button onClick={() => go('ideiasnovas')}>💡 Ideias + QR Pix</button>
           <button onClick={() => go('ferramentas')}>🧰 Ferramentas KR</button>
+          <button onClick={() => go('adm')}>👑 Área Adm + Atualizador</button>
         </div>
       </div>
 

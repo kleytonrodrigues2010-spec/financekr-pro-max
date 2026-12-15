@@ -12,7 +12,7 @@ export type SoundEvent =
 /** Nomes antigos usados no app, mapeados para os eventos novos. */
 export type LegacySound = 'moedas' | 'depositar' | 'divida' | 'pagamento' | 'botao' | 'retirar' | 'sininho' | 'concluir'
 export type AnySound = SoundEvent | LegacySound
-export type SoundPack = 'mario' | 'tio-patinhas' | 'cash-register' | 'arcade-pro' | 'kr-premium'
+export type SoundPack = 'mario' | 'tio-patinhas' | 'cash-register' | 'arcade-pro' | 'kr-premium' | 'miami-neon' | 'sino-ouro' | 'retro-8bit' | 'chuva-mar'
 
 export const SOUND_EVENTS: { id: SoundEvent; label: string; desc: string }[] = [
   { id: 'receita', label: '💰 Receita', desc: 'Moedas sendo coletadas' },
@@ -50,6 +50,10 @@ export const SOUND_PACKS: { id: SoundPack; label: string; desc: string }[] = [
   { id: 'cash-register', label: '💰 Cash Register', desc: 'Caixa registradora em tudo' },
   { id: 'arcade-pro', label: '🎮 Arcade PRO', desc: 'Conquistas e missões, mais energia' },
   { id: 'kr-premium', label: '💎 KR Premium', desc: 'Moderno e elegante, suave' },
+  { id: 'miami-neon', label: '🌴 Miami Neon', desc: 'Synthwave rosa e ciano, clima da tela nova' },
+  { id: 'sino-ouro', label: '🔔 Sino de Ouro', desc: 'Sininho dourado de cofre, bem limpo' },
+  { id: 'retro-8bit', label: '👾 Retrô 8-Bit', desc: 'Fliperama antigo, rápido e agudo' },
+  { id: 'chuva-mar', label: '🌧️ Chuva & Mar', desc: 'Suave e calmo, pra não assustar' },
 ]
 
 export interface SoundPrefs {
@@ -117,6 +121,10 @@ const PACK_FX: Record<SoundPack, { type?: OscillatorType; pitch: number; tempo: 
   'cash-register': { pitch: 0.9, tempo: 0.8, noise: 3, gain: 1.05 },
   'arcade-pro': { type: 'square', pitch: 1.12, tempo: 0.75, noise: 0, gain: 1.15 },
   'kr-premium': { type: 'sine', pitch: 0.84, tempo: 1.25, noise: 0, gain: 0.8 },
+  'miami-neon': { type: 'sawtooth', pitch: 0.75, tempo: 1.15, noise: 0, gain: 0.55 },
+  'sino-ouro': { type: 'sine', pitch: 1.5, tempo: 0.9, noise: 1, gain: 0.9 },
+  'retro-8bit': { type: 'square', pitch: 1.4, tempo: 0.65, noise: 0, gain: 0.9 },
+  'chuva-mar': { type: 'triangle', pitch: 0.6, tempo: 1.6, noise: 1, gain: 0.6 },
 }
 
 let audioCtx: AudioContext | null = null

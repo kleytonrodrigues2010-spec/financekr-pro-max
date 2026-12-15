@@ -4,6 +4,7 @@ import { normalizeDiarista, type DiaristaJob } from './diarista'
 import { normalizeFreelancer, type FreelancerJob } from './freelancer'
 import { emptyTaskLine, normalizeTaskLine, type TaskLineState } from './taskline'
 import { emptyIdeiasNovas, normalizeIdeiasNovas, type IdeiasNovasState } from './ideiasNovas'
+import { emptyAdm, normalizeAdm, type AdmState } from './atualizador'
 import type { ApartamentoFluxo } from './apartamento'
 export type { SaudeData } from './saude'
 
@@ -381,6 +382,8 @@ export interface MasterData {
   taskline: TaskLineState
   /** 💡 10 Ideias Novas + QR Pix (chaves só no aparelho). */
   ideiasNovas: IdeiasNovasState
+  /** 👑 Área Adm + atualizador (foto só no aparelho). */
+  adm: AdmState
 }
 export const emptyMaster: MasterData = {
   condoFeeCents: 32000, condoOccupied: false, condo: [], apartment: [], market: SHOPPING_EXAMPLE.map(i=>({...i})), assets: [],
@@ -389,7 +392,7 @@ export const emptyMaster: MasterData = {
   ideasDone: [], diary: [], travel: [], family: [],
   financing: { ...emptyFinancing, jurosObraHistorico: emptyFinancing.jurosObraHistorico.map((r) => ({ ...r })) },
   consorcio: { ...emptyConsorcio }, deliveryRuns: [], deliveryCostPerKmCents: 40,
-  notes: [], seededMarketExample: true, saude: { ...emptySaude }, diarista: [], freelancer: [], taskline: { ...emptyTaskLine }, ideiasNovas: { ...emptyIdeiasNovas },
+  notes: [], seededMarketExample: true, saude: { ...emptySaude }, diarista: [], freelancer: [], taskline: { ...emptyTaskLine }, ideiasNovas: { ...emptyIdeiasNovas }, adm: { ...emptyAdm },
   ultragaz: { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), pix: emptyUltragaz.pix.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents], receivedDetails: emptyUltragaz.receivedDetails.map(d=>({...d})) },
 }
 
@@ -409,6 +412,7 @@ export function normalizeMaster(raw: Partial<MasterData> | undefined | null): Ma
     freelancer: normalizeFreelancer(raw?.freelancer),
     taskline: normalizeTaskLine(raw?.taskline),
     ideiasNovas: normalizeIdeiasNovas(raw?.ideiasNovas),
+    adm: normalizeAdm(raw?.adm),
     // Exemplo de compras entra uma única vez (quem já usa o app também recebe);
     // se ele excluir, a flag impede voltar. Nunca lança em despesas sozinho.
     market: raw?.seededMarketExample ? (Array.isArray(raw?.market) ? raw.market : [])
