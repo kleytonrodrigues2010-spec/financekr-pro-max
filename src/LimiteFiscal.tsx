@@ -102,6 +102,7 @@ export default function LimiteFiscal({ data, extras, setExtras, master, notify }
         <p>💸 Vendas lançadas<br /><b>{brl(totals.vendasCents)}</b> <small>({totals.vendasCount} lançamento(s))</small></p>
         <p>🛵 Entregas por conta própria<br /><b>{brl(totals.deliveryCountedCents)}</b> <small>conta 25% de {brl(totals.deliveryGrossCents)} · {totals.deliveryCount} corrida(s)</small></p>
         <p>🧹 Diárias de limpeza recebidas<br /><b>{brl(totals.diaristaCents)}</b> <small>{totals.diaristaCount} diária(s) do Trabalho Autônomo</small></p>
+        <p>🆓 Serviços freelancer recebidos<br /><b>{brl(totals.freelancerCents)}</b> <small>{totals.freelancerCount} serviço(s) da aba Freelancer</small></p>
         <p>✍️ Ajuste manual<br /><b>{brl(totals.manualCents)}</b> <small>renda por fora não registrada</small></p>
       </div>
       {year === thisYear && totals.totalCents > 0 &&

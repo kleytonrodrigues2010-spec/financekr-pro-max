@@ -55,9 +55,9 @@ const inYear = (date: string, year: number) => date.slice(0, 4) === String(year)
  * - receitas da categoria Vendas (comissão/venda lançada no Financeiro),
  *   sem duplicar comissão já registrada no Achadinhos no mesmo dia/valor;
  * - entregas por conta própria: só 25% do bruto conta (regra do entregador);
- * - diárias de limpeza recebidas (trabalho autônomo): conta o valor recebido
- *   (a receita lançada no Financeiro é categoria Trabalho Autônomo, que não
- *   entra de novo aqui — sem duplicar);
+ * - diárias de limpeza e serviços freelancer recebidos (trabalho autônomo):
+ *   conta o valor recebido (a receita lançada no Financeiro é categoria
+ *   Trabalho Autônomo, que não entra de novo aqui — sem duplicar);
  * - ajuste manual dele.
  * Salário, diária e vale da empresa NUNCA entram.
  */
@@ -74,13 +74,17 @@ export function fiscalYearTotal(txs: Tx[], master: MasterData, state: FiscalStat
   const diaristaJobs = (master.diarista || []).filter((j) => j.status === 'recebido' && j.receivedCents > 0
     && inYear(j.receivedDate || j.date, year))
   const diaristaCents = diaristaJobs.reduce((s, j) => s + j.receivedCents, 0)
+  const freelancerJobs = (master.freelancer || []).filter((j) => j.status === 'recebido' && j.receivedCents > 0
+    && inYear(j.receivedDate || j.date, year))
+  const freelancerCents = freelancerJobs.reduce((s, j) => s + j.receivedCents, 0)
   const manualCents = state.manualByYear[String(year)] || 0
-  const totalCents = commissionsCents + vendasCents + deliveryCountedCents + diaristaCents + manualCents
+  const totalCents = commissionsCents + vendasCents + deliveryCountedCents + diaristaCents + freelancerCents + manualCents
   return {
     year, totalCents, commissionsCents, commissionsCount: commissions.length,
     vendasCents, vendasCount: vendas.length,
     deliveryGrossCents, deliveryCountedCents, deliveryCount: runs.length,
     diaristaCents, diaristaCount: diaristaJobs.length,
+    freelancerCents, freelancerCount: freelancerJobs.length,
     manualCents,
   }
 }
