@@ -1,0 +1,155 @@
+// 📥 Importação privada ÚNICA (pedido do Kleyton em 15/12/2026)
+// Um arquivo só com carteira + chaves Pix + previsão de faturas +
+// seguro-desemprego + consignado CLT. Os valores/chaves vivem SÓ no
+// arquivo privado e no aparelho dele — nada vai para o código público.
+// Importar de novo NÃO duplica: carteira só muda saldo diferente,
+// Pix/faturas substituem o mesmo banco/cartão+mês, lançamentos repetidos
+// (id ou descrição+valor+data) são ignorados e o consignado ATUALIZA o
+// item que já existe no Planejamento 2027 (não cria lançamento novo).
+import type { AppData, Tx } from './lib'
+import { applyCarteiraImport, normalizeCarteira, parseCarteiraImport, type Carteira } from './carteira'
+import { normalizeInvoiceForecast, normalizeInvoiceLimits, type InvoiceCardLimit, type InvoiceForecastEntry } from './faturas'
+import { parsePixKeysImport, type PixAccountId } from './pixqr'
+import type { MasterData } from './master'
+import { generateEntries, type Planning2027 } from './planning2027'
+
+export interface ConsignadoImport {
+  amountCents: number; installments: number; dueDay: number; startMonth: string; note?: string
+}
+export interface ImportacaoUnica {
+  carteira: { id: string; saldoCents: number }[]
+  pixKeys: Partial<Record<PixAccountId, string>>; pixName?: string; pixCity?: string
+  faturas: InvoiceForecastEntry[]; limites: InvoiceCardLimit[]
+  txs: Tx[]; consignado?: ConsignadoImport
+}
+
+const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
+
+function cleanTxs(raw: unknown): Tx[] {
+  if (!Array.isArray(raw)) return []
+  const out: Tx[] = []
+  for (const r of raw as Partial<Tx>[]) {
+    if (!r || typeof r.description !== 'string' || !r.description.trim()) continue
+    if (typeof r.amountCents !== 'number' || !Number.isFinite(r.amountCents) || r.amountCents <= 0) continue
+    if (!isDate(r.date)) continue
+    out.push({
+      id: typeof r.id === 'string' && r.id ? r.id : `importado-${r.date}-${Math.round(r.amountCents)}`,
+      type: r.type === 'receita' ? 'receita' : 'despesa',
+      description: r.description.trim(),
+      category: typeof r.category === 'string' && r.category ? r.category : 'Outros',
+      amountCents: Math.round(r.amountCents), date: r.date,
+      dueDate: isDate(r.dueDate) ? r.dueDate : undefined,
+      paid: Boolean(r.paid),
+      createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
+    })
+  }
+  return out
+}
+
+function cleanConsignado(raw: unknown): ConsignadoImport | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const r = raw as Record<string, unknown>
+  const amount = typeof r.amountCents === 'number' ? Math.round(r.amountCents)
+    : typeof r.valorParcelaCents === 'number' ? Math.round(r.valorParcelaCents) : 0
+  const installments = typeof r.installments === 'number' ? Math.round(r.installments)
+    : typeof r.parcelasRestantes === 'number' ? Math.round(r.parcelasRestantes) : 0
+  const dueDay = typeof r.dueDay === 'number' ? Math.round(r.dueDay)
+    : typeof r.vencimentoDia === 'number' ? Math.round(r.vencimentoDia) : 0
+  const startMonth = typeof r.startMonth === 'string' && /^\d{4}-\d{2}$/.test(r.startMonth) ? r.startMonth : ''
+  if (amount <= 0 || installments <= 0 || dueDay < 1 || dueDay > 31 || !startMonth) return undefined
+  return { amountCents: amount, installments, dueDay, startMonth, note: typeof r.note === 'string' ? r.note : undefined }
+}
+
+/** Lê o arquivo combinado. Retorna null se não for o formato combinado. */
+export function parseImportacaoUnica(text: string): ImportacaoUnica | null {
+  let parsed: Record<string, unknown>
+  try { parsed = JSON.parse(text) as Record<string, unknown> } catch { return null }
+  if (!parsed || typeof parsed !== 'object' || parsed.app !== 'financekr-importacao-unica') return null
+
+  let carteira: ImportacaoUnica['carteira'] = []
+  if (parsed.carteira) {
+    try { carteira = parseCarteiraImport(JSON.stringify(parsed.carteira)) } catch { carteira = [] }
+  }
+  const pix = parsed.pix ? parsePixKeysImport(JSON.stringify(parsed.pix)) : null
+  const fat = (parsed.faturas && typeof parsed.faturas === 'object' ? parsed.faturas : {}) as Record<string, unknown>
+  const faturas = normalizeInvoiceForecast(fat.faturas ?? fat.entries ?? parsed.faturas)
+  const limites = normalizeInvoiceLimits(fat.limites ?? fat.limits)
+  const txs = cleanTxs(parsed.lancamentos ?? parsed.txs)
+  const consignado = cleanConsignado(parsed.consignado)
+  if (!carteira.length && !pix && !faturas.length && !txs.length && !consignado) return null
+  return { carteira, pixKeys: pix?.keys ?? {}, pixName: pix?.name, pixCity: pix?.city, faturas, limites, txs, consignado }
+}
+
+export interface ImportacaoUnicaResult {
+  data: AppData; carteira: Carteira; master: MasterData; planning: Planning2027
+  resumo: { saldos: number; pix: number; faturas: number; lancamentosNovos: number; lancamentosIgnorados: number; consignadoAtualizado: boolean }
+}
+
+/** Aplica tudo de uma vez, sem duplicar (reimportar o mesmo arquivo = nada muda). */
+export function applyImportacaoUnica(
+  atual: { data: AppData; carteira: Carteira; master: MasterData; planning: Planning2027 },
+  imp: ImportacaoUnica, dataISO: string, makeId: () => string,
+): ImportacaoUnicaResult {
+  // Carteira: só contas com saldo diferente entram (sem repetir histórico)
+  const carteiraAtual = normalizeCarteira(atual.carteira)
+  const mudancas = imp.carteira.filter((e) => carteiraAtual.accounts.find((a) => a.id === e.id)?.saldoCents !== e.saldoCents)
+  const carteira = mudancas.length ? applyCarteiraImport(carteiraAtual, mudancas, dataISO, makeId) : carteiraAtual
+
+  // Lançamentos (seguro-desemprego): ignora id ou descrição+valor+data já existentes
+  const ids = new Set(atual.data.txs.map((t) => t.id))
+  const chaves = new Set(atual.data.txs.map((t) => `${t.description}|${t.amountCents}|${t.date}`))
+  const novos = imp.txs.filter((t) => !ids.has(t.id) && !chaves.has(`${t.description}|${t.amountCents}|${t.date}`))
+  const data: AppData = novos.length ? { ...atual.data, txs: [...novos, ...atual.data.txs] } : atual.data
+
+  // Pix + faturas no master (substitui mesmo banco / mesmo cartão+mês)
+  const faturasMap = new Map(atual.master.taskline.invoiceForecast.map((e) => [`${e.card}|${e.month}`, e]))
+  for (const e of imp.faturas) faturasMap.set(`${e.card}|${e.month}`, e)
+  const limitesMap = new Map(atual.master.taskline.invoiceLimits.map((l) => [l.card, l]))
+  for (const l of imp.limites) limitesMap.set(l.card, l)
+  const master: MasterData = {
+    ...atual.master,
+    ideiasNovas: {
+      ...atual.master.ideiasNovas,
+      pixKeys: { ...atual.master.ideiasNovas.pixKeys, ...imp.pixKeys },
+      pixName: imp.pixName || atual.master.ideiasNovas.pixName,
+      pixCity: imp.pixCity || atual.master.ideiasNovas.pixCity,
+    },
+    taskline: {
+      ...atual.master.taskline,
+      invoiceForecast: normalizeInvoiceForecast([...faturasMap.values()]),
+      invoiceLimits: normalizeInvoiceLimits([...limitesMap.values()]),
+    },
+  }
+
+  // Consignado: atualiza o item existente do Planejamento 2027, sem duplicar
+  let planning = atual.planning
+  let consignadoAtualizado = false
+  if (imp.consignado) {
+    const c = imp.consignado
+    const existe = planning.items.some((i) => i.id === 'p27-clt')
+    const items = existe
+      ? planning.items.map((i) => i.id === 'p27-clt'
+        ? { ...i, amountCents: c.amountCents, installments: c.installments, dueDay: c.dueDay, startMonth: c.startMonth, note: c.note || i.note, stopped: false }
+        : i)
+      : [...planning.items, {
+          id: 'p27-clt', name: 'Empréstimo consignado CLT', category: 'Contas', kind: 'parcelada' as const,
+          amountCents: c.amountCents, dueDay: c.dueDay, startMonth: c.startMonth, installments: c.installments, note: c.note,
+        }]
+    // Recalcula as parcelas do consignado (mantém pago/agendado das outras)
+    const outras = planning.entries.filter((e) => e.itemId !== 'p27-clt')
+    const pagas = new Map(planning.entries.filter((e) => e.itemId === 'p27-clt').map((e) => [e.id, e]))
+    const geradas = generateEntries(items.filter((i) => i.id === 'p27-clt'), [])
+      .map((e) => { const p = pagas.get(e.id); return p?.paid ? { ...e, paid: true, paidDate: p.paidDate } : e })
+    planning = { ...planning, items, entries: [...outras, ...geradas].sort((a, b) => a.dueDate.localeCompare(b.dueDate)) }
+    consignadoAtualizado = true
+  }
+
+  return {
+    data, carteira, master, planning,
+    resumo: {
+      saldos: mudancas.length, pix: Object.keys(imp.pixKeys).length, faturas: imp.faturas.length,
+      lancamentosNovos: novos.length, lancamentosIgnorados: imp.txs.length - novos.length,
+      consignadoAtualizado,
+    },
+  }
+}

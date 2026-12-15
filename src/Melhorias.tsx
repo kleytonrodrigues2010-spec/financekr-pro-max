@@ -13,17 +13,20 @@ import Ideias20 from './Ideias20'
 import Ideias40 from './Ideias40'
 import type { MasterData } from './master'
 import type { Planning2027 } from './planning2027'
+import type { Carteira } from './carteira'
+import { applyImportacaoUnica, parseImportacaoUnica } from './importacaoUnica'
 
 interface Props {
   data: AppData; setData: (d: AppData) => void
   extras: Extras; setExtras: (e: Extras) => void
   themeId: string; setTheme: (id: string) => void
-  planning: Planning2027
+  planning: Planning2027; setPlanning: (p: Planning2027) => void
+  carteira: Carteira; setCarteira: (c: Carteira) => void
   master: MasterData; setMaster: (m: MasterData) => void
   notify: (m: string) => void
 }
 
-export default function Melhorias({ data, setData, extras, setExtras, themeId, setTheme, planning, master, setMaster, notify }: Props) {
+export default function Melhorias({ data, setData, extras, setExtras, themeId, setTheme, planning, setPlanning, carteira, setCarteira, master, setMaster, notify }: Props) {
   const month = monthKey(todayISO())
   const score = useMemo(() => krScore(data, extras, month), [data, extras, month])
   const light = monthTrafficLight(data, extras, month)
@@ -42,6 +45,20 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
   const [roomName, setRoomName] = useState(''); const [roomBudget, setRoomBudget] = useState('')
   const [importQueue, setImportQueue] = useState<Tx[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
+  const unicaRef = useRef<HTMLInputElement>(null)
+  const [unicaResumo, setUnicaResumo] = useState('')
+
+  // 📥 Importação privada ÚNICA: carteira + Pix + faturas + seguro + consignado
+  const onImportacaoUnica = async (file: File) => {
+    try {
+      const imp = parseImportacaoUnica(await file.text())
+      if (!imp) { notify('Esse arquivo não é a importação única privada. Nada foi alterado.'); return }
+      const r = applyImportacaoUnica({ data, carteira, master, planning }, imp, todayISO(), uid)
+      setData(r.data); setCarteira(r.carteira); setMaster(r.master); setPlanning(r.planning)
+      const msg = `✅ Importação única salva neste aparelho: ${r.resumo.saldos} saldo(s) da carteira, ${r.resumo.pix} chave(s) Pix, ${r.resumo.faturas} fatura(s), ${r.resumo.lancamentosNovos} lançamento(s) novo(s)${r.resumo.lancamentosIgnorados ? ` (${r.resumo.lancamentosIgnorados} já existia(m), sem duplicar)` : ''}${r.resumo.consignadoAtualizado ? ', consignado CLT atualizado no Planejamento 2027' : ''}.`
+      setUnicaResumo(msg); notify(msg)
+    } catch { notify('Não consegui ler esse arquivo. Nada foi alterado.') }
+  }
 
   const speakSummary = () => {
     const text = `Resumo do mês. Seu KR Score é ${score.score} de 1000. ${light.status} Faltam ${salary.daysLeft} dias para o próximo salário e você pode gastar cerca de ${brl(salary.perDayCents)} por dia. ${soon.length ? `Atenção: ${soon.length} conta(s) vencendo em até 3 dias.` : 'Nenhuma conta vencendo nos próximos 3 dias.'}`
@@ -87,6 +104,15 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
 
   return (
     <section>
+      <div className="card hero">
+        <small>📥 Importação única privada</small>
+        <h2>Carteira + Pix + faturas + seguro + consignado</h2>
+        <p className="hint">Um arquivo só, uma vez: saldos da Carteira KR, chaves Pix, previsão de faturas, seguro-desemprego e consignado CLT entram salvos neste aparelho, sem duplicar. Depois é só alterar na tela de cada um — salva automaticamente.</p>
+        <button className="primary big" onClick={() => unicaRef.current?.click()}>📥 Importar tudo de uma vez</button>
+        <input ref={unicaRef} type="file" accept=".json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void onImportacaoUnica(f); e.target.value = '' }} />
+        {unicaResumo && <p>{unicaResumo}</p>}
+      </div>
+
       <LimiteFiscal data={data} extras={extras} setExtras={setExtras} master={master} notify={notify} />
 
       <div className="card hero"><small>✨ 20 Melhorias</small><h2>KR Score {score.score}<span className="score-max">/1000</span></h2>
