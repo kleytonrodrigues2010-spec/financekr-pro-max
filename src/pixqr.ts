@@ -1,6 +1,6 @@
 // ── QR Code Pix (BR Code / EMV) + gerador de QR próprio ────────────────────
 // Pedido do Kleyton em 15/12/2026: QR de transferência Pix para baixar,
-// a pessoa coloca o valor e manda — contas Mercado Pago, Nubank, Inter, PicPay.
+// a pessoa coloca o valor e manda — contas Mercado Pago, Nubank, Inter, PicPay, Caixa e Santander.
 // As chaves Pix são digitadas por ele e ficam SÓ no aparelho (localStorage);
 // nenhum valor/chave vai para o código público. O QR é gerado no aparelho,
 // sem internet e sem biblioteca externa (byte mode, correção M, versões 1–10).
@@ -10,6 +10,8 @@ export const PIX_ACCOUNTS = [
   { id: 'nubank', label: 'Nubank', icon: '💜' },
   { id: 'inter', label: 'Inter', icon: '🧡' },
   { id: 'picpay', label: 'PicPay', icon: '💚' },
+  { id: 'caixa', label: 'Caixa', icon: '💙' },
+  { id: 'santander', label: 'Santander', icon: '❤️' },
 ] as const
 export type PixAccountId = (typeof PIX_ACCOUNTS)[number]['id']
 
@@ -23,6 +25,8 @@ const PIX_ALIASES: Record<string, PixAccountId> = {
   'mercado-pago': 'mercado-pago', 'mercadopago': 'mercado-pago', 'mercado pago': 'mercado-pago', mp: 'mercado-pago',
   nubank: 'nubank', nu: 'nubank', inter: 'inter', 'banco inter': 'inter',
   picpay: 'picpay', 'pic pay': 'picpay',
+  caixa: 'caixa', 'caixa economica': 'caixa', cef: 'caixa',
+  santander: 'santander', 'banco santander': 'santander',
 }
 const normAlias = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
@@ -43,7 +47,7 @@ export function cleanPixKey(raw: unknown): string {
  * Importação privada das chaves (uma vez só; depois é um toque no banco).
  * Aceita o arquivo/código que a Pipa manda:
  *   {"app":"financekr-pix-import","nome":"…","cidade":"…",
- *    "chaves":{"mercado-pago":"…","nubank":"…","inter":"…","picpay":"…"}}
+ *    "chaves":{"mercado-pago":"…","nubank":"…","inter":"…","picpay":"…","caixa":"…","santander":"…"}}
  * ou linhas simples coladas:  "Nubank: chave" / "Inter = chave".
  * As chaves vão para o aparelho (localStorage) — nunca para o código público.
  */

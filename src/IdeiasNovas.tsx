@@ -158,7 +158,7 @@ export default function IdeiasNovas({ data, master, setMaster, notify }: {
       <div className="card">
         <h3>📱 QR Code Pix — um toque no banco, QR aberto</h3>
         <p className="hint">{savedPixCount
-          ? <>✅ <b>{savedPixCount} de 4 contas prontas.</b> Toca no banco e o QR abre na hora — sem digitar nada. Sem valor, quem recebe o QR digita o valor no banco dele e manda.</>
+          ? <>✅ <b>{savedPixCount} de {PIX_ACCOUNTS.length} contas prontas.</b> Toca no banco e o QR abre na hora — sem digitar nada. Sem valor, quem recebe o QR digita o valor no banco dele e manda.</>
           : <>Manda suas chaves para a Pipa (qual e-mail/celular é de qual banco) que ela te devolve um <b>código privado</b>: você importa <b>uma vez</b> aqui e depois é só tocar no banco que o QR abre. As chaves ficam <b>só neste aparelho</b>, nunca no código público.</>}</p>
         <div className="grid2">
           {PIX_ACCOUNTS.map((a) => (
