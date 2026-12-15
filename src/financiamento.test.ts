@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DELIVERY_PLATFORMS, consorcioProjection, deliverySummary, emptyConsorcio,
-  emptyFinancing, emptyMaster, normalizeMaster, pricePayment, simulateAmortization,
+  emptyFinancing, emptyMaster, financingBalanceCents, financingRatePct, normalizeMaster, pricePayment, simulateAmortization,
 } from './master'
 
 describe('Financiamento Griffe Club Sapopemba (valores do backup, editáveis)', () => {
@@ -34,6 +34,16 @@ describe('Financiamento Griffe Club Sapopemba (valores do backup, editáveis)', 
     const prest = simulateAmortization(23799838, 10, 420, 1000000, 'prestacao')
     expect(prest.newPaymentCents).toBeLessThan(prest.paymentCents)
     expect(prest.interestSavedCents).toBeGreaterThan(0)
+  })
+  it('amortização usa taxa/saldo conhecidos sem exigir preencher (80 mil caem 268 parcelas)', () => {
+    expect(emptyFinancing.taxaJurosAnualPct).toBe(0) // campo vazio no aparelho dele
+    expect(financingRatePct(emptyFinancing)).toBe(7.9347) // juros efetivos do contrato
+    expect(financingBalanceCents(emptyFinancing)).toBe(23799838)
+    const r = simulateAmortization(financingBalanceCents(emptyFinancing), financingRatePct(emptyFinancing), 420, 8000000, 'prazo')
+    expect(r.monthsBefore).toBe(420); expect(r.monthsSaved).toBe(268); expect(r.monthsAfter).toBe(152)
+    expect(r.paymentCents).toBe(163195); expect(r.interestSavedCents).toBeGreaterThan(35000000)
+    const p = simulateAmortization(financingBalanceCents(emptyFinancing), financingRatePct(emptyFinancing), 420, 8000000, 'prestacao')
+    expect(p.newPaymentCents).toBeLessThan(p.paymentCents); expect(p.interestSavedCents).toBeGreaterThan(0)
   })
 })
 

@@ -1,7 +1,7 @@
 import { brl, parseMoney, todayISO } from './lib'
 import ApartamentoIndices from './ApartamentoIndices'
 import {
-  consorcioProjection, pricePayment, simulateAmortization,
+  consorcioProjection, financingBalanceCents, financingRatePct, pricePayment, simulateAmortization,
   type Consorcio, type Financing, type MasterData,
 } from './master'
 
@@ -26,10 +26,13 @@ function Text({ label, value, onChange, placeholder }: { label: string; value: s
 export function Financiamento({ master, set, notify }: { master: MasterData; set: Set; notify: (m: string) => void }) {
   const f = master.financing
   const up = (patch: Partial<Financing>) => set({ financing: { ...f, ...patch } })
-  const saldo = f.saldoDevedorCents || f.financiadoCents
+  const saldo = financingBalanceCents(f)
+  const taxa = financingRatePct(f)
   const mesesRestantes = Math.max(0, f.prazoMeses - f.parcelasPagasPosChaves)
-  const prestacaoPrice = pricePayment(saldo, f.taxaJurosAnualPct, mesesRestantes || f.prazoMeses)
-  const amort = simulateAmortization(saldo, f.taxaJurosAnualPct, mesesRestantes || f.prazoMeses, f.amortizacaoExtraCents, f.amortizacaoModo)
+  const prestacaoPrice = pricePayment(saldo, taxa, mesesRestantes || f.prazoMeses)
+  const amortPrazo = simulateAmortization(saldo, taxa, mesesRestantes || f.prazoMeses, f.amortizacaoExtraCents, 'prazo')
+  const amortPrestacao = simulateAmortization(saldo, taxa, mesesRestantes || f.prazoMeses, f.amortizacaoExtraCents, 'prestacao')
+  const anosMeses = (m: number) => `${Math.floor(m / 12)} anos e ${m % 12} ${m % 12 === 1 ? 'mês' : 'meses'}`
   const entradaRestante = Math.max(0, f.entradaParcelasTotal - f.entradaParcelasPagas) * f.entradaParcelaCents
   const inccSobreRestante = Math.round(entradaRestante * (f.inccPct / 100))
   const trSobreSaldo = Math.round(saldo * (f.trPct / 100))
@@ -86,7 +89,7 @@ export function Financiamento({ master, set, notify }: { master: MasterData; set
           <Num label="Prazo (meses)" value={f.prazoMeses} onChange={(v) => up({ prazoMeses: v })} />
         </div>
         <div className="grid2">
-          <Num decimal label="Taxa de juros (% ao ano)" value={f.taxaJurosAnualPct} onChange={(v) => up({ taxaJurosAnualPct: v })} />
+          <Num decimal label="Taxa de juros (% ao ano)" value={taxa} onChange={(v) => up({ taxaJurosAnualPct: v })} />
           <Money label="Prestação de referência do backup (R$/mês)" value={f.prestacaoReferenciaCents} onChange={(v) => up({ prestacaoReferenciaCents: v })} hint="Campo “monthly” do backup — confirmar se é a prestação pós-chaves." />
         </div>
         <div className="grid2">
@@ -95,8 +98,8 @@ export function Financiamento({ master, set, notify }: { master: MasterData; set
         </div>
         <label>Início previsto do pós-chaves<input type="date" value={f.posChavesInicio}
           onChange={(e) => up({ posChavesInicio: e.target.value })} /></label>
-        {f.taxaJurosAnualPct > 0
-          ? <p>Prestação PRICE calculada: <b>{brl(prestacaoPrice)}/mês</b> sobre saldo de {brl(saldo)} em {mesesRestantes} meses
+        {taxa > 0
+          ? <p>Prestação PRICE calculada: <b>{brl(prestacaoPrice)}/mês</b> sobre saldo de {brl(saldo)} em {mesesRestantes} meses, taxa {String(taxa).replace('.', ',')}% ao ano do contrato
               {f.prestacaoReferenciaCents > 0 && <> · referência do backup: {brl(f.prestacaoReferenciaCents)}</>}</p>
           : <p className="hint">Informe a taxa de juros do contrato para calcular a prestação PRICE e a amortização. Sem taxa, não invento prestação.</p>}
       </div>
@@ -192,13 +195,20 @@ export function Financiamento({ master, set, notify }: { master: MasterData; set
             <option value="prestacao">Prestação (mantém prazo)</option>
           </select></label>
         </div>
-        {f.taxaJurosAnualPct > 0 && f.amortizacaoExtraCents > 0
-          ? <p>Amortizando <b>{brl(f.amortizacaoExtraCents)}</b>: novo saldo {brl(amort.newBalanceCents)} ·
-              {f.amortizacaoModo === 'prazo'
-                ? <> termina <b>{amort.monthsSaved} meses antes</b> ({amort.monthsAfter} de {amort.monthsBefore})</>
-                : <> prestação cai para <b>{brl(amort.newPaymentCents)}/mês</b></>} ·
-              <b className="green"> economia de juros {brl(amort.interestSavedCents)}</b></p>
-          : <p className="hint">Preencha taxa de juros + valor extra para ver a economia de juros por prazo ou por prestação.</p>}
+        {taxa > 0 && f.amortizacaoExtraCents > 0
+          ? <>
+              <p>Amortizando <b>{brl(f.amortizacaoExtraCents)}</b> no saldo de {brl(saldo)} (taxa {String(taxa).replace('.', ',')}% ao ano do contrato): novo saldo <b>{brl(amortPrazo.newBalanceCents)}</b>.</p>
+              <div className="plan-stats">
+                <div className="plan-stat destaque"><span>📉 Reduzir prazo: parcelas que caem</span>
+                  <b>{amortPrazo.monthsSaved} de {amortPrazo.monthsBefore} parcelas</b>
+                  <small>Novo prazo: {amortPrazo.monthsAfter} meses ({anosMeses(amortPrazo.monthsAfter)}) · prestação mantida {brl(amortPrazo.paymentCents)}/mês · <b className="green">economia de juros {brl(amortPrazo.interestSavedCents)}</b></small></div>
+                <div className="plan-stat"><span>💸 Reduzir prestação</span>
+                  <b>{brl(amortPrestacao.newPaymentCents)}/mês</b>
+                  <small>Prazo mantido: {amortPrestacao.monthsBefore} meses ({anosMeses(amortPrestacao.monthsBefore)}) · <b className="green">economia de juros {brl(amortPrestacao.interestSavedCents)}</b></small></div>
+              </div>
+              <p className="hint">Estimativa PRICE sem TR, seguros e tarifas futuras — a Caixa confirma o valor exato na amortização.</p>
+            </>
+          : <p className="hint">Digite só o valor extra acima: a taxa do contrato ({String(taxa).replace('.', ',')}% ao ano) e o saldo já entram sozinhos.</p>}
       </div>
 
       <div className="card">

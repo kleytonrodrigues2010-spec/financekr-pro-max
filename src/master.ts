@@ -117,6 +117,16 @@ export const emptyConsorcio: Consorcio = {
   reajusteObs: '', fonte: 'Só o prazo de 180 meses consta no MASTER-2027-2030.md. Administradora, grupo/cota, carta e taxas não constam nos arquivos/backups — preencha do seu contrato, sem inventar.',
   obs: '',
 }
+/** Taxa anual conhecida do contrato: campo editável, senão juros efetivos,
+ *  senão taxa mensal convertida, senão nominais. Sem exigir preencher de novo. */
+export function financingRatePct(f: Financing): number {
+  if (f.taxaJurosAnualPct > 0) return f.taxaJurosAnualPct
+  if ((f.jurosEfetivoPct || 0) > 0) return f.jurosEfetivoPct || 0
+  if ((f.taxaMensalPct || 0) > 0) return (Math.pow(1 + (f.taxaMensalPct || 0) / 100, 12) - 1) * 100
+  return f.jurosNominalPct || 0
+}
+/** Saldo para simular: saldo devedor informado, senão valor financiado contratado. */
+export const financingBalanceCents = (f: Financing) => f.saldoDevedorCents || f.financiadoCents
 /** Prestação PRICE: P = PV·i / (1 − (1+i)^−n), i mensal da taxa anual efetiva. */
 export function pricePayment(principalCents: number, annualRatePct: number, months: number): number {
   if (principalCents <= 0 || months <= 0) return 0
@@ -128,15 +138,21 @@ export function pricePayment(principalCents: number, annualRatePct: number, mont
 export function simulateAmortization(balanceCents: number, annualRatePct: number, monthsLeft: number, extraCents: number, mode: 'prazo' | 'prestacao') {
   const payment = pricePayment(balanceCents, annualRatePct, monthsLeft)
   const i = Math.pow(1 + annualRatePct / 100, 1 / 12) - 1
-  const totalInterest = (principal: number, pay: number, maxMonths: number) => {
+  const totalInterest = (principal: number, pay: number, exactMonths?: number) => {
     let bal = principal, interest = 0, n = 0
-    while (bal > 0 && n < maxMonths + 1200) { const j = bal * i; interest += j; bal -= Math.min(bal, pay - j); n++ }
+    // Última parcela do prazo contratado quita o resíduo de arredondamento:
+    // 420 meses são 420, nunca 421 por centavos.
+    while (bal > 0 && n < (exactMonths || monthsLeft + 1200)) {
+      const j = bal * i; interest += j
+      bal = exactMonths && n + 1 >= exactMonths ? 0 : bal - Math.min(bal, pay - j)
+      n++
+    }
     return { interest: Math.round(interest), months: n }
   }
   const before = totalInterest(balanceCents, payment, monthsLeft)
   const newBalance = Math.max(0, balanceCents - extraCents)
   const newPayment = mode === 'prestacao' ? pricePayment(newBalance, annualRatePct, monthsLeft) : payment
-  const after = totalInterest(newBalance, newPayment, monthsLeft)
+  const after = totalInterest(newBalance, newPayment, mode === 'prestacao' ? monthsLeft : undefined)
   return {
     paymentCents: payment, newPaymentCents: newPayment,
     interestBeforeCents: before.interest, interestAfterCents: after.interest,
