@@ -13,6 +13,90 @@ export const PIX_ACCOUNTS = [
 ] as const
 export type PixAccountId = (typeof PIX_ACCOUNTS)[number]['id']
 
+export interface PixKeysImport {
+  keys: Partial<Record<PixAccountId, string>>
+  name?: string
+  city?: string
+}
+
+const PIX_ALIASES: Record<string, PixAccountId> = {
+  'mercado-pago': 'mercado-pago', 'mercadopago': 'mercado-pago', 'mercado pago': 'mercado-pago', mp: 'mercado-pago',
+  nubank: 'nubank', nu: 'nubank', inter: 'inter', 'banco inter': 'inter',
+  picpay: 'picpay', 'pic pay': 'picpay',
+}
+const normAlias = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
+const aliasId = (s: string): PixAccountId | undefined =>
+  PIX_ALIASES[s.toLowerCase().trim()] || PIX_ALIASES[normAlias(s)] || PIX_ALIASES[normAlias(s).replace(/ /g, '')]
+
+/** Chave válida para o BR Code: sem espaços nas pontas, até 77 caracteres,
+ *  e nunca um texto-modelo ("COLE AQUI…") importado por engano. */
+export function cleanPixKey(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
+  const key = raw.trim().replace(/^["']|["']$/g, '')
+  if (!key || key.length > 77 || /\s/.test(key)) return ''
+  if (/cole|sua[-_ ]?chave|exemplo|placeholder|xxxx/i.test(key)) return ''
+  return key
+}
+
+/**
+ * Importação privada das chaves (uma vez só; depois é um toque no banco).
+ * Aceita o arquivo/código que a Pipa manda:
+ *   {"app":"financekr-pix-import","nome":"…","cidade":"…",
+ *    "chaves":{"mercado-pago":"…","nubank":"…","inter":"…","picpay":"…"}}
+ * ou linhas simples coladas:  "Nubank: chave" / "Inter = chave".
+ * As chaves vão para o aparelho (localStorage) — nunca para o código público.
+ */
+export function parsePixKeysImport(text: string): PixKeysImport | null {
+  const keys: Partial<Record<PixAccountId, string>> = {}
+  let name: string | undefined; let city: string | undefined
+  const put = (label: string, value: unknown) => {
+    const id = aliasId(label); const key = cleanPixKey(value)
+    if (id && key) keys[id] = key
+  }
+  try {
+    const parsed = JSON.parse(text) as Record<string, unknown>
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const bag = (parsed.chaves || parsed.pixKeys || parsed.keys || parsed) as Record<string, unknown>
+      if (bag && typeof bag === 'object') for (const [k, v] of Object.entries(bag)) put(k, v)
+      if (typeof parsed.nome === 'string' && parsed.nome.trim()) name = parsed.nome.trim()
+      if (typeof parsed.name === 'string' && parsed.name.trim()) name = parsed.name.trim()
+      if (typeof parsed.cidade === 'string' && parsed.cidade.trim()) city = parsed.cidade.trim()
+      if (typeof parsed.city === 'string' && parsed.city.trim()) city = parsed.city.trim()
+    }
+  } catch { /* não é JSON: tenta linhas "Banco: chave" abaixo */ }
+  if (!Object.keys(keys).length) {
+    for (const line of text.split(/\r?\n/)) {
+      const m = line.match(/^\s*[-•*]?\s*([^:=]{2,30})\s*[:=]\s*(\S+)\s*$/)
+      if (m) put(m[1], m[2])
+    }
+  }
+  return Object.keys(keys).length ? { keys, name, city } : null
+}
+
+/** Tipo da chave, para ele conferir sem mostrar a chave inteira na tela. */
+export function pixKeyType(key: string): string {
+  const k = key.trim()
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(k)) return 'e-mail'
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k)) return 'aleatória'
+  const digits = k.replace(/\D/g, '')
+  if (/^\+?\d[\d\s()-]*$/.test(k) && digits.length >= 12) return 'celular'
+  if (digits.length === 11 && /^[\d.-]+$/.test(k)) return 'CPF'
+  if (digits.length === 14 && /^[\d./-]+$/.test(k)) return 'CNPJ'
+  return 'chave'
+}
+
+/** Versão mascarada da chave (conferir sem expor): k•••@gmail.com, •••7709… */
+export function maskPixKey(key: string): string {
+  const k = key.trim(); if (!k) return ''
+  const type = pixKeyType(k)
+  if (type === 'e-mail') { const [user, domain] = k.split('@'); return `${user.slice(0, 1)}•••@${domain}` }
+  if (type === 'aleatória') return `${k.slice(0, 4)}•••${k.slice(-4)}`
+  const digits = k.replace(/\D/g, '')
+  if (type === 'celular' || type === 'CPF' || type === 'CNPJ') return `•••${digits.slice(-4)}`
+  return k.length > 6 ? `${k.slice(0, 2)}•••${k.slice(-2)}` : '•••'
+}
+
 /** Remove acentos e limita o tamanho (regra do BR Code: nome ≤25, cidade ≤15). */
 export const pixText = (s: string, max: number) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, max) || 'KR'

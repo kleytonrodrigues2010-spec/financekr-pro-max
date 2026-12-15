@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { brl, parseMoney, todayISO, uid, type AppData } from './lib'
 import type { MasterData } from './master'
-import { PIX_ACCOUNTS, pixPayload, qrMatrix, type PixAccountId } from './pixqr'
+import {
+  PIX_ACCOUNTS, maskPixKey, parsePixKeysImport, pixKeyType, pixPayload, qrMatrix,
+  type PixAccountId,
+} from './pixqr'
 import {
   VISTORIA_ROOMS, bairroRanking, decisionReviewDue, findDuplicates, gasRanking,
   negotiationScript, overtimeAdvice, perHourCents, timerElapsedSec, weekChances,
@@ -21,10 +24,46 @@ export default function IdeiasNovas({ data, master, setMaster, notify }: {
   const today = todayISO()
 
   // ── QR Pix ──
-  const [pixAccount, setPixAccount] = useState<PixAccountId>('mercado-pago')
+  // Um toque no banco abre o QR: já abre na primeira conta com chave salva.
+  const [pixAccount, setPixAccount] = useState<PixAccountId>(() =>
+    PIX_ACCOUNTS.find((a) => st.pixKeys[a.id])?.id || 'mercado-pago')
   const [pixAmount, setPixAmount] = useState('')
   const [pixDesc, setPixDesc] = useState('')
+  const [pixImportText, setPixImportText] = useState('')
+  const pixFileRef = useRef<HTMLInputElement>(null)
+  const qrBoxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const savedPixCount = PIX_ACCOUNTS.filter((a) => st.pixKeys[a.id]).length
+  const openPixAccount = (id: PixAccountId) => {
+    setPixAccount(id)
+    if (st.pixKeys[id]) requestAnimationFrame(() =>
+      qrBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+  }
+  const importPixKeys = (text: string) => {
+    const parsed = parsePixKeysImport(text)
+    if (!parsed) {
+      notify('⚠️ Não reconheci as chaves. Cola o código privado que a Pipa te mandou, ou linhas tipo “Nubank: sua-chave”.')
+      return
+    }
+    set({
+      pixKeys: { ...st.pixKeys, ...parsed.keys },
+      ...(parsed.name ? { pixName: parsed.name } : {}),
+      ...(parsed.city ? { pixCity: parsed.city } : {}),
+    })
+    const first = PIX_ACCOUNTS.find((a) => parsed.keys[a.id])
+    if (first) setPixAccount(first.id)
+    setPixImportText('')
+    notify(`🔑 ${Object.keys(parsed.keys).length} chave(s) Pix salvas neste aparelho! Agora é só tocar no banco que o QR abre.`)
+  }
+  const exportPixKeys = () => {
+    const blob = new Blob([JSON.stringify({
+      app: 'financekr-pix-import', nome: st.pixName, cidade: st.pixCity, chaves: st.pixKeys,
+    }, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob); a.download = 'chaves-pix-privado.json'; a.click()
+    URL.revokeObjectURL(a.href)
+    notify('⬇️ Arquivo privado das chaves baixado. Guarde só com você!')
+  }
   const account = PIX_ACCOUNTS.find((a) => a.id === pixAccount)!
   const key = st.pixKeys[pixAccount] || ''
   const amountCents = parseMoney(pixAmount)
@@ -117,18 +156,52 @@ export default function IdeiasNovas({ data, master, setMaster, notify }: {
       </div>
 
       <div className="card">
-        <h3>📱 QR Code Pix — baixar e mandar</h3>
-        <p className="hint">Escolhe a conta, coloca sua chave <b>uma vez</b> (fica só no seu celular, nunca vai para a internet). Sem valor, quem recebe o QR digita o valor no banco dele e manda. Com valor, já vem preenchido.</p>
+        <h3>📱 QR Code Pix — um toque no banco, QR aberto</h3>
+        <p className="hint">{savedPixCount
+          ? <>✅ <b>{savedPixCount} de 4 contas prontas.</b> Toca no banco e o QR abre na hora — sem digitar nada. Sem valor, quem recebe o QR digita o valor no banco dele e manda.</>
+          : <>Manda suas chaves para a Pipa (qual e-mail/celular é de qual banco) que ela te devolve um <b>código privado</b>: você importa <b>uma vez</b> aqui e depois é só tocar no banco que o QR abre. As chaves ficam <b>só neste aparelho</b>, nunca no código público.</>}</p>
         <div className="grid2">
           {PIX_ACCOUNTS.map((a) => (
-            <button key={a.id} className={pixAccount === a.id ? 'primary' : ''} onClick={() => setPixAccount(a.id)}>
-              {a.icon} {a.label}{st.pixKeys[a.id] ? ' ✅' : ''}
+            <button key={a.id} className={pixAccount === a.id ? 'primary' : ''} onClick={() => openPixAccount(a.id)}>
+              {a.icon} {a.label}{st.pixKeys[a.id] ? ' ✅' : ' — sem chave'}
             </button>
           ))}
         </div>
-        <label>🔑 Sua chave Pix do {account.label}
-          <input value={key} placeholder="CPF, celular, e-mail ou chave aleatória"
-            onChange={(e) => set({ pixKeys: { ...st.pixKeys, [pixAccount]: e.target.value } })} /></label>
+        {key
+          ? <p className="hint">🔑 Chave do {account.label} salva ({pixKeyType(key)}): <b>{maskPixKey(key)}</b></p>
+          : <p className="hint">⚠️ {account.label} ainda sem chave salva — importa abaixo ou digita em “Trocar chave na mão”.</p>}
+        <details>
+          <summary style={{ cursor: 'pointer' }}>📥 Importar minhas chaves Pix (uma vez só)</summary>
+          <label>Código privado das chaves
+            <textarea rows={4} value={pixImportText} onChange={(e) => setPixImportText(e.target.value)}
+              placeholder="Cole aqui o código que a Pipa te enviou…" /></label>
+          <div className="row">
+            <button className="primary" onClick={() => importPixKeys(pixImportText)}>📥 Importar chaves Pix</button>
+            <input ref={pixFileRef} type="file" accept=".json,.txt" hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (f) void f.text().then(importPixKeys)
+                e.target.value = ''
+              }} />
+            <button onClick={() => pixFileRef.current?.click()}>Escolher arquivo</button>
+          </div>
+          {savedPixCount > 0 && (
+            <div className="row">
+              <button onClick={exportPixKeys}>⬇️ Baixar arquivo privado das chaves</button>
+              <button onClick={() => {
+                if (confirm('Apagar todas as chaves Pix salvas deste aparelho?')) {
+                  set({ pixKeys: {} }); notify('Chaves Pix apagadas deste aparelho.')
+                }
+              }}>Apagar chaves</button>
+            </div>
+          )}
+        </details>
+        <details>
+          <summary style={{ cursor: 'pointer' }}>✏️ Trocar chave na mão ({account.label})</summary>
+          <label>🔑 Sua chave Pix do {account.label}
+            <input value={key} placeholder="CPF, celular, e-mail ou chave aleatória"
+              onChange={(e) => set({ pixKeys: { ...st.pixKeys, [pixAccount]: e.target.value } })} /></label>
+        </details>
         <div className="grid2">
           <label>Nome (como no banco)<input value={st.pixName} onChange={(e) => set({ pixName: e.target.value })} /></label>
           <label>Cidade<input value={st.pixCity} onChange={(e) => set({ pixCity: e.target.value })} /></label>
@@ -139,7 +212,7 @@ export default function IdeiasNovas({ data, master, setMaster, notify }: {
         </div>
         {key && matrix ? (
           <>
-            <div style={{ textAlign: 'center' }}>
+            <div ref={qrBoxRef} style={{ textAlign: 'center' }}>
               <canvas ref={canvasRef} style={{ width: 260, height: 260, maxWidth: '100%', borderRadius: 12, background: '#fff' }} />
               <p className="hint">{account.icon} {account.label} · {amountCents > 0 ? brl(amountCents) : 'valor livre — quem paga digita'}</p>
             </div>
@@ -149,7 +222,7 @@ export default function IdeiasNovas({ data, master, setMaster, notify }: {
               <button onClick={shareReceipt}>🧾 Recibo + Pix no WhatsApp</button>
             </div>
           </>
-        ) : <p className="hint">👆 Coloca a chave Pix do {account.label} e o QR aparece aqui na hora.</p>}
+        ) : <p className="hint">👆 Importa suas chaves uma vez (acima) e depois cada banco abre o QR com um toque.</p>}
         <p className="hint">🔒 Segurança: confira nome e banco na tela de quem paga antes de confirmar. Nunca mande senha ou código.</p>
       </div>
 

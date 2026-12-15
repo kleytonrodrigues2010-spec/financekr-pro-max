@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { crc16, pixPayload, qrMatrix, qrVersionFor } from './pixqr'
+import {
+  cleanPixKey, crc16, maskPixKey, parsePixKeysImport, pixKeyType,
+  pixPayload, qrMatrix, qrVersionFor,
+} from './pixqr'
 import {
   bairroRanking, decisionReviewDue, findDuplicates, gasRanking,
   normalizeIdeiasNovas, overtimeAdvice, perHourCents, timerElapsedSec, weekChances,
@@ -24,6 +27,41 @@ describe('QR Pix (BR Code)', () => {
   })
   it('sem chave não gera payload', () => {
     expect(pixPayload({ key: ' ', name: 'KR', city: 'SP' })).toBe('')
+  })
+  it('importação privada: código JSON com as 4 contas, nome e cidade', () => {
+    const parsed = parsePixKeysImport(JSON.stringify({
+      app: 'financekr-pix-import', nome: 'KLEYTON RODRIGUES', cidade: 'SAO PAULO',
+      chaves: {
+        'mercado-pago': 'mp@teste.com', nubank: '+5511999990000',
+        inter: 'inter@teste.com', picpay: '123e4567-e89b-12d3-a456-426614174000',
+      },
+    }))!
+    expect(Object.keys(parsed.keys)).toHaveLength(4)
+    expect(parsed.keys.nubank).toBe('+5511999990000')
+    expect(parsed.name).toBe('KLEYTON RODRIGUES')
+    // aliases que a Pipa pode mandar
+    const alias = parsePixKeysImport('{"pixKeys":{"Mercado Pago":"a@b.co","Nu":"c@d.co","Banco Inter":"e@f.co","Pic Pay":"g@h.co"}}')!
+    expect(Object.keys(alias.keys).sort()).toEqual(['inter', 'mercado-pago', 'nubank', 'picpay'])
+  })
+  it('importação privada: linhas "Banco: chave" coladas', () => {
+    const parsed = parsePixKeysImport('Mercado Pago: mp@teste.com\nNubank = +5511999990000\nInter: inter@teste.com')!
+    expect(parsed.keys['mercado-pago']).toBe('mp@teste.com')
+    expect(parsed.keys.inter).toBe('inter@teste.com')
+    expect(parsed.keys.picpay).toBeUndefined()
+  })
+  it('importação recusa modelo/lixo e não inventa chave', () => {
+    expect(parsePixKeysImport('{"chaves":{"nubank":"COLE-AQUI-SUA-CHAVE"}}')).toBeNull()
+    expect(parsePixKeysImport('texto qualquer sem banco')).toBeNull()
+    expect(cleanPixKey(' chave com espacos ')).toBe('')
+    expect(cleanPixKey('x'.repeat(78))).toBe('')
+  })
+  it('tipo e máscara da chave para conferir sem expor', () => {
+    expect(pixKeyType('kleyton@teste.com')).toBe('e-mail')
+    expect(maskPixKey('kleyton@teste.com')).toBe('k•••@teste.com')
+    expect(pixKeyType('+5511999997709')).toBe('celular')
+    expect(maskPixKey('+5511999997709')).toBe('•••7709')
+    expect(pixKeyType('123e4567-e89b-12d3-a456-426614174000')).toBe('aleatória')
+    expect(maskPixKey('123e4567-e89b-12d3-a456-426614174000')).toBe('123e•••4000')
   })
   it('matriz QR tem tamanho da versão e cantos de localização', () => {
     const p = pixPayload({ key: 'kleyton.rodrigues2010@gmail.com', name: 'KLEYTON RODRIGUES', city: 'SAO PAULO' })
