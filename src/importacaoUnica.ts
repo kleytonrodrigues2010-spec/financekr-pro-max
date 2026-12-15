@@ -16,11 +16,14 @@ import { generateEntries, type Planning2027 } from './planning2027'
 export interface ConsignadoImport {
   amountCents: number; installments: number; dueDay: number; startMonth: string; note?: string
 }
+export interface DividaImport extends ConsignadoImport {
+  id: string; name: string; category?: string; bank?: string
+}
 export interface ImportacaoUnica {
   carteira: { id: string; saldoCents: number }[]
   pixKeys: Partial<Record<PixAccountId, string>>; pixName?: string; pixCity?: string
   faturas: InvoiceForecastEntry[]; limites: InvoiceCardLimit[]
-  txs: Tx[]; consignado?: ConsignadoImport
+  txs: Tx[]; consignado?: ConsignadoImport; dividas: DividaImport[]
 }
 
 const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
@@ -42,6 +45,21 @@ function cleanTxs(raw: unknown): Tx[] {
       paid: Boolean(r.paid),
       createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
     })
+  }
+  return out
+}
+
+function cleanDividas(raw: unknown): DividaImport[] {
+  if (!Array.isArray(raw)) return []
+  const out: DividaImport[] = []
+  for (const r of raw as Record<string, unknown>[]) {
+    if (!r || typeof r.id !== 'string' || !/^[a-z0-9-]{2,60}$/.test(r.id)) continue
+    if (typeof r.name !== 'string' || !r.name.trim()) continue
+    const base = cleanConsignado(r)
+    if (!base) continue
+    out.push({ ...base, id: r.id, name: r.name.trim(),
+      category: typeof r.category === 'string' && r.category ? r.category : 'Contas',
+      bank: typeof r.bank === 'string' && r.bank ? r.bank : undefined })
   }
   return out
 }
@@ -76,13 +94,14 @@ export function parseImportacaoUnica(text: string): ImportacaoUnica | null {
   const limites = normalizeInvoiceLimits(fat.limites ?? fat.limits)
   const txs = cleanTxs(parsed.lancamentos ?? parsed.txs)
   const consignado = cleanConsignado(parsed.consignado)
-  if (!carteira.length && !pix && !faturas.length && !txs.length && !consignado) return null
-  return { carteira, pixKeys: pix?.keys ?? {}, pixName: pix?.name, pixCity: pix?.city, faturas, limites, txs, consignado }
+  const dividas = cleanDividas(parsed.dividas)
+  if (!carteira.length && !pix && !faturas.length && !txs.length && !consignado && !dividas.length) return null
+  return { carteira, pixKeys: pix?.keys ?? {}, pixName: pix?.name, pixCity: pix?.city, faturas, limites, txs, consignado, dividas }
 }
 
 export interface ImportacaoUnicaResult {
   data: AppData; carteira: Carteira; master: MasterData; planning: Planning2027
-  resumo: { saldos: number; pix: number; faturas: number; lancamentosNovos: number; lancamentosIgnorados: number; consignadoAtualizado: boolean }
+  resumo: { saldos: number; pix: number; faturas: number; lancamentosNovos: number; lancamentosIgnorados: number; consignadoAtualizado: boolean; dividas: number }
 }
 
 /** Aplica tudo de uma vez, sem duplicar (reimportar o mesmo arquivo = nada muda). */
@@ -144,12 +163,31 @@ export function applyImportacaoUnica(
     consignadoAtualizado = true
   }
 
+  // Dívidas parceladas: upsert por id no Planejamento, sem duplicar;
+  // regenera só as parcelas dessa dívida, preservando as já pagas.
+  for (const d of imp.dividas) {
+    const existe = planning.items.some((i) => i.id === d.id)
+    const items = existe
+      ? planning.items.map((i) => i.id === d.id
+        ? { ...i, name: d.name, category: d.category || i.category, kind: 'parcelada' as const, amountCents: d.amountCents, installments: d.installments, dueDay: d.dueDay, startMonth: d.startMonth, bank: d.bank || i.bank, note: d.note || i.note, stopped: false }
+        : i)
+      : [...planning.items, {
+          id: d.id, name: d.name, category: d.category || 'Contas', kind: 'parcelada' as const,
+          amountCents: d.amountCents, dueDay: d.dueDay, startMonth: d.startMonth, installments: d.installments, bank: d.bank, note: d.note,
+        }]
+    const outras = planning.entries.filter((e) => e.itemId !== d.id)
+    const pagas = new Map(planning.entries.filter((e) => e.itemId === d.id).map((e) => [e.id, e]))
+    const geradas = generateEntries(items.filter((i) => i.id === d.id), [])
+      .map((e) => { const pg = pagas.get(e.id); return pg?.paid ? { ...e, paid: true, paidDate: pg.paidDate } : e })
+    planning = { ...planning, items, entries: [...outras, ...geradas].sort((a, b) => a.dueDate.localeCompare(b.dueDate)) }
+  }
+
   return {
     data, carteira, master, planning,
     resumo: {
       saldos: mudancas.length, pix: Object.keys(imp.pixKeys).length, faturas: imp.faturas.length,
       lancamentosNovos: novos.length, lancamentosIgnorados: imp.txs.length - novos.length,
-      consignadoAtualizado,
+      consignadoAtualizado, dividas: imp.dividas.length,
     },
   }
 }

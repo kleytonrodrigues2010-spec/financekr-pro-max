@@ -319,7 +319,7 @@ export default function Planning2027({ data, setData, master, planning, setPlann
             <div className="plan-stat"><span>🏦 Nas contas cadastradas</span><b>{brl(saldoContas)}</b><small>saldo que o app conhece</small></div>
             <div className="plan-stat"><span>{outlook.hasForecast && outlook.leftoverCents >= 0 ? '✅ Sobra no mês' : '🎯 Como fecha o mês'}</span><b>{outlook.hasForecast ? brl(outlook.leftoverCents) : '—'}</b><small>{outlook.hasForecast ? 'previsão menos contas' : 'preencha a previsão'}</small></div>
             <div className="plan-stat"><span>😎 Guardado nas caixinhas</span><b>{brl(reservasPots + reservasAno)}</b><small>este mês: {brl(summary.reserves)}</small></div>
-            <div className="plan-stat"><span>💳 Dívidas parceladas</span><b>{brl(dividasSaldo)}</b><small>CLT + César + Shopee</small></div>
+            <div className="plan-stat"><span>💳 Dívidas parceladas</span><b>{brl(dividasSaldo)}</b><small>{debts.filter((d) => !d.quitada).map((d) => d.name.replace('Empréstimo consignado CLT','CLT')).join(' + ') || 'nenhuma'}</small></div>
             <div className="plan-stat"><span>🏢 Apartamento</span><b>{brl(summary.apartment)}</b><small>obra + entrada</small></div>
             <div className="plan-stat"><span>💳 Faturas · Consórcio</span><b>{brl(summary.invoices)} · {brl(summary.consorcio)}</b><small>cartões e Ademicon</small></div>
             <div className="plan-stat"><span>1ª quinzena</span><b>{brl(summary.firstHalf)}</b><small>contas até dia 15</small></div>
@@ -343,7 +343,7 @@ export default function Planning2027({ data, setData, master, planning, setPlann
               <p className="hint">{d.paidInstallments}/{d.totalInstallments} parcelas pagas · faltam {d.remainingInstallments} · última prevista: {monthLabel(d.lastMonth)} · {brl(d.amountCents)}/mês</p>
             </div>
           ))}
-          <p className="hint">A partir de abril caem César + Shopee (−R$ 390/mês); em dezembro, com o CLT quitado, a redução acumulada é de R$ 977/mês.</p>
+          <p className="hint">Total das dívidas parceladas acima: {brl(dividasSaldo)}. Cada parcela cai no mês do vencimento, sem duplicar com as faturas dos cartões.</p>
         </div>
 
         <div className="card">

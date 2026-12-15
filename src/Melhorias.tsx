@@ -48,14 +48,14 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
   const unicaRef = useRef<HTMLInputElement>(null)
   const [unicaResumo, setUnicaResumo] = useState('')
 
-  // 📥 Importação privada ÚNICA: carteira + Pix + faturas + seguro + consignado
+  // 📥 Importação privada ÚNICA: carteira + Pix + faturas + seguro + dívidas
   const onImportacaoUnica = async (file: File) => {
     try {
       const imp = parseImportacaoUnica(await file.text())
       if (!imp) { notify('Esse arquivo não é a importação única privada. Nada foi alterado.'); return }
       const r = applyImportacaoUnica({ data, carteira, master, planning }, imp, todayISO(), uid)
       setData(r.data); setCarteira(r.carteira); setMaster(r.master); setPlanning(r.planning)
-      const msg = `✅ Importação única salva neste aparelho: ${r.resumo.saldos} saldo(s) da carteira, ${r.resumo.pix} chave(s) Pix, ${r.resumo.faturas} fatura(s), ${r.resumo.lancamentosNovos} lançamento(s) novo(s)${r.resumo.lancamentosIgnorados ? ` (${r.resumo.lancamentosIgnorados} já existia(m), sem duplicar)` : ''}${r.resumo.consignadoAtualizado ? ', consignado CLT atualizado no Planejamento 2027' : ''}.`
+      const msg = `✅ Importação única salva neste aparelho: ${r.resumo.saldos} saldo(s) da carteira, ${r.resumo.pix} chave(s) Pix, ${r.resumo.faturas} fatura(s), ${r.resumo.lancamentosNovos} lançamento(s) novo(s)${r.resumo.lancamentosIgnorados ? ` (${r.resumo.lancamentosIgnorados} já existia(m), sem duplicar)` : ''}${r.resumo.consignadoAtualizado ? ', consignado CLT atualizado' : ''}${r.resumo.dividas ? `, ${r.resumo.dividas} dívida(s) parcelada(s) no Planejamento 2027` : ''}.`
       setUnicaResumo(msg); notify(msg)
     } catch { notify('Não consegui ler esse arquivo. Nada foi alterado.') }
   }
@@ -106,8 +106,8 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
     <section>
       <div className="card hero">
         <small>📥 Importação única privada</small>
-        <h2>Carteira + Pix + faturas + seguro + consignado</h2>
-        <p className="hint">Um arquivo só, uma vez: saldos da Carteira KR, chaves Pix, previsão de faturas, seguro-desemprego e consignado CLT entram salvos neste aparelho, sem duplicar. Depois é só alterar na tela de cada um — salva automaticamente.</p>
+        <h2>Carteira + Pix + faturas + seguro + dívidas</h2>
+        <p className="hint">Um arquivo só, uma vez: saldos da Carteira KR, chaves Pix, previsão de faturas, seguro-desemprego, consignado CLT e dívidas parceladas entram salvos neste aparelho, sem duplicar. Depois é só alterar na tela de cada um — salva automaticamente.</p>
         <button className="primary big" onClick={() => unicaRef.current?.click()}>📥 Importar tudo de uma vez</button>
         <input ref={unicaRef} type="file" accept=".json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void onImportacaoUnica(f); e.target.value = '' }} />
         {unicaResumo && <p>{unicaResumo}</p>}

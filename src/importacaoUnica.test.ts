@@ -15,6 +15,8 @@ const arquivo = JSON.stringify({
   faturas: { faturas: [{ card: 'Cartão Teste', month: '2027-01', dueDate: '2027-01-10', cents: 333, status: 'previsao' }], limites: [{ card: 'Cartão Teste', limitCents: 999 }] },
   lancamentos: [{ id: 'seg-teste-1', type: 'receita', description: 'Benefício teste 1/2', category: 'Benefícios', amountCents: 444, date: '2027-01-25', paid: false, createdAt: '2027-01-01T00:00:00.000Z' }],
   consignado: { amountCents: 555, installments: 3, dueDay: 2, startMonth: '2027-01', note: 'teste' },
+  dividas: [{ id: 'p27-teste', name: 'Empréstimo Teste', category: 'Contas', amountCents: 777, installments: 12, dueDay: 20, startMonth: '2027-01', note: 'teste' },
+    { id: 'p27-cesar', name: 'César', category: 'Outros', amountCents: 20000, installments: 3, dueDay: 10, startMonth: '2027-01' }],
 })
 
 const base = () => ({
@@ -31,6 +33,7 @@ describe('importação privada única', () => {
     expect(imp.faturas).toHaveLength(1)
     expect(imp.txs).toHaveLength(1)
     expect(imp.consignado?.installments).toBe(3)
+    expect(imp.dividas).toHaveLength(2)
     expect(parseImportacaoUnica('{"app":"outro"}')).toBeNull()
     expect(parseImportacaoUnica('não é json')).toBeNull()
   })
@@ -55,6 +58,12 @@ describe('importação privada única', () => {
     expect(dois.master.taskline.invoiceForecast).toHaveLength(1)
     expect(dois.planning.items.filter((i) => i.id === 'p27-clt')).toHaveLength(1)
     expect(dois.planning.entries.filter((e) => e.itemId === 'p27-clt')).toHaveLength(3)
+    expect(dois.planning.items.filter((i) => i.id === 'p27-teste')).toHaveLength(1)
+    expect(dois.planning.entries.filter((e) => e.itemId === 'p27-teste')).toHaveLength(12)
+    expect(dois.planning.entries.find((e) => e.itemId === 'p27-teste')?.dueDate).toBe('2027-01-20')
+    expect(dois.planning.items.filter((i) => i.id === 'p27-cesar')).toHaveLength(1)
+    expect(dois.planning.entries.filter((e) => e.itemId === 'p27-cesar')).toHaveLength(3)
+    expect(dois.resumo.dividas).toBe(2)
     expect(dois.carteira.moves.length).toBe(um.carteira.moves.length)
   })
 
