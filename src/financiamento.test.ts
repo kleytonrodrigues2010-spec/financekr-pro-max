@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DELIVERY_PLATFORMS, consorcioProjection, deliverySummary, emptyConsorcio,
-  emptyFinancing, emptyMaster, financingBalanceCents, financingRatePct, normalizeMaster, pricePayment, simulateAmortization,
+  emptyFinancing, emptyMaster, financingBalanceCents, financingRatePct, normalizeMaster, payoffSimulation, pricePayment, simulateAmortization,
 } from './master'
 
 describe('Financiamento Griffe Club Sapopemba (valores do backup, editáveis)', () => {
@@ -44,6 +44,23 @@ describe('Financiamento Griffe Club Sapopemba (valores do backup, editáveis)', 
     expect(r.paymentCents).toBe(163195); expect(r.interestSavedCents).toBeGreaterThan(35000000)
     const p = simulateAmortization(financingBalanceCents(emptyFinancing), financingRatePct(emptyFinancing), 420, 8000000, 'prestacao')
     expect(p.newPaymentCents).toBeLessThan(p.paymentCents); expect(p.interestSavedCents).toBeGreaterThan(0)
+  })
+  it('quitar em 15 anos: total com juros, prestação e comparação com 420 meses', () => {
+    expect(emptyFinancing.metaAnosQuitar).toBe(15)
+    const q = payoffSimulation(financingBalanceCents(emptyFinancing), financingRatePct(emptyFinancing), 15, 420)
+    expect(q.months).toBe(180)
+    expect(q.paymentCents).toBe(222796) // R$ 2.227,96/mês
+    expect(q.totalCents).toBe(40103280) // R$ 401.032,80 no financiamento
+    expect(q.interestCents).toBe(q.totalCents - 23799838)
+    expect(q.contractPaymentCents).toBe(163195)
+    expect(q.contractTotalCents).toBe(68541900)
+    expect(q.savedCents).toBe(q.contractTotalCents - q.totalCents)
+    expect(q.savedCents).toBeGreaterThan(28000000) // economiza > R$ 280 mil de juros
+    expect(q.extraMonthlyCents).toBe(222796 - 163195)
+    expect(q.monthsSaved).toBe(240)
+    // anos editável: 10 anos paga menos juros que 15
+    const q10 = payoffSimulation(23799838, 7.9347, 10, 420)
+    expect(q10.months).toBe(120); expect(q10.totalCents).toBeLessThan(q.totalCents)
   })
 })
 

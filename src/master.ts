@@ -56,6 +56,7 @@ export interface Financing {
   fgtsSaldoCents: number; fgtsUsoCents: number; fgtsObs: string
   itbiCents: number; cartorioCents: number; itbiPct: number
   amortizacaoExtraCents: number; amortizacaoModo: 'prazo' | 'prestacao'
+  metaAnosQuitar?: number // em quantos anos quer quitar (simulação, padrão 15)
   fonte: string; obs: string
   // Financial Intelligence 2027–2030 (contrato CAIXA, editável)
   aquisicaoContratoCents?: number; garantiaCents?: number; recursosPropriosDeclaradosCents?: number
@@ -87,7 +88,7 @@ export const emptyFinancing: Financing = {
   inccPct: 0, trPct: 0,
   fgtsSaldoCents: 0, fgtsUsoCents: 0, fgtsObs: '',
   itbiCents: 0, cartorioCents: 0, itbiPct: 0,
-  amortizacaoExtraCents: 0, amortizacaoModo: 'prazo',
+  amortizacaoExtraCents: 0, amortizacaoModo: 'prazo', metaAnosQuitar: 15,
   aquisicaoContratoCents: 35000000, garantiaCents: 30000000, recursosPropriosDeclaradosCents: 11200162,
   comercialCents: 26400000, prazoConstrucaoMeses: 36, jurosNominalPct: 7.66, jurosEfetivoPct: 7.9347, taxaMensalPct: 0.6383,
   subsidioCents: 0, fgtsContratoCents: 0, primeiroVencimento: '2026-07-13', diaVencimento: 13,
@@ -159,6 +160,24 @@ export function simulateAmortization(balanceCents: number, annualRatePct: number
     interestSavedCents: Math.max(0, before.interest - after.interest),
     monthsBefore: before.months, monthsAfter: after.months,
     monthsSaved: Math.max(0, before.months - after.months), newBalanceCents: newBalance,
+  }
+}
+/** Quitar em X anos: prestação necessária, total pago e juros, comparado ao
+ *  prazo do contrato (420 meses). PRICE, sem TR/seguros/tarifas futuras. */
+export function payoffSimulation(balanceCents: number, annualRatePct: number, years: number, contractMonths: number) {
+  const months = Math.max(1, Math.round(years * 12))
+  const payment = pricePayment(balanceCents, annualRatePct, months)
+  const total = payment * months
+  const contractPayment = pricePayment(balanceCents, annualRatePct, contractMonths)
+  const contractTotal = contractPayment * contractMonths
+  return {
+    years, months, paymentCents: payment, totalCents: total,
+    interestCents: Math.max(0, total - balanceCents),
+    contractMonths, contractPaymentCents: contractPayment, contractTotalCents: contractTotal,
+    contractInterestCents: Math.max(0, contractTotal - balanceCents),
+    savedCents: Math.max(0, contractTotal - total),
+    extraMonthlyCents: payment - contractPayment,
+    monthsSaved: Math.max(0, contractMonths - months),
   }
 }
 /** Projeção do consórcio: parcela = carta·(1+adm+fundo)/prazo + seguro (estimativa, conferir contrato). */
