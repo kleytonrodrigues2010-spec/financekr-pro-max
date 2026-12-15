@@ -23,6 +23,7 @@ import { pullInbox, pushStateBackup, type CloudState } from './sync'
 import { capturePlace, expenseDetailLines, freshTxsForPlace, placeAutoEnabled, placeLine, setPlaceAuto, type TxPlace } from './local'
 import MeuDia from './MeuDia'
 import Diarista from './Diarista'
+import TaskLine from './TaskLine'
 import { LimiteFiscalResumo } from './LimiteFiscal'
 import { MEU_DIA_KEY, emptyMeuDia, normalizeMeuDia, type MeuDiaState } from './meudia'
 import { HERO_IMG } from './images'
@@ -64,7 +65,7 @@ export async function passkeyUnlock(): Promise<boolean> {
 const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 const PLANNING_KEY = 'financekr-max-planning2027-v1'
-type Tab = 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'diarista' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
+type Tab = 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'diarista' | 'taskline' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes'
 
 export const GENERAL_THEMES: [string, string][] = [
   ['classico','👑 Clássico Galaxy Premium'],['galaxy-os2','🌌 Galaxy OS'],
@@ -263,6 +264,7 @@ export default function App() {
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} master={master} setMaster={setMaster} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'diarista' && <Diarista data={data} setData={setData} master={master} setMaster={setMaster} notify={notify} />}
+        {tab === 'taskline' && <TaskLine data={data} setData={setData} master={master} setMaster={setMaster} meuDia={meuDia} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
         {tab === 'caixinhas' && <Pots data={data} setData={setData} sound={settings.sound} notify={notify} />}
         {tab === 'melhorias' && <Melhorias data={data} setData={setData} extras={extras} setExtras={setExtras} themeId={settings.themeId} setTheme={(id) => setSettings({ ...settings, themeId: id, coverTheme: id })} planning={planning} master={master} setMaster={setMaster} notify={notify} />}
@@ -282,7 +284,7 @@ export default function App() {
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
-            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['diarista','🧹','Trabalho Autônomo — Diarista KR'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
+            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['diarista','🧹','Trabalho Autônomo — Diarista KR'],['taskline','📆','Feriados + TaskLine KR — revisar e onde foi'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
             ))}
             <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>
@@ -570,6 +572,7 @@ function MasterHome({ data, master, go, settings, setSettings }: { data: AppData
           <button onClick={() => go('contas')}>🏦 Contas</button>
           <button onClick={() => go('caixinhas')}>😎 Caixinhas</button>
           <button onClick={() => go('diarista')}>🧹 Diarista KR</button>
+          <button onClick={() => go('taskline')}>📆 Feriados + Revisar</button>
         </div>
       </div>
       <div className="master-tiles">
@@ -712,6 +715,7 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
           <button onClick={() => go('contas')}>🏦 Contas</button>
           <button onClick={() => go('caixinhas')}>😎 Caixinhas</button>
           <button onClick={() => go('diarista')}>🧹 Diarista KR</button>
+          <button onClick={() => go('taskline')}>📆 Feriados + Revisar</button>
         </div>
       </div>
 

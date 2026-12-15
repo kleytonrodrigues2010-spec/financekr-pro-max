@@ -1,6 +1,7 @@
 import { monthKey, monthTotals, type AppData } from './lib'
 import { emptySaude, normalizeSaude, type SaudeData } from './saude'
 import { normalizeDiarista, type DiaristaJob } from './diarista'
+import { emptyTaskLine, normalizeTaskLine, type TaskLineState } from './taskline'
 import type { ApartamentoFluxo } from './apartamento'
 export type { SaudeData } from './saude'
 
@@ -372,6 +373,8 @@ export interface MasterData {
   saude: SaudeData
   /** 🧹 Trabalho autônomo — diárias de limpeza (KR Limpeza & Organização). */
   diarista: DiaristaJob[]
+  /** 📆 TaskLine KR + Feriados — as 20 ideias aprovadas em 15/12/2026. */
+  taskline: TaskLineState
 }
 export const emptyMaster: MasterData = {
   condoFeeCents: 32000, condoOccupied: false, condo: [], apartment: [], market: SHOPPING_EXAMPLE.map(i=>({...i})), assets: [],
@@ -380,7 +383,7 @@ export const emptyMaster: MasterData = {
   ideasDone: [], diary: [], travel: [], family: [],
   financing: { ...emptyFinancing, jurosObraHistorico: emptyFinancing.jurosObraHistorico.map((r) => ({ ...r })) },
   consorcio: { ...emptyConsorcio }, deliveryRuns: [], deliveryCostPerKmCents: 40,
-  notes: [], seededMarketExample: true, saude: { ...emptySaude }, diarista: [],
+  notes: [], seededMarketExample: true, saude: { ...emptySaude }, diarista: [], taskline: { ...emptyTaskLine },
   ultragaz: { ...emptyUltragaz, vales: emptyUltragaz.vales.map(v=>({...v})), pix: emptyUltragaz.pix.map(v=>({...v})), receivedByMonthCents: [...emptyUltragaz.receivedByMonthCents], receivedDetails: emptyUltragaz.receivedDetails.map(d=>({...d})) },
 }
 
@@ -397,6 +400,7 @@ export function normalizeMaster(raw: Partial<MasterData> | undefined | null): Ma
     notes: Array.isArray(raw?.notes) ? raw.notes : [],
     saude: normalizeSaude(raw?.saude),
     diarista: normalizeDiarista(raw?.diarista),
+    taskline: normalizeTaskLine(raw?.taskline),
     // Exemplo de compras entra uma única vez (quem já usa o app também recebe);
     // se ele excluir, a flag impede voltar. Nunca lança em despesas sozinho.
     market: raw?.seededMarketExample ? (Array.isArray(raw?.market) ? raw.market : [])

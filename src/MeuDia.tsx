@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { todayISO, uid } from './lib'
 import { HABITS, PRIORIDADES_2027, dayProgress, dueNow, fraseDoDia, prioridadesProgress, tasksForDay, type MeuDiaState } from './meudia'
+import { fmtDate, holidayReminders, nextHolidays, weekdayName } from './taskline'
 
 export default function MeuDia({ state, setState, notify }: { state: MeuDiaState; setState: (s: MeuDiaState) => void; notify: (m: string) => void }) {
   const today = todayISO()
@@ -52,6 +53,19 @@ export default function MeuDia({ state, setState, notify }: { state: MeuDiaState
         <p>“{fraseDoDia()}”</p>
         <div className="bar"><span style={{ width: `${progress.pct}%` }} /></div>
         <p><b>{progress.done}/{progress.total}</b> feito hoje ({progress.pct}%){pending.length ? ` · faltam ${pending.length} tarefa(s)` : ' · nenhuma tarefa pendente 🎉'}</p>
+      </div>
+
+      {/* 📆 Feriados com lembrete (ideia TaskLine 1) — detalhe em 📆 Feriados + Revisar */}
+      <div className="card">
+        <h3>🗓️ Próximo feriado</h3>
+        {holidayReminders(today).map((r) => <p key={r.id}>{r.icon} <b>{r.title}</b><br /><small>{r.detail}</small></p>)}
+        {nextHolidays(today, 3).map((h) => (
+          <p key={h.date} className="txrow"><span><b>{h.name}</b>{h.official ? '' : ' *'}<br />
+            <small>{weekdayName(h.date)} · {fmtDate(h.date)}</small></span>
+            <b>{h.inDays === 0 ? 'HOJE 🎉' : h.inDays === 1 ? 'amanhã' : `em ${h.inDays} dias`}</b></p>
+        ))}
+        <p className="hint">* Ponto facultativo — confirmar na empresa. Diária de feriado e todos os
+          feriados ficam em 📆 Feriados + Revisar (tela inicial).</p>
       </div>
 
       <div className="card">
