@@ -5,7 +5,7 @@
 // Estado fica em master.taskline → entra no backup JSON/nuvem existente.
 import { CATEGORIES, brl, categoryTotals, monthKey, monthTotals, parseMoney, todayISO, uid, type Tx } from './lib'
 import type { Rec } from './master'
-import { normalizeInvoiceForecast, type InvoiceForecastEntry } from './faturas'
+import { normalizeInvoiceForecast, normalizeInvoiceLimits, type InvoiceCardLimit, type InvoiceForecastEntry } from './faturas'
 
 export interface LearnedRule { keyword: string; category: string }
 export interface CardInfo { id: string; name: string; closingDay: number; dueDay: number; limitCents: number }
@@ -30,11 +30,13 @@ export interface TaskLineState {
   reportHideBalance: boolean
   /** Previsão de faturas importada do arquivo privado (valores só no aparelho). */
   invoiceForecast: InvoiceForecastEntry[]
+  /** Limites dos cartões (privado, importado ou digitado por ele). */
+  invoiceLimits: InvoiceCardLimit[]
 }
 export const emptyTaskLine: TaskLineState = {
   categoryLimits: {}, monthGoalCents: 0, learnedRules: [], reviewedIds: [], cards: [],
   holidayAnswers: {}, bridgeBudgetCents: 0, quietStart: '08:00', quietEnd: '22:00',
-  reportHideBalance: false, invoiceForecast: [],
+  reportHideBalance: false, invoiceForecast: [], invoiceLimits: [],
 }
 export function normalizeTaskLine(raw: unknown): TaskLineState {
   const r = (raw || {}) as Partial<TaskLineState>
@@ -49,6 +51,7 @@ export function normalizeTaskLine(raw: unknown): TaskLineState {
     quietStart: r.quietStart || '08:00', quietEnd: r.quietEnd || '22:00',
     reportHideBalance: Boolean(r.reportHideBalance),
     invoiceForecast: normalizeInvoiceForecast(r.invoiceForecast),
+    invoiceLimits: normalizeInvoiceLimits(r.invoiceLimits),
   }
 }
 

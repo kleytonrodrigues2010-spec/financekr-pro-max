@@ -12,6 +12,33 @@ export interface InvoiceForecastEntry {
   items?: string[]
 }
 
+/** Limite do cartão (também privado: vem do arquivo ou ele digita no app). */
+export interface InvoiceCardLimit {
+  card: string
+  /** Limite total em centavos; ausente = não informado (nunca inventar). */
+  limitCents?: number
+  /** Limite disponível em centavos na data da imagem. */
+  availableCents?: number
+  note?: string
+}
+const centsOrUndef = (v: unknown) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : undefined
+export function normalizeInvoiceLimits(raw: unknown): InvoiceCardLimit[] {
+  if (!Array.isArray(raw)) return []
+  const out: InvoiceCardLimit[] = []
+  for (const r of raw as Partial<InvoiceCardLimit>[]) {
+    if (!r || typeof r.card !== 'string' || !r.card.trim()) continue
+    out.push({
+      card: r.card.trim(),
+      limitCents: centsOrUndef(r.limitCents),
+      availableCents: centsOrUndef(r.availableCents),
+      note: typeof r.note === 'string' ? r.note : undefined,
+    })
+  }
+  return out.sort((a, b) => a.card.localeCompare(b.card))
+}
+export interface InvoiceImport { entries: InvoiceForecastEntry[]; limits: InvoiceCardLimit[] }
+
 const isMonth = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s)
 const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
 
@@ -34,15 +61,17 @@ export function normalizeInvoiceForecast(raw: unknown): InvoiceForecastEntry[] {
   return out.sort((a, b) => a.card.localeCompare(b.card) || a.month.localeCompare(b.month))
 }
 
-/** Aceita o código privado {app:'financekr-faturas-import', faturas:[…]} ou a lista direta. */
-export function parseInvoiceForecastImport(text: string): InvoiceForecastEntry[] | null {
+/** Aceita o código privado {app:'financekr-faturas-import', faturas:[…], limites:[…]} ou a lista direta. */
+export function parseInvoiceForecastImport(text: string): InvoiceImport | null {
   try {
-    const parsed = JSON.parse(text) as { app?: string; faturas?: unknown } | unknown[]
+    const parsed = JSON.parse(text) as { app?: string; faturas?: unknown; limites?: unknown } | unknown[]
     const list = Array.isArray(parsed) ? parsed
       : parsed && parsed.app === 'financekr-faturas-import' ? parsed.faturas : null
     if (!list) return null
     const entries = normalizeInvoiceForecast(list)
-    return entries.length ? entries : null
+    if (!entries.length) return null
+    const limits = Array.isArray(parsed) ? [] : normalizeInvoiceLimits(parsed.limites)
+    return { entries, limits }
   } catch { return null }
 }
 

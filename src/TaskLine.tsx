@@ -475,8 +475,8 @@ export default function TaskLine({ data, setData, master, setMaster, meuDia, not
         ))}
         {invoices.length === 0 && tl.cards.length === 0 &&
           <p className="empty">Nenhuma fatura aberta. Cadastre seus cartões abaixo para alerta 3 dias antes.</p>}
-        <FaturasPrevisao entries={tl.invoiceForecast} notify={notify}
-          onChange={(invoiceForecast) => setTl({ invoiceForecast })} />
+        <FaturasPrevisao entries={tl.invoiceForecast} limits={tl.invoiceLimits} notify={notify}
+          onChange={(invoiceForecast, invoiceLimits) => setTl({ invoiceForecast, invoiceLimits })} />
         <div className="grid2">
           <label>Cartão<input value={cardName} onChange={(e) => setCardName(e.target.value)} placeholder="Caixa Visa" /></label>
           <label>Limite (R$)<input inputMode="decimal" value={cardLimit} onChange={(e) => setCardLimit(e.target.value)} placeholder="Opcional" /></label>

@@ -25,8 +25,15 @@ describe('Previsão de faturas (importação privada)', () => {
     ])
   })
   it('aceita o código privado e rejeita texto qualquer', () => {
-    const code = JSON.stringify({ app: 'financekr-faturas-import', faturas: fake })
-    expect(parseInvoiceForecastImport(code)).toHaveLength(3)
+    const code = JSON.stringify({ app: 'financekr-faturas-import', faturas: fake,
+      limites: [{ card: 'Cartão A', availableCents: 12345, note: 'exemplo' },
+        { card: 'Cartão B', limitCents: 500000 }] })
+    const parsed = parseInvoiceForecastImport(code)
+    expect(parsed?.entries).toHaveLength(3)
+    expect(parsed?.limits).toEqual([
+      { card: 'Cartão A', limitCents: undefined, availableCents: 12345, note: 'exemplo' },
+      { card: 'Cartão B', limitCents: 500000, availableCents: undefined, note: undefined },
+    ])
     expect(parseInvoiceForecastImport('oi')).toBeNull()
     expect(parseInvoiceForecastImport(JSON.stringify({ app: 'outro', faturas: fake }))).toBeNull()
   })
@@ -44,6 +51,7 @@ describe('Previsão de faturas (importação privada)', () => {
     const taskline = readFileSync(new URL('./TaskLine.tsx', import.meta.url), 'utf8')
     expect(tela).toContain('Previsão de faturas')
     expect(tela).toContain('Importar previsão de faturas')
+    expect(tela).toContain('Limite disponível')
     expect(taskline).toContain('<FaturasPrevisao')
   })
 })
