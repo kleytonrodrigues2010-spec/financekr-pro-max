@@ -1,4 +1,4 @@
-/** 👑 Área Adm + 🔄 Atualizador automático + 🌴 Miami Neon PRO MAX.
+/** 👑 Área Adm + 🔄 Atualizador automático + 🌴 Miami Neon PRO.
  * Interface inspirada na imagem enviada, com arte ORIGINAL desenhada em SVG
  * (nada de print): céu neon, sol, palmeiras, skyline e mar. Valores reais. */
 import { useMemo, useRef, useState } from 'react'
@@ -124,7 +124,7 @@ export function MiamiHome({ data, master, go, notify }: { data: AppData; master:
           <p>{brl(meta)} de R$ 10.000 ({Math.min(100, Math.round(meta / 10000))}%)</p>
           <button onClick={() => go('caixinhas' as never)}>Caixinhas</button></div>
       </div>
-      <p className="hint center">🌴 Miami Neon PRO MAX · arte original do app, valores reais dos seus lançamentos.</p>
+      <p className="hint center">🌴 Miami Neon PRO · arte original do app, valores reais dos seus lançamentos.</p>
       <button className="ghost-btn" onClick={() => notify('🌴 Você já está na interface Miami Neon!')}>🌴 Miami Neon ativa</button>
     </section>
   )

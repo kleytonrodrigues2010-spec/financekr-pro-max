@@ -97,7 +97,7 @@ export default function TaskLine({ data, setData, master, setMaster, meuDia, not
   const shareReport = async () => {
     const text = monthReportText(data.txs, month, tl.reportHideBalance)
     try {
-      if (navigator.share) { await navigator.share({ title: 'Resumo FINANCEKR PRO MAX', text }); return }
+      if (navigator.share) { await navigator.share({ title: 'Resumo FINANCEKR PRO', text }); return }
       await navigator.clipboard.writeText(text); notify('📋 Resumo copiado! Cole onde quiser.')
     } catch { notify('Não consegui compartilhar agora; use o botão baixar CSV.') }
   }

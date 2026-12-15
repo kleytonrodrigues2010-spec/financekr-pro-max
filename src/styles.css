@@ -582,7 +582,7 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
 .piggy-col.active{border-color:rgba(255,105,180,.8);background:rgba(255,105,180,.12);font-weight:800}
 .piggy-value{font-size:9px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
 .piggy-bar{display:block;width:100%;max-width:30px;min-height:4px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#ff9ecb,#ff4fa3)}
-/* KR PERSONAL PRO MAX */
+/* KR PERSONAL PRO */
 .personal-pro{max-width:100%;min-width:0;overflow:hidden;border-radius:18px;padding:12px;margin:14px 0;border:1.5px solid rgba(0,255,157,.4)}
 .personal-pro.theme-futebol{background:linear-gradient(160deg,rgba(0,90,40,.35),transparent)}
 .personal-pro.theme-corrida{background:linear-gradient(160deg,rgba(255,90,0,.32),transparent)}
@@ -641,7 +641,7 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
 .calc-remind .primary{padding:10px;font-size:15px}
 .calc-hist-item{padding:7px 10px;font-size:14px}
 
-/* 📅 Empresa (jan–dez): campos cabendo no iPhone 14 Pro Max, sem vazar.
+/* 📅 Empresa (jan–dez): campos cabendo no iPhone 14 Pro, sem vazar.
    O campo de data do iOS tem largura mínima própria — min-width:0 e
    fonte menor fazem ele encolher dentro do cartão do mês. */
 .ultra-months{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:100%}
@@ -787,7 +787,7 @@ button.simrow .txmain{min-width:0}
 .tool-star{position:absolute;top:6px;right:6px;background:transparent;border:0;font-size:18px;padding:4px}
 @media (max-width:380px){.tools-grid{grid-template-columns:repeat(2,1fr)}}
 
-/* 🌴 Miami Neon PRO MAX + 👑 Adm + 🔄 Atualizador (15/12/2026) — arte original */
+/* 🌴 Miami Neon PRO + 👑 Adm + 🔄 Atualizador (15/12/2026) — arte original */
 .gt-miami-pro-max{--bg:#12042e;--surface:#1e0a45;--text:#fff0fa;--muted:#d8a7e8;--accent:#ff2e9a;--accent2:#00e5ff;background:linear-gradient(180deg,#1b0533,#2d0a52 45%,#12042e)}
 .gt-miami-pro-max .card{border:1px solid rgba(255,46,154,.45);box-shadow:0 0 18px rgba(255,46,154,.25),inset 0 0 24px rgba(0,229,255,.06);border-radius:20px;background:linear-gradient(160deg,rgba(45,10,82,.92),rgba(18,4,46,.96))}
 .gt-miami-pro-max .topbar{border-bottom:1px solid rgba(0,229,255,.4)}

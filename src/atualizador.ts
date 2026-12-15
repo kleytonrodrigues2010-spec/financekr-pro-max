@@ -1,13 +1,14 @@
-/** 🔄 Atualizador automático + 👑 Área Adm + 🌴 Miami Neon PRO MAX (15/12/2026).
+/** 🔄 Atualizador automático + 👑 Área Adm + 🌴 Miami Neon PRO (15/12/2026).
  * Estado fica em master.adm (só no aparelho, entra no backup JSON/nuvem).
  * Nenhum valor pessoal no código: foto/nome do Adm são escolhidos por ele. */
 import type { AppData, Tx } from './lib'
 import { monthKey, monthTotals, todayISO, totalBalance, reserveTotal } from './lib'
 
-export const APP_VERSION = 'v31-20261215-atualizador-adm-miami'
-export const APP_VERSION_LABEL = '15/12/2026 · Atualizador + Adm + Miami Neon'
+export const APP_VERSION = 'v32-20261215-renomeado-pro'
+export const APP_VERSION_LABEL = '15/12/2026 · FINANCEKR PRO (nome novo)'
 
 export const CHANGELOG: { version: string; items: string[] }[] = [
+  { version: 'v32 · 15/12/2026', items: ['✨ Nome novo: FINANCEKR PRO (saiu o MAX)', '💾 Suas funções e dados continuam os mesmos'] },
   { version: 'v31 · 15/12/2026', items: ['🔄 Atualizador automático (verifica, baixa backup e aplica)', '👑 Área Adm com foto e nome', '🌴 Interface Miami Neon completa (imagem original, sem print)', '📊 Gráficos novos: fluxo, rosca, patrimônio e previsão', '🔊 4 pacotes de sons novos com escolha', '🌳 Árvore estrutural: recorrência, tags, cartões, NFC-e e CSV'] },
   { version: 'v30 · 15/12/2026', items: ['🧰 Ferramentas KR (59 ferramentas)'] },
   { version: 'v29 · 15/12/2026', items: ['📥 Importação privada única (carteira, Pix, faturas, seguro, consignado)'] },

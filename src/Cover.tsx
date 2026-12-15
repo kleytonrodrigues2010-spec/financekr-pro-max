@@ -29,7 +29,7 @@ export function GasparzinhoSvg({ x = 0, y = 0, scale = 1 }: { x?: number; y?: nu
 export default function MapaMasterGalaxyCover() {
   return (
     <svg className="cover-svg" viewBox="0 0 800 460" role="img"
-      aria-label="Mapa Master Galaxy — galáxia com Gasparzinho, departamentos e gráficos do FinanceKR PRO MAX">
+      aria-label="Mapa Master Galaxy — galáxia com Gasparzinho, departamentos e gráficos do FinanceKR PRO">
       <defs>
         <radialGradient id="mmg-bg" cx="50%" cy="38%" r="80%">
           <stop offset="0%" stopColor="#123a8f" /><stop offset="45%" stopColor="#0a2150" /><stop offset="100%" stopColor="#030b24" />
@@ -80,7 +80,7 @@ export default function MapaMasterGalaxyCover() {
         <path d="M74 54 Q92 30 106 42 T140 20" fill="none" stroke="url(#mmg-wave)" strokeWidth="4" strokeLinecap="round" />
       </g>
       <text x="400" y="52" textAnchor="middle" fontSize="34" fontWeight="900" fill="#ffffff" letterSpacing="1">
-        FINANCEKR <tspan fill="#f5c518">PRO MAX</tspan>
+        FINANCEKR <tspan fill="#f5c518">PRO</tspan>
       </text>
       <text x="400" y="80" textAnchor="middle" fontSize="16" fontWeight="700" fill="#93b4e8" letterSpacing="4">
         MAPA MASTER GALAXY 💙👻 · 2027–2030

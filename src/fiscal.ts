@@ -1,4 +1,4 @@
-// FINANCEKR PRO MAX — 🌡️ Barra do limite de faturamento anual (autônomo)
+// FINANCEKR PRO — 🌡️ Barra do limite de faturamento anual (autônomo)
 // Pedido do Kleyton em 14/12/2026, depois do Reels do "Pix 2027":
 // barra com frio 🥶 longe do limite, perto 🥵 e 99% 🔥, regras/dicas da
 // reforma tributária em linguagem simples, notícias online e alerta no app.

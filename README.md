@@ -1,4 +1,4 @@
-# 💎 FINANCEKR PRO MAX — Galaxy OS 2027–2030 (Fase 1)
+# 💎 FINANCEKR PRO — Galaxy OS 2027–2030 (Fase 1)
 
 App pessoal, gratuito e instalável (PWA): abre igual app baixado, funciona **online e offline**,
 com salvamento automático, temas, sons de dinheiro e backup. De moeda em moeda, construindo patrimônio. 👻

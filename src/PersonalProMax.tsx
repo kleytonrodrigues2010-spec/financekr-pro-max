@@ -9,7 +9,7 @@ import {
 } from './personal'
 import { youtubeSearchUrl } from './videolite'
 
-// KR PERSONAL PRO MAX — saúde, nutrição, recovery do joelho direito, body,
+// KR PERSONAL PRO — saúde, nutrição, recovery do joelho direito, body,
 // muscle, performance, Academy 20 trilhas e Gasparzinho Coach.
 // PRIVACIDADE: tudo digitado aqui fica só neste aparelho (localStorage).
 // Nenhum exame/dado de saúde vai para o código público. Sem prescrição.
@@ -84,7 +84,7 @@ export default function PersonalProMax({ notify }: { notify?: (m: string) => voi
 
   return (
     <div className={`personal-pro theme-${theme}`}>
-      <h3>🏆 KR PERSONAL PRO MAX</h3>
+      <h3>🏆 KR PERSONAL PRO</h3>
       <p className="hint">Saúde, nutrição, recovery do joelho direito, body/muscle, performance e Academy — foco equilibrado: <b>emagrecer + ganhar massa</b>, 5 dias/semana, 1h30, iniciante com vídeo passo a passo.</p>
       <p className="hint">🔐 <b>Privacidade:</b> peso, bioimpedância, medidas, suplementos e contexto ficam <b>só neste aparelho</b>. Nada de exame detalhado vai para código público. Você pode apagar tudo no final deste módulo.</p>
       <div className="music-chips" aria-label="Tema esportivo">

@@ -42,7 +42,7 @@ export async function passkeyRegister(): Promise<boolean> {
     if (!window.PublicKeyCredential) return false
     const cred = await navigator.credentials.create({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
-      rp: { name: 'FinanceKR PRO MAX' },
+      rp: { name: 'FinanceKR PRO' },
       user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'kleyton', displayName: 'Kleyton' },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
@@ -73,7 +73,7 @@ type Tab = 'adm' | 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'd
 
 export const GENERAL_THEMES: [string, string][] = [
   ['classico','👑 Clássico Galaxy Premium'],['galaxy-os2','🌌 Galaxy OS'],
-  ['gt-miami-pro-max','🌴 Miami Neon PRO MAX'],['gt-neon-miami','🌴 Neon Miami'],['gt-ouro-imperio','👑 Ouro Império'],
+  ['gt-miami-pro-max','🌴 Miami Neon PRO'],['gt-neon-miami','🌴 Neon Miami'],['gt-ouro-imperio','👑 Ouro Império'],
   ['gt-gelo-god','❄️ Gelo God of Finance'],['gt-tricolor','🇾🇪 Tricolor SPFC'],
   ['gt-verde-dinheiro','💵 Verde Dinheiro'],['gt-roxo-royal','💜 Roxo Royal'],
   ['gt-laranja-finest','🧡 Laranja Finest'],['gt-azul-oceano','🌊 Azul Oceano'],
@@ -255,7 +255,7 @@ export default function App() {
       <header className="topbar">
         {history.length > 0 ? <button className="iconbtn" onClick={back} aria-label="Voltar">←</button> : <button className="iconbtn" onClick={() => setDrawer(true)} aria-label="Abrir menu">☰</button>}
         <div>
-          <strong>👑 FinanceKR PRO MAX</strong>
+          <strong>👑 FinanceKR PRO</strong>
           <small>{GENERAL_THEMES.find(([id]) => id === (settings.generalTheme || 'classico'))?.[1] || 'Galaxy Premium 2027–2030'} · {theme.name}</small>
         </div>
         <button className="iconbtn" onClick={() => go('ajustes')} aria-label="Ajustes e temas">🎨</button>
@@ -307,7 +307,7 @@ export default function App() {
       {drawer && (
         <div className="drawer-wrap" onClick={() => setDrawer(false)}>
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
-            {master.adm.adminPhoto ? <div className="drawer-head"><img className="adm-avatar" src={master.adm.adminPhoto} alt="Foto do Adm" /><div><strong>{master.adm.adminName}</strong><small>👑 Adm · FINANCEKR PRO MAX</small></div></div> : <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO MAX</strong><small>Galaxy OS 2027–2030</small></div></div>}
+            {master.adm.adminPhoto ? <div className="drawer-head"><img className="adm-avatar" src={master.adm.adminPhoto} alt="Foto do Adm" /><div><strong>{master.adm.adminName}</strong><small>👑 Adm · FINANCEKR PRO</small></div></div> : <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO</strong><small>Galaxy OS 2027–2030</small></div></div>}
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
             {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['diarista','🧹','Trabalho Autônomo — Diarista KR'],['freelancer','🆓','Freelancer — serviços, valores, datas e horários'],['taskline','📆','Feriados + TaskLine KR — revisar e onde foi'],['ideiasnovas','💡','10 Ideias Novas + QR Pix'],['ferramentas','🧰','Ferramentas KR — clima, xadrez, CEP e mais'],['adm','👑','Área Adm — atualizador, gráficos e sons'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
@@ -390,7 +390,7 @@ function LockScreen({ onUnlock, themeName }: { onUnlock: (email?: string) => voi
       <div className="lockcard">
         <MapaMasterGalaxyCover />
         <div className="ghost">👻</div>
-        <h1>FINANCEKR PRO MAX</h1>
+        <h1>FINANCEKR PRO</h1>
         <p>Galaxy OS · tema {themeName}</p>
         {directEntry && <button className="primary big" onClick={() => onUnlock(remembered.email)}>🚀 Entrar direto{remembered.email ? ` — ${remembered.email}` : ''}</button>}
         <form onSubmit={(e) => { e.preventDefault(); void enterEmail() }}>
@@ -520,7 +520,7 @@ function GalaxyOsHome({ data, master, go, settings, setSettings }: { data: AppDa
   return (
     <section className="gos">
       <div className="gos-hero">
-        <small>🌌 GALAXY OS · FINANCEKR PRO MAX</small>
+        <small>🌌 GALAXY OS · FINANCEKR PRO</small>
         <h2>👻 Olá, Kleyton!</h2>
         <p>{phraseOfDay()}</p>
         <div className="gos-hero-grid">
@@ -585,7 +585,7 @@ function MasterHome({ data, master, go, settings, setSettings }: { data: AppData
   return (
     <section className="master-home">
       <div className="master-top">
-        <small>👑 FINANCEKR PRO MAX</small>
+        <small>👑 FINANCEKR PRO</small>
         <h2>MASTER</h2>
         <p>Galaxy OS · 2027–2030</p>
         <span>👻 Olá, Kleyton! {phraseOfDay()}</span>
@@ -681,7 +681,7 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
           : <ThemeScene theme={coverTheme} />}
         </> })()}
         {['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
-          ? <><h2 className="cover-master">FinanceKR PRO MAX</h2><p className="cover-master-sub">MASTER · Galaxy OS</p><small>{(GENERAL_COVER[settings.coverTheme || '']?.emoji || theme.emoji)} {(GENERAL_COVER[settings.coverTheme || '']?.name || theme.name).toUpperCase()} · 2027–2030 · seus valores reais abaixo</small></>
+          ? <><h2 className="cover-master">FinanceKR PRO</h2><p className="cover-master-sub">MASTER · Galaxy OS</p><small>{(GENERAL_COVER[settings.coverTheme || '']?.emoji || theme.emoji)} {(GENERAL_COVER[settings.coverTheme || '']?.name || theme.name).toUpperCase()} · 2027–2030 · seus valores reais abaixo</small></>
           : <><h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2><p>Suas finanças, saúde e metas em um só lugar.</p><small>{(GENERAL_COVER[settings.coverTheme || '']?.emoji || theme.emoji)} {(GENERAL_COVER[settings.coverTheme || '']?.name || theme.name).toUpperCase()} · 2027–2030</small></>}
       </div>
       <p className="hint center">{phraseOfDay()}</p>
@@ -1367,7 +1367,7 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
       </div>
       <div className="card">
         <h3>🔄 Atualização do app</h3>
-        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO MAX (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque) + 🖼️ imagem da página inicial muda conforme o tema (GTA VI, God of War, Cadillac, Street Fighter, Super Mario, Tio Patinhas, Hitman e demais) + ❤️ Saúde organizada por categorias (esforço/recuperação/sono em anéis, 💧 hidratação com copo e meta, 🥗 alimentação, 🧬 biomarcadores) + 🖼️ capas com as artes reais que você enviou (GTA VI, God of War, Street Fighter, Vida Fitness, Miami, Tio Patinhas, Patrimônio, Galaxy) + 🎓 cursos completos no app (🤖 Claude Master 4 semanas e 📈 Analista de Dados: Word, Excel, Sheets, SQL, Tableau, Power BI e Python, com aulas, tarefas, vídeo, podcast, audiobook e ebook) + 💎 tema Galaxy Elite Health &amp; Personal AI (financeiro, hidratação com garrafa, anéis de saúde, treino e biomarcadores) + 💼 Carteira KR corrigida (carteira física e cada banco digital com subtotais, resumo total no topo e 📥 importação privada de saldos só neste aparelho, sem valores no código público) + 🧹 Carteira KR com botão Zerar minha carteira (confirmação, baixa backup antes se quiser e já abre a edição em R$ 0,00) e saldos salvando de verdade neste aparelho (automático ao sair de cada campo, gravação imediata conferida, continua lá ao fechar e abrir o app) + 🏢 Apartamento com valor do imóvel, 🌐 INCC (FGV) e TR online do Banco Central ao abrir a tela e 📊 fluxo da construtora com cenários de INCC 5,5% / 6,77% / 8% ao ano (dados do contrato por importação privada, só neste aparelho) + 📉 amortização do apartamento mostrando quantas parcelas caem dos 420 meses, novo prazo e economia de juros, usando a taxa do contrato sem precisar preencher + 🎯 simulação Quitar em quantos anos no Apartamento (padrão 15 anos: prestação necessária, total pago com juros, total do apartamento com a entrada declarada e economia comparando com os 420 meses, anos editável) + 🎯 Simulação Caixa em card próprio no Apartamento (valor real do financiamento Caixa editável, quitar em X anos ou X meses sincronizados com botões 5–35 anos, prestação, quanto paga no total, juros, tarifa+seguros e tabela de cenários)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
+        <p className="hint">Versão instalada: <strong>13/12/2026 — ícones 📻 ▶️ no topo + calculadora no Gasparzinho + minimizar do YouTube sensível + 🏋️ treinos com vídeo + 🏆 KR PERSONAL PRO (equilíbrio, joelho direito, Academy 20 trilhas) + 🐷 Projeção do Porquinho por anos + 💱 letreiro contínuo sem faixa preta + ▶️ vídeos dos treinos tocando dentro do app + 🌡️ barra do limite anual do autônomo (🥶 frio · 🥵 perto · 🔥 99%, regras da reforma e notícias online) + 📍 local, dia e hora automáticos em cada lançamento + 👻 Gasparzinho arrumado (tamanho centralizado, calculadora menor e 🎙️ falar despesa por áudio) + 📅 campos da empresa cabendo na tela + ☀️ Meu Dia (tarefas, meditar, foco, semente de luz e água) + barra inferior com mais opções + capa FinanceKR PRO premium + 🌴 tema GTA Neon + 💚 tema Vida Fitness &amp; Academy Plus + 🌡️ barra do limite anual em destaque na tela inicial (regras e notícias online em 1 toque) + 🖼️ imagem da página inicial muda conforme o tema (GTA VI, God of War, Cadillac, Street Fighter, Super Mario, Tio Patinhas, Hitman e demais) + ❤️ Saúde organizada por categorias (esforço/recuperação/sono em anéis, 💧 hidratação com copo e meta, 🥗 alimentação, 🧬 biomarcadores) + 🖼️ capas com as artes reais que você enviou (GTA VI, God of War, Street Fighter, Vida Fitness, Miami, Tio Patinhas, Patrimônio, Galaxy) + 🎓 cursos completos no app (🤖 Claude Master 4 semanas e 📈 Analista de Dados: Word, Excel, Sheets, SQL, Tableau, Power BI e Python, com aulas, tarefas, vídeo, podcast, audiobook e ebook) + 💎 tema Galaxy Elite Health &amp; Personal AI (financeiro, hidratação com garrafa, anéis de saúde, treino e biomarcadores) + 💼 Carteira KR corrigida (carteira física e cada banco digital com subtotais, resumo total no topo e 📥 importação privada de saldos só neste aparelho, sem valores no código público) + 🧹 Carteira KR com botão Zerar minha carteira (confirmação, baixa backup antes se quiser e já abre a edição em R$ 0,00) e saldos salvando de verdade neste aparelho (automático ao sair de cada campo, gravação imediata conferida, continua lá ao fechar e abrir o app) + 🏢 Apartamento com valor do imóvel, 🌐 INCC (FGV) e TR online do Banco Central ao abrir a tela e 📊 fluxo da construtora com cenários de INCC 5,5% / 6,77% / 8% ao ano (dados do contrato por importação privada, só neste aparelho) + 📉 amortização do apartamento mostrando quantas parcelas caem dos 420 meses, novo prazo e economia de juros, usando a taxa do contrato sem precisar preencher + 🎯 simulação Quitar em quantos anos no Apartamento (padrão 15 anos: prestação necessária, total pago com juros, total do apartamento com a entrada declarada e economia comparando com os 420 meses, anos editável) + 🎯 Simulação Caixa em card próprio no Apartamento (valor real do financiamento Caixa editável, quitar em X anos ou X meses sincronizados com botões 5–35 anos, prestação, quanto paga no total, juros, tarifa+seguros e tabela de cenários)</strong>. Se algo parecer antigo, toca aqui: limpa o cache e busca a versão mais nova (seus dados ficam salvos).</p>
         <button className="primary" onClick={async () => {
           try {
             if ('caches' in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))) }
@@ -1377,7 +1377,7 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
           window.location.reload()
         }}>🔄 Atualizar agora</button>
       </div>
-      <p className="hint center">FINANCEKR PRO MAX · Galaxy OS 2027–2030 · Fase 1 + 20 Melhorias 👻</p>
+      <p className="hint center">FINANCEKR PRO · Galaxy OS 2027–2030 · Fase 1 + 20 Melhorias 👻</p>
     </section>
   )
 }

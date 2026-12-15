@@ -115,7 +115,7 @@ export function roteiroAudio(curso: CursoCompleto, modulo: ModuloCurso): string 
 
 /** Ebook completo do curso em texto (baixável no app). */
 export function ebookCurso(curso: CursoCompleto): string {
-  const linhas = [`# ${curso.emoji} ${curso.nome}`, '', curso.resumo, '', `Duração: ${curso.semanas} · Grátis · FinanceKR PRO MAX Academy`, '']
+  const linhas = [`# ${curso.emoji} ${curso.nome}`, '', curso.resumo, '', `Duração: ${curso.semanas} · Grátis · FinanceKR PRO Academy`, '']
   for (const m of curso.modulos) {
     linhas.push(`## ${m.emoji} ${m.nome}`, '', m.resumo, '', `Material oficial gratuito: ${m.oficial}`, '')
     m.aulas.forEach((a, i) => {
@@ -123,6 +123,6 @@ export function ebookCurso(curso: CursoCompleto): string {
     })
     linhas.push('---', '')
   }
-  linhas.push('Certificado: só nas plataformas oficiais gratuitas indicadas em cada módulo, conforme as regras delas. Este ebook é material de estudo do FinanceKR PRO MAX.')
+  linhas.push('Certificado: só nas plataformas oficiais gratuitas indicadas em cada módulo, conforme as regras delas. Este ebook é material de estudo do FinanceKR PRO.')
   return linhas.join('\n')
 }

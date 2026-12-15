@@ -6,7 +6,7 @@ import {
 } from './personal'
 import { rotinaAjustada } from './treinos'
 
-describe('KR PERSONAL PRO MAX', () => {
+describe('KR PERSONAL PRO', () => {
   it('foco equilibrado emagrecer + ganhar massa na rotina', () => {
     const r = rotinaAjustada({ diasSemana: 5, minutos: 90, nivel: 'iniciante', desconforto: 'moderado', foco: 'equilibrio', modo: 'academia' })
     expect(r.dias).toHaveLength(5)

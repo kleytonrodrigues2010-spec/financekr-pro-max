@@ -6,7 +6,7 @@ import type { Planning2027 } from './planning2027'
 import type { Carteira } from './carteira'
 
 /**
- * Ponte WhatsApp → FINANCEKR PRO MAX (caixa de entrada na nuvem).
+ * Ponte WhatsApp → FINANCEKR PRO (caixa de entrada na nuvem).
  *
  * Como funciona: a Pipa deposita os lançamentos do WhatsApp na tabela
  * kr_inbox do Supabase (pela função kr_add_entry, com senha secreta da

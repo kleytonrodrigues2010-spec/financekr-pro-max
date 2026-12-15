@@ -1,4 +1,4 @@
-// FINANCEKR PRO MAX — 10 Ideias de Gestão Financeira (aprovadas 13/12/2026)
+// FINANCEKR PRO — 10 Ideias de Gestão Financeira (aprovadas 13/12/2026)
 // Motor puro e testável: tudo calculado dos dados reais do aparelho
 // (lançamentos, contas, caixinhas e Planejamento 2027). Nada inventado.
 import { brl, categoryTotals, monthKey, monthTotals, reserveTotal, totalBalance, type AppData } from './lib'
@@ -119,14 +119,14 @@ export function monthlyReportHtml(data: AppData, planning: Planning2027, month: 
   const rows = data.txs.filter((x) => monthKey(x.date) === month && x.type !== 'transferencia')
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((x) => `<tr><td>${x.date.split('-').reverse().join('/')}</td><td>${esc(x.description)}</td><td>${esc(x.category)}</td><td style="text-align:right;color:${x.type === 'receita' ? '#15803d' : '#b91c1c'}">${x.type === 'receita' ? '+' : '−'} ${brl(x.amountCents)}</td><td>${x.paid ? 'Pago' : 'A pagar'}</td></tr>`).join('')
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>FinanceKR PRO MAX — Relatório ${month}</title>
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>FinanceKR PRO — Relatório ${month}</title>
 <style>body{font-family:Arial,sans-serif;margin:32px;color:#111}h1{color:#4c1d95}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border-bottom:1px solid #ddd;padding:6px;font-size:13px}.cards{display:flex;gap:12px}.card{border:1px solid #ddd;border-radius:10px;padding:12px;flex:1}.card b{font-size:20px}</style></head>
-<body><h1>👻 FinanceKR PRO MAX — Relatório mensal</h1><p>Mês: <b>${month.split('-').reverse().join('/')}</b> · gerado em ${today.split('-').reverse().join('/')} com os dados reais do aparelho.</p>
+<body><h1>👻 FinanceKR PRO — Relatório mensal</h1><p>Mês: <b>${month.split('-').reverse().join('/')}</b> · gerado em ${today.split('-').reverse().join('/')} com os dados reais do aparelho.</p>
 <div class="cards"><div class="card">Receitas<br><b>${brl(t.receitas)}</b></div><div class="card">Despesas<br><b>${brl(t.despesas)}</b></div><div class="card">Saldo do mês<br><b>${brl(t.saldoMes)}</b></div><div class="card">A pagar<br><b>${brl(t.aPagar)}</b></div><div class="card">Reserva nas caixinhas<br><b>${brl(reserveTotal(data.pots))}</b></div></div>
 <h2>Gastos por categoria</h2><table>${cats.map((c) => `<tr><td>${esc(c.category)}</td><td style="text-align:right">${brl(c.cents)}</td></tr>`).join('') || '<tr><td>Sem despesas no mês.</td></tr>'}</table>
 <h2>Próximos vencimentos (30 dias)</h2><table>${radar.slice(0, 15).map((r) => `<tr><td>${r.dueDate.split('-').reverse().join('/')}</td><td>${esc(r.name)}</td><td style="text-align:right">${brl(r.amountCents)}</td></tr>`).join('') || '<tr><td>Nenhum vencimento próximo.</td></tr>'}</table>
 <h2>Lançamentos do mês</h2><table><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th>Status</th></tr>${rows}</table>
-<p><small>FinanceKR PRO MAX · Galaxy OS 2027–2030 · Gasparzinho 👻</small></p>
+<p><small>FinanceKR PRO · Galaxy OS 2027–2030 · Gasparzinho 👻</small></p>
 <script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`
 }
 

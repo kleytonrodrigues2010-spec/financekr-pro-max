@@ -1,4 +1,4 @@
-// KR PERSONAL PRO MAX — motor puro/testável.
+// KR PERSONAL PRO — motor puro/testável.
 // PRIVACIDADE: nenhum dado de saúde/exame do usuário fica neste código
 // público. Histórico, medidas, suplementos e contexto são digitados por ele
 // e salvos só no aparelho (localStorage). Nada aqui prescreve remédio,

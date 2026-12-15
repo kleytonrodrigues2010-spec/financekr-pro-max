@@ -183,8 +183,8 @@ export default function Planning2027({ data, setData, master, planning, setPlann
     const rows = monthEntries.map((e) => `<tr><td>${e.dueDate.split('-').reverse().join('/')}</td><td>${e.name}</td><td>${e.category}</td><td>${KIND_LABEL[e.kind]}</td><td style="text-align:right">${brl(e.amountCents)}</td><td>${STATUS_LABEL[entryStatus(e, today, quitadas.has(e.itemId))]}</td></tr>`).join('')
     const w = window.open('', '_blank')
     if (!w) { notify('Permita pop-up para gerar o PDF.'); return }
-    w.document.write(`<html><head><title>FinanceKR PRO MAX — Planejamento ${monthLabel(month)}</title><style>body{font-family:sans-serif;padding:24px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ccc;padding:6px;text-align:left}</style></head><body>
-      <h1>👑 FinanceKR PRO MAX — Financial Planning 2027</h1><h2>Gestão de Despesas · ${monthLabel(month)}</h2>
+    w.document.write(`<html><head><title>FinanceKR PRO — Planejamento ${monthLabel(month)}</title><style>body{font-family:sans-serif;padding:24px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ccc;padding:6px;text-align:left}</style></head><body>
+      <h1>👑 FinanceKR PRO — Financial Planning 2027</h1><h2>Gestão de Despesas · ${monthLabel(month)}</h2>
       <p>Total: <b>${brl(summary.total)}</b> · Pago: ${brl(summary.paid)} · Pendente: ${brl(summary.pending)} · Reservas: ${brl(summary.reserves)}</p>
       <table><tr><th>Vencimento</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th>Valor</th><th>Status</th></tr>${rows}</table>
       <p>Proprietário: Kleyton Rodrigues · Assistente: Gasparzinho 👻 · De moeda em moeda, construindo patrimônio.</p>

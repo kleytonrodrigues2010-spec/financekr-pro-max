@@ -308,7 +308,7 @@ export function monthReportText(txs: Tx[], month: string, hideBalance: boolean):
   const t = monthTotals(txs, month)
   const cats = categoryTotals(txs, month).slice(0, 5)
   const lines = [
-    `📊 FINANCEKR PRO MAX — resumo de ${month.split('-').reverse().join('/')}`,
+    `📊 FINANCEKR PRO — resumo de ${month.split('-').reverse().join('/')}`,
     `Receitas: ${brl(t.receitas)}`,
     `Despesas: ${brl(t.despesas)} (pagas ${brl(t.despesasPagas)} · a pagar ${brl(t.aPagar)})`,
   ]

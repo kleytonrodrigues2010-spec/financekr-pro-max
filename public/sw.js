@@ -1,11 +1,11 @@
-// FINANCEKR PRO MAX — atualização forçada (2026-12-13)
+// FINANCEKR PRO — atualização forçada (2026-12-13)
 // Problema anterior: cache-first também para o index.html, com o nome do
 // cache nunca mudando (v2). O iPhone abria a versão antiga primeiro e a
 // nova só aparecia numa abertura seguinte — parecia que "não modificou".
 // Agora: navegação/HTML é NETWORK-FIRST (versão nova na hora, cache só
 // como reserva offline); arquivos com hash no nome (assets/*) seguem
 // cache-first, porque o nome muda a cada publicação.
-const CACHE = 'financekr-max-v31-20261215-atualizador-adm-miami'
+const CACHE = 'financekr-max-v32-20261215-renomeado-pro'
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)

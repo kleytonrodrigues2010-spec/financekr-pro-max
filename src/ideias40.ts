@@ -1,4 +1,4 @@
-// FINANCEKR PRO MAX — 40 Ideias novas (aprovadas 14/12/2026)
+// FINANCEKR PRO — 40 Ideias novas (aprovadas 14/12/2026)
 // Motor puro/testável sobre dados reais do aparelho. Nada inventado:
 // preços, taxas e metas são os que ele registra; sem API externa nova.
 import { categoryTotals, monthKey, monthTotals, reserveTotal, totalBalance, type AppData, type Tx } from './lib'

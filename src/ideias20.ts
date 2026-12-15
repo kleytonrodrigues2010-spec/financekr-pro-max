@@ -1,4 +1,4 @@
-// FINANCEKR PRO MAX — 20 Ideias Novas (aprovadas 13/12/2026)
+// FINANCEKR PRO — 20 Ideias Novas (aprovadas 13/12/2026)
 // Motor puro e testável: tudo calculado dos dados reais do aparelho
 // (lançamentos, contas, caixinhas, Planejamento 2027, Master e Gestão).
 // Nada inventado: sem API de loja/banco, comissões e taxas são as que ele

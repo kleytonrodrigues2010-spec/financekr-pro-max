@@ -1,4 +1,4 @@
-// FINANCEKR PRO MAX — Radar CDI dos bancos online (pedido 13/12/2026)
+// FINANCEKR PRO — Radar CDI dos bancos online (pedido 13/12/2026)
 // CDI atual vem da API pública do Banco Central (SGS série 4389, CDI
 // anualizado base 252, % a.a.). A taxa de cada banco (% do CDI do CDB ou
 // da caixinha) é editável e informada pelo Kleyton no app do banco —

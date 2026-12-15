@@ -1,4 +1,4 @@
-// FINANCEKR PRO MAX — Financial Planning 2027 / Gestão de Despesas 2027
+// FINANCEKR PRO — Financial Planning 2027 / Gestão de Despesas 2027
 // Motor puro (testável): cadastro inicial exato, recorrência sem duplicar,
 // parcelas com quitação, status, totais, meta diária e duplicidades.
 
