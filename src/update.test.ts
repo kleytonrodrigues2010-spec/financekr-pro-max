@@ -9,7 +9,7 @@ const css: string = readFileSync(new URL('./styles.css', import.meta.url), 'utf8
 
 describe('atualização forçada — não segurar versão antiga no iPhone', () => {
   it('service worker: cache novo e navegação network-first', () => {
-    expect(sw).toContain("financekr-max-v39-20261216-treinos-gif-anatomico")
+    expect(sw).toContain("financekr-max-v40-20261216-kr-clean-express")
     expect(sw).not.toContain("financekr-max-v2'")
     expect(sw).toContain("event.request.mode === 'navigate'")
     // network-first: fetch vem antes de responder com cache na navegação
