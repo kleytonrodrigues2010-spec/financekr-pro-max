@@ -19,11 +19,16 @@ export interface ConsignadoImport {
 export interface DividaImport extends ConsignadoImport {
   id: string; name: string; category?: string; bank?: string
 }
+export interface ApartamentoImportUnica {
+  obraProgressoPct?: number; obraProgressoData?: string
+  encargos: { date: string; paidCents: number; dueCents?: number }[]
+  evolucaoEstimativa?: { month: string; amountCents: number; minCents: number; maxCents: number; dueDay: number; note?: string }
+}
 export interface ImportacaoUnica {
   carteira: { id: string; saldoCents: number }[]
   pixKeys: Partial<Record<PixAccountId, string>>; pixName?: string; pixCity?: string
   faturas: InvoiceForecastEntry[]; limites: InvoiceCardLimit[]
-  txs: Tx[]; consignado?: ConsignadoImport; dividas: DividaImport[]
+  txs: Tx[]; consignado?: ConsignadoImport; dividas: DividaImport[]; apartamento?: ApartamentoImportUnica
 }
 
 const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
@@ -78,6 +83,31 @@ function cleanConsignado(raw: unknown): ConsignadoImport | undefined {
   return { amountCents: amount, installments, dueDay, startMonth, note: typeof r.note === 'string' ? r.note : undefined }
 }
 
+function cleanApartamento(raw: unknown): ApartamentoImportUnica | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const r = raw as Record<string, unknown>
+  const encargos = Array.isArray(r.encargos) ? (r.encargos as Record<string, unknown>[])
+    .filter((e) => e && isDate(e.date) && typeof e.paidCents === 'number' && e.paidCents > 0)
+    .map((e) => ({ date: e.date as string, paidCents: Math.round(e.paidCents as number),
+      dueCents: typeof e.dueCents === 'number' && e.dueCents > 0 ? Math.round(e.dueCents) : undefined })) : []
+  const ev = (r.evolucaoEstimativa && typeof r.evolucaoEstimativa === 'object')
+    ? r.evolucaoEstimativa as Record<string, unknown> : null
+  const evolucaoEstimativa = ev && typeof ev.month === 'string' && /^\d{4}-\d{2}$/.test(ev.month)
+    && typeof ev.amountCents === 'number' && ev.amountCents > 0
+    ? { month: ev.month, amountCents: Math.round(ev.amountCents),
+        minCents: typeof ev.minCents === 'number' ? Math.round(ev.minCents) : Math.round(ev.amountCents),
+        maxCents: typeof ev.maxCents === 'number' ? Math.round(ev.maxCents) : Math.round(ev.amountCents),
+        dueDay: typeof ev.dueDay === 'number' ? Math.min(31, Math.max(1, Math.round(ev.dueDay))) : 13,
+        note: typeof ev.note === 'string' ? ev.note : undefined }
+    : undefined
+  const pct = typeof r.obraProgressoPct === 'number' && r.obraProgressoPct > 0 && r.obraProgressoPct <= 100
+    ? r.obraProgressoPct : undefined
+  if (!pct && !encargos.length && !evolucaoEstimativa) return undefined
+  return { obraProgressoPct: pct,
+    obraProgressoData: isDate(r.obraProgressoData) ? r.obraProgressoData : undefined,
+    encargos, evolucaoEstimativa }
+}
+
 /** Lê o arquivo combinado. Retorna null se não for o formato combinado. */
 export function parseImportacaoUnica(text: string): ImportacaoUnica | null {
   let parsed: Record<string, unknown>
@@ -95,13 +125,14 @@ export function parseImportacaoUnica(text: string): ImportacaoUnica | null {
   const txs = cleanTxs(parsed.lancamentos ?? parsed.txs)
   const consignado = cleanConsignado(parsed.consignado)
   const dividas = cleanDividas(parsed.dividas)
-  if (!carteira.length && !pix && !faturas.length && !txs.length && !consignado && !dividas.length) return null
-  return { carteira, pixKeys: pix?.keys ?? {}, pixName: pix?.name, pixCity: pix?.city, faturas, limites, txs, consignado, dividas }
+  const apartamento = cleanApartamento(parsed.apartamento)
+  if (!carteira.length && !pix && !faturas.length && !txs.length && !consignado && !dividas.length && !apartamento) return null
+  return { carteira, pixKeys: pix?.keys ?? {}, pixName: pix?.name, pixCity: pix?.city, faturas, limites, txs, consignado, dividas, apartamento }
 }
 
 export interface ImportacaoUnicaResult {
   data: AppData; carteira: Carteira; master: MasterData; planning: Planning2027
-  resumo: { saldos: number; pix: number; faturas: number; lancamentosNovos: number; lancamentosIgnorados: number; consignadoAtualizado: boolean; dividas: number }
+  resumo: { saldos: number; pix: number; faturas: number; lancamentosNovos: number; lancamentosIgnorados: number; consignadoAtualizado: boolean; dividas: number; apartamentoAtualizado: boolean }
 }
 
 /** Aplica tudo de uma vez, sem duplicar (reimportar o mesmo arquivo = nada muda). */
@@ -125,7 +156,7 @@ export function applyImportacaoUnica(
   for (const e of imp.faturas) faturasMap.set(`${e.card}|${e.month}`, e)
   const limitesMap = new Map(atual.master.taskline.invoiceLimits.map((l) => [l.card, l]))
   for (const l of imp.limites) limitesMap.set(l.card, l)
-  const master: MasterData = {
+  let master: MasterData = {
     ...atual.master,
     ideiasNovas: {
       ...atual.master.ideiasNovas,
@@ -138,6 +169,27 @@ export function applyImportacaoUnica(
       invoiceForecast: normalizeInvoiceForecast([...faturasMap.values()]),
       invoiceLimits: normalizeInvoiceLimits([...limitesMap.values()]),
     },
+  }
+
+  // Apartamento: progresso da obra + encargos pagos (merge por data, sem duplicar)
+  if (imp.apartamento) {
+    const ap = imp.apartamento
+    const hist = new Map(master.financing.jurosObraHistorico.map((h) => [h.date, h]))
+    for (const e of ap.encargos) {
+      const prev = hist.get(e.date)
+      hist.set(e.date, { date: e.date, dueCents: e.dueCents ?? prev?.dueCents ?? e.paidCents, paidCents: e.paidCents })
+    }
+    const historico = [...hist.values()].sort((a, b) => a.date.localeCompare(b.date))
+    const ultimo = historico[historico.length - 1]
+    master = { ...master, financing: { ...master.financing,
+      obraProgressoPct: ap.obraProgressoPct ?? master.financing.obraProgressoPct,
+      jurosObraHistorico: historico,
+      jurosObraAtualCents: ultimo ? ultimo.paidCents : master.financing.jurosObraAtualCents,
+      jurosObraData: ultimo ? ultimo.date : master.financing.jurosObraData,
+      fluxoIncc: master.financing.fluxoIncc ? { ...master.financing.fluxoIncc,
+        obraProgressoPct: ap.obraProgressoPct ?? master.financing.fluxoIncc.obraProgressoPct,
+        obraProgressoData: ap.obraProgressoData || master.financing.fluxoIncc.obraProgressoData } : master.financing.fluxoIncc,
+    } }
   }
 
   // Consignado: atualiza o item existente do Planejamento 2027, sem duplicar
@@ -182,12 +234,27 @@ export function applyImportacaoUnica(
     planning = { ...planning, items, entries: [...outras, ...geradas].sort((a, b) => a.dueDate.localeCompare(b.dueDate)) }
   }
 
+  // Evolução de obra: estimativa editável do mês (faixa na nota), sem duplicar
+  const ev = imp.apartamento?.evolucaoEstimativa
+  if (ev) {
+    const nota = ev.note || `Estimativa editável entre R$ ${(ev.minCents / 100).toFixed(2).replace('.', ',')} e R$ ${(ev.maxCents / 100).toFixed(2).replace('.', ',')} — confirmar no boleto da Caixa.`
+    const existe = planning.items.some((i) => i.id === 'p27-evolucao-obra')
+    const items = existe
+      ? planning.items.map((i) => i.id === 'p27-evolucao-obra'
+        ? { ...i, kind: 'editavel' as const, amountCents: ev.amountCents, dueDay: ev.dueDay, note: nota, stopped: false } : i)
+      : [...planning.items, { id: 'p27-evolucao-obra', name: 'Evolução de obra', category: 'Apartamento',
+          kind: 'editavel' as const, amountCents: ev.amountCents, dueDay: ev.dueDay, startMonth: ev.month, note: nota }]
+    const entries = planning.entries.map((e) => e.id === `p27-evolucao-obra-${ev.month}` && !e.paid
+      ? { ...e, amountCents: ev.amountCents, kind: 'editavel' as const, needsConfirm: true, note: nota } : e)
+    planning = { ...planning, items, entries }
+  }
+
   return {
     data, carteira, master, planning,
     resumo: {
       saldos: mudancas.length, pix: Object.keys(imp.pixKeys).length, faturas: imp.faturas.length,
       lancamentosNovos: novos.length, lancamentosIgnorados: imp.txs.length - novos.length,
-      consignadoAtualizado, dividas: imp.dividas.length,
+      consignadoAtualizado, dividas: imp.dividas.length, apartamentoAtualizado: Boolean(imp.apartamento),
     },
   }
 }

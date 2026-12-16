@@ -55,7 +55,7 @@ export default function Melhorias({ data, setData, extras, setExtras, themeId, s
       if (!imp) { notify('Esse arquivo não é a importação única privada. Nada foi alterado.'); return }
       const r = applyImportacaoUnica({ data, carteira, master, planning }, imp, todayISO(), uid)
       setData(r.data); setCarteira(r.carteira); setMaster(r.master); setPlanning(r.planning)
-      const msg = `✅ Importação única salva neste aparelho: ${r.resumo.saldos} saldo(s) da carteira, ${r.resumo.pix} chave(s) Pix, ${r.resumo.faturas} fatura(s), ${r.resumo.lancamentosNovos} lançamento(s) novo(s)${r.resumo.lancamentosIgnorados ? ` (${r.resumo.lancamentosIgnorados} já existia(m), sem duplicar)` : ''}${r.resumo.consignadoAtualizado ? ', consignado CLT atualizado' : ''}${r.resumo.dividas ? `, ${r.resumo.dividas} dívida(s) parcelada(s) no Planejamento 2027` : ''}.`
+      const msg = `✅ Importação única salva neste aparelho: ${r.resumo.saldos} saldo(s) da carteira, ${r.resumo.pix} chave(s) Pix, ${r.resumo.faturas} fatura(s), ${r.resumo.lancamentosNovos} lançamento(s) novo(s)${r.resumo.lancamentosIgnorados ? ` (${r.resumo.lancamentosIgnorados} já existia(m), sem duplicar)` : ''}${r.resumo.consignadoAtualizado ? ', consignado CLT atualizado' : ''}${r.resumo.dividas ? `, ${r.resumo.dividas} dívida(s) parcelada(s) no Planejamento 2027` : ''}${r.resumo.apartamentoAtualizado ? ', obra/evolução atualizadas' : ''}.`
       setUnicaResumo(msg); notify(msg)
     } catch { notify('Não consegui ler esse arquivo. Nada foi alterado.') }
   }

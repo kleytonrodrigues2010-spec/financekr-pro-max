@@ -9,8 +9,8 @@ const tx = (p: Partial<Tx>): Tx => ({ id: '1', type: 'despesa', description: 'In
 const data: AppData = { accounts: [{ id: 'a', name: 'Conta', kind: 'corrente', balanceCents: 50000, color: '#fff' }], txs: [tx({})], pots: [] }
 
 describe('atualizador + adm + miami', () => {
-  it('versão v33 e cache batem', () => {
-    expect(APP_VERSION).toContain('v33')
+  it('versão v34 e cache batem', () => {
+    expect(APP_VERSION).toContain('v34')
     expect(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')).toContain(APP_VERSION)
   })
   it('normalizeAdm protege foto inválida e completa padrões', () => {
