@@ -4,10 +4,11 @@
 import type { AppData, Tx } from './lib'
 import { monthKey, monthTotals, todayISO, totalBalance, reserveTotal } from './lib'
 
-export const APP_VERSION = 'v40-20261216-kr-clean-express'
-export const APP_VERSION_LABEL = '16/12/2026 · KR Clean Express: pedidos, agenda e orçamento'
+export const APP_VERSION = 'v41-20261216-kr-clean-tutorial-humano'
+export const APP_VERSION_LABEL = '16/12/2026 · Tutorial KR Clean com voz humana'
 
 export const CHANGELOG: { version: string; items: string[] }[] = [
+  { version: 'v41 · 16/12/2026', items: ['🎬 Tutorial do KR Clean dentro do app, com voz natural humana e passo a passo','📲 Enviar o tutorial no WhatsApp escolhendo a pessoa'] },
   { version: 'v40 · 16/12/2026', items: ['🧹 KR Clean Express no menu: pedidos, agenda de folgas, orçamento com PDF e WhatsApp escolhendo a pessoa','💰 Recebi vira receita Trabalho Autônomo uma vez · ⭐ avaliações','🔐 Conexão segura por proxy privado — segredo do site nunca fica no app'] },
   { version: 'v39 · 16/12/2026', items: ['🏋️ Treinos agora com GIF anatômico: corpo cinza, movimento animado e músculo trabalhado em vermelho em cada exercício'] },
   { version: 'v38 · 16/12/2026', items: ['📅 Treinos: calendário mensal com foto do dia e retrospectiva','🏋️ Exercício com séries, reps e kg editáveis + gráfico de progresso','🔥 Desafios/clubes locais, troféus e compartilhar'] },

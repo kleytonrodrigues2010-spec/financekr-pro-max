@@ -32,7 +32,8 @@ export default function KrClean({ data, setData, master, setMaster, notify }: {
   notify: (m: string) => void
 }) {
   const state: KrCleanState = master.krclean
-  const [tab, setTab] = useState<'pedidos' | 'agenda' | 'orcamento' | 'avaliacoes' | 'conexao'>('pedidos')
+  const [tab, setTab] = useState<'pedidos' | 'agenda' | 'orcamento' | 'avaliacoes' | 'tutorial' | 'conexao'>('pedidos')
+  const [tutorialVideo, setTutorialVideo] = useState('')
   const [selectedId, setSelectedId] = useState('')
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({ client: '', phone: '', address: '', date: todayISO(), start: '08:00', type: 'completa', notes: '' })
@@ -176,7 +177,7 @@ export default function KrClean({ data, setData, master, setMaster, notify }: {
         <div className="row">
           <button className="primary" disabled={busy} onClick={() => void sync()}>{busy ? 'Sincronizando…' : '🔄 Puxar pedidos do site'}</button>
           <a href={KR_CLEAN_SITE} target="_blank" rel="noreferrer"><button>🌐 Site do cliente</button></a>
-          <a href={KR_CLEAN_TUTORIAL} target="_blank" rel="noreferrer"><button>🎬 Tutorial</button></a>
+          <button onClick={() => setTab('tutorial')}>🎬 Tutorial</button>
         </div>
         {state.lastSync && <p className="hint">Última sincronização: {new Date(state.lastSync).toLocaleString('pt-BR')}</p>}
       </div>
@@ -189,7 +190,7 @@ export default function KrClean({ data, setData, master, setMaster, notify }: {
       </div>
 
       <div className="row" style={{ flexWrap: 'wrap' }}>
-        {([['pedidos', '🆕 Pedidos'], ['agenda', '📅 Agenda'], ['orcamento', '💬 Orçamento'], ['avaliacoes', '⭐ Avaliações'], ['conexao', '🔐 Conexão segura']] as const).map(([id, label]) => (
+        {([['pedidos', '🆕 Pedidos'], ['agenda', '📅 Agenda'], ['orcamento', '💬 Orçamento'], ['avaliacoes', '⭐ Avaliações'], ['tutorial', '🎬 Tutorial'], ['conexao', '🔐 Conexão segura']] as const).map(([id, label]) => (
           <button key={id} className={tab === id ? 'primary' : ''} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
@@ -327,6 +328,30 @@ export default function KrClean({ data, setData, master, setMaster, notify }: {
             </div>
           ))}
           {state.orders.length === 0 && <p className="empty">Nenhum atendimento ainda.</p>}
+        </div>
+      )}
+
+
+      {tab === 'tutorial' && (
+        <div className="card">
+          <h3>🎬 Tutorial — como o cliente pede a limpeza</h3>
+          <p className="hint">Vídeo curto com voz natural, explicando do jeitinho que a pessoa faz no site.</p>
+          {tutorialVideo
+            ? <video src={tutorialVideo} controls playsInline preload="metadata" style={{ width: '100%', maxWidth: 420, display: 'block', margin: '0 auto', borderRadius: 16 }} />
+            : <button className="primary big" onClick={() => void import('./tutorialVideo').then((m) => setTutorialVideo(m.KR_CLEAN_TUTORIAL_VIDEO))}>▶️ Assistir ao tutorial</button>}
+          <h4>Passo a passo</h4>
+          <ol>
+            <li>Escolher um dia livre no calendário.</li>
+            <li>Preencher nome, WhatsApp e endereço da limpeza.</li>
+            <li>Contar o tipo de imóvel, o tipo de limpeza e o tamanho dos ambientes.</li>
+            <li>Marcar os cômodos e extras com os botões + e −.</li>
+            <li>Conferir os detalhes, aceitar as regras e enviar o pedido de orçamento.</li>
+            <li>Aguardar o orçamento no WhatsApp e aprovar ou recusar, sem compromisso.</li>
+          </ol>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <button className="primary" onClick={() => window.open(krWhatsAppPicker(`Oi! Pra pedir sua limpeza é bem rapidinho 😊\n1) Escolhe um dia livre\n2) Coloca nome, WhatsApp e endereço\n3) Marca os cômodos e extras\n4) Envia o pedido\nAí eu te mando o orçamento aqui no WhatsApp, sem compromisso: ${KR_CLEAN_SITE}`), '_blank', 'noopener,noreferrer')}>📲 Enviar tutorial no WhatsApp (escolher pessoa)</button>
+            <a href={KR_CLEAN_TUTORIAL} target="_blank" rel="noreferrer"><button>🌐 Tutorial no site</button></a>
+          </div>
         </div>
       )}
 
