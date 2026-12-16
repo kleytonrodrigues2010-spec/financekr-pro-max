@@ -8,7 +8,7 @@ import { formatDuration, searchCacheKey, searchYoutube, youtubeEmbedUrl, youtube
 
 // 🏋️ Treino da semana Seg–Sex (peito+tríceps, costas+bíceps, pernas,
 // ombro+abdômen, braços) — séries das imagens do Kleyton, linguagem de
-// iniciante, figurinha animada em SVG desenhada no app (sem imagem externa),
+// iniciante, GIF anatômico animado em SVG desenhado no app (sem imagem externa),
 // vídeo do YouTube incorporado por busca e ajuste pela dor no joelho (0–10):
 // na quarta, dor moderada troca o que força o joelho e dor alta vira
 // recuperação leve. Para usar: importar e renderizar <TreinoSemana />.
@@ -21,24 +21,26 @@ function hojeISO(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// ─── 🎨 Figurinha animada (SVG + SMIL/CSS, sem imagem externa) ──────────────
+// ─── 🎨 GIF anatômico animado (SVG + SMIL, sem imagem externa) ───────────
+// Igual à referência: corpo cinza, equipamento escuro, músculo em vermelho
+// e miniatura do movimento no círculo do canto.
 
-const EQUIP = { stroke: 'var(--accent, #00c853)' } as const
-const EQUIP_FILL = { fill: 'var(--accent, #00c853)' } as const
+const EQUIP = { stroke: '#20242a' } as const
+const EQUIP_FILL = { fill: '#20242a' } as const
 
-function L({ x1, y1, x2, y2, w = 5, equip, opacity, dash }: {
+function L({ x1, y1, x2, y2, w = 7, equip, opacity, dash }: {
   x1: number; y1: number; x2: number; y2: number; w?: number; equip?: boolean; opacity?: number; dash?: string
 }) {
   return <line x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={w} strokeLinecap="round"
-    stroke={equip ? undefined : 'currentColor'} style={equip ? EQUIP : undefined}
+    stroke={equip ? undefined : '#8f979f'} style={equip ? EQUIP : undefined}
     opacity={opacity} strokeDasharray={dash} />
 }
 
 function Cabeca({ x, y, r = 7 }: { x: number; y: number; r?: number }) {
   return (
     <g>
-      <circle cx={x} cy={y} r={r} fill="none" stroke="currentColor" strokeWidth={3.5} />
-      <circle cx={x + r * 0.35} cy={y - 1} r={1.4} fill="currentColor" />
+      <circle cx={x} cy={y} r={r} fill="#c7ccd1" stroke="#8f979f" strokeWidth={2.5} />
+      <circle cx={x + r * 0.35} cy={y - 1} r={1.4} fill="#555c63" />
     </g>
   )
 }
@@ -620,6 +622,34 @@ function pose(movimento: Movimento): ReactNode {
   }
 }
 
+
+/** Músculo trabalhado em vermelho, igual ao GIF de referência. */
+function MusculoVermelho({ movimento }: { movimento: Movimento }) {
+  const vermelho = { fill: '#e5482e' } as const
+  const claro = { stroke: '#ff8a70' } as const
+  const grupo = (cx: number, cy: number, rx: number, ry: number, rot = 0) => (
+    <g transform={`rotate(${rot} ${cx} ${cy})`} opacity={0.94}>
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} style={vermelho} />
+      <path d={`M ${cx - rx * 0.65} ${cy} Q ${cx} ${cy - ry * 0.55} ${cx + rx * 0.65} ${cy}`} fill="none" strokeWidth={1.6} style={claro} />
+      <path d={`M ${cx - rx * 0.55} ${cy + ry * 0.35} Q ${cx} ${cy - ry * 0.1} ${cx + rx * 0.55} ${cy + ry * 0.35}`} fill="none" strokeWidth={1.3} style={claro} />
+    </g>
+  )
+  switch (movimento) {
+    case 'supino-reto': case 'supino-inclinado': case 'crucifixo': return grupo(42, 48, 14, 8, -8)
+    case 'triceps-corda': case 'triceps-pulley': case 'triceps-testa': case 'triceps-frances': case 'mergulho-banco': case 'paralelas': return grupo(57, 37, 6, 11, 18)
+    case 'puxada': return <>{grupo(48, 43, 13, 17)}{grupo(38, 34, 6, 9, -24)}{grupo(59, 34, 6, 9, 24)}</>
+    case 'remada-baixa': case 'remada-unilateral': return grupo(48, 42, 13, 15, 8)
+    case 'rosca-direta': case 'rosca-martelo': case 'rosca-inversa': case 'rosca-alternada': case 'rosca-scott': case 'rosca-concentrada': return grupo(57, 37, 6, 10, -14)
+    case 'agachamento': case 'agachamento-cadeira': case 'mini-agachamento-parede': case 'leg-press': case 'cadeira-extensora': case 'extensao-sentado': case 'isometria-quadriceps': return <>{grupo(52, 63, 13, 8, 18)}{grupo(68, 63, 11, 7, -14)}</>
+    case 'mesa-flexora': case 'stiff': case 'elevacao-perna-reta': return grupo(70, 58, 13, 7, -18)
+    case 'panturrilha': case 'panturrilha-sentado': return <>{grupo(47, 70, 5, 9)}{grupo(62, 70, 5, 9)}</>
+    case 'desenvolvimento': case 'elevacao-lateral': case 'crucifixo-inverso': return <>{grupo(43, 29, 8, 6)}{grupo(62, 29, 8, 6)}</>
+    case 'abdominal-polia': case 'elevacao-pernas': case 'prancha': return grupo(57, 47, 10, 13)
+    case 'ponte-gluteo': case 'abducao-quadril': return grupo(58, 64, 12, 8, -12)
+    default: return grupo(54, 42, 11, 13)
+  }
+}
+
 export function FigurinhaTreino({ movimento, nome }: { movimento: Movimento; nome: string }) {
   const ref = useRef<SVGSVGElement>(null)
   useEffect(() => {
@@ -628,9 +658,17 @@ export function FigurinhaTreino({ movimento, nome }: { movimento: Movimento; nom
   }, [])
   return (
     <svg ref={ref} className="ts-fig" viewBox="0 0 120 92" role="img"
-      aria-label={`Figurinha animada mostrando o movimento: ${nome}`}>
+      aria-label={`GIF anatômico animado mostrando o movimento e o músculo em vermelho: ${nome}`}>
+      <rect x={1} y={1} width={118} height={90} rx={10} fill="#f7f7f5" />
       <line x1={6} y1={84} x2={114} y2={84} strokeWidth={3} strokeLinecap="round" opacity={0.35} style={EQUIP} />
       {pose(movimento)}
+      <MusculoVermelho movimento={movimento} />
+      <circle cx={18} cy={18} r={15} fill="#ffffff" stroke="#20242a" strokeWidth={2} />
+      <clipPath id="kr-gif-mini"><circle cx={18} cy={18} r={13.5} /></clipPath>
+      <g clipPath="url(#kr-gif-mini)" transform="translate(3 7) scale(0.25)">
+        {pose(movimento)}
+        <MusculoVermelho movimento={movimento} />
+      </g>
     </svg>
   )
 }
@@ -725,7 +763,7 @@ export default function TreinoSemana({ notify }: { notify?: (m: string) => void 
   return (
     <div className="card">
       <style>{`
-        .ts-fig{width:104px;height:80px;flex:0 0 auto;color:var(--text,#eee)}
+        .ts-fig{width:118px;height:91px;flex:0 0 auto;border-radius:10px;background:#f7f7f5}
         .ts-ex{display:flex;gap:12px;border-top:1px solid rgba(128,128,128,.25);padding:12px 0;flex-wrap:wrap}
         .ts-figbox{border:1.5px solid color-mix(in srgb,var(--accent,#00c853) 45%,transparent);border-radius:14px;
           padding:4px;background:color-mix(in srgb,var(--accent,#00c853) 8%,transparent)}
@@ -740,7 +778,7 @@ export default function TreinoSemana({ notify }: { notify?: (m: string) => void 
       <h3>🏋️ Treino da semana — Seg a Sex</h3>
       <p className="hint">
         Seg peito+tríceps · Ter costas+bíceps · Qua pernas · Qui ombro+abdômen · Sex braços.
-        Cada exercício tem figurinha animada do movimento, vídeo e séries para marcar. 🌱 Feito para iniciante: peso leve e técnica primeiro.
+        Cada exercício tem GIF anatômico com o músculo em vermelho, vídeo e séries para marcar. 🌱 Feito para iniciante: peso leve e técnica primeiro.
       </p>
       {!hoje && <p className="hint">😴 Hoje é fim de semana: descanso também é treino. Mostrando a segunda para você se preparar.</p>}
 
