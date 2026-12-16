@@ -228,3 +228,16 @@ export const LIBRAS: Record<string, string> = {
   U: '✌️ dois dedos juntos pra cima', V: '✌️ dois dedos em V', W: '🖖 três dedos pra cima', X: '☝️ indicador dobrado em gancho',
   Y: '🤙 polegar e mindinho abertos', Z: '☝️ indicador desenhando Z',
 }
+
+
+export function weatherCodeLabel(code: number): string {
+  if (code === 0) return '☀️ Céu limpo'
+  if ([1, 2].includes(code)) return '🌤️ Poucas nuvens'
+  if (code === 3) return '☁️ Nublado'
+  if ([45, 48].includes(code)) return '🌫️ Neblina'
+  if ([51, 53, 55, 56, 57].includes(code)) return '🌦️ Garoa'
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return '🌧️ Chuva'
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return '❄️ Neve'
+  if ([95, 96, 99].includes(code)) return '⛈️ Tempestade'
+  return '🌦️ Tempo agora'
+}

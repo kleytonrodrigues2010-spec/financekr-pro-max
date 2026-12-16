@@ -4,10 +4,11 @@
 import type { AppData, Tx } from './lib'
 import { monthKey, monthTotals, todayISO, totalBalance, reserveTotal } from './lib'
 
-export const APP_VERSION = 'v34-20261216-obra-saldos'
-export const APP_VERSION_LABEL = '16/12/2026 · Obra e saldos atualizados'
+export const APP_VERSION = 'v35-20261216-clima-localizacao'
+export const APP_VERSION_LABEL = '16/12/2026 · Clima da sua localização'
 
 export const CHANGELOG: { version: string; items: string[] }[] = [
+  { version: 'v35 · 16/12/2026', items: ['🌦️ Clima em tempo real do bairro/cidade onde você está, com sensação térmica e botão atualizar'] },
   { version: 'v34 · 16/12/2026', items: ['🏗️ Obra, evolução de janeiro editável e saldos na importação privada, sem duplicar'] },
   { version: 'v33 · 15/12/2026', items: ['💳 Dívidas parceladas na importação privada, sem duplicar'] },
   { version: 'v32 · 15/12/2026', items: ['✨ Nome novo: FINANCEKR PRO (saiu o MAX)', '💾 Suas funções e dados continuam os mesmos'] },

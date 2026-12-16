@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TOOLS, analyzeIngredients, convertUnit, daysBetween, fakeNewsScore, fixText, haversineKm, moonPhase, splitBill, strongPassword, wordStats } from './ferramentas'
+import { TOOLS, analyzeIngredients, convertUnit, daysBetween, fakeNewsScore, fixText, haversineKm, moonPhase, splitBill, strongPassword, weatherCodeLabel, wordStats } from './ferramentas'
 
 describe('ferramentas KR', () => {
   it('catálogo: ferramentas das imagens + 10 novas', () => {
@@ -29,5 +29,8 @@ describe('ferramentas KR', () => {
     expect(daysBetween('2026-12-15', '2026-12-25')).toBe(10)
     expect(wordStats('um dois três.').words).toBe(3)
     expect(strongPassword(16, () => 0)).toHaveLength(16)
+    expect(weatherCodeLabel(0)).toContain('Céu limpo')
+    expect(weatherCodeLabel(61)).toContain('Chuva')
+    expect(weatherCodeLabel(95)).toContain('Tempestade')
   })
 })

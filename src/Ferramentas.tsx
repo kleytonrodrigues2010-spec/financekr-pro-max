@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { brl, parseMoney, uid } from './lib'
 import { qrMatrix } from './pixqr'
+import { captureCurrentPlace } from './local'
 import {
   CAPITALS, ENEM, INVENTIONS, LIBRAS, PHRASES, QUIZ, QUOTES, SCIENTISTS, TOOLS, UNITS,
   analyzeIngredients, convertUnit, daysBetween, fakeNewsScore, fixText, haversineKm,
-  moonPhase, splitBill, strongPassword, wordStats, type ToolDef,
+  moonPhase, splitBill, strongPassword, weatherCodeLabel, wordStats, type ToolDef,
 } from './ferramentas'
 
 const KEY = 'financekr-ferramentas-v1'
@@ -102,7 +103,7 @@ function ToolPanel({ id, saved, save, notify }: { id: string; saved: Saved; save
         return d.erro ? 'CEP não encontrado.' : `📍 ${d.logradouro || '—'}, ${d.bairro || '—'} · ${d.localidade}/${d.uf}`
       })}>Buscar endereço</button>{out && <p>{out}</p>}
     </div>)
-    case 'clima': case 'sollua': return <Weather sunMoon={id === 'sollua'} run={run} out={out} busy={busy} a={a} setA={setA} />
+    case 'clima': case 'sollua': return <Weather sunMoon={id === 'sollua'} />
     case 'moedas': return (<div>
       <label>Valor em R$<input inputMode="decimal" value={a} onChange={(e) => setA(e.target.value)} placeholder="100" /></label>
       <label>Moeda<select value={b || 'USD'} onChange={(e) => setB(e.target.value)}>
@@ -372,21 +373,69 @@ function ToolPanel({ id, saved, save, notify }: { id: string; saved: Saved; save
   }
 }
 
-function Weather({ sunMoon, run, out, busy, a, setA }: any) {
+function Weather({ sunMoon }: { sunMoon: boolean }) {
   const moon = moonPhase()
+  const [city, setCity] = useState('São Paulo')
+  const [busy, setBusy] = useState(false)
+  const [place, setPlace] = useState('')
+  const [result, setResult] = useState('')
+  const [error, setError] = useState('')
+
+  const loadWeather = async (lat: number, lng: number, label: string) => {
+    const d = await fetchJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=auto&forecast_days=4`)
+    const days = d.daily.time.map((t: string, i: number) =>
+      `${t.split('-').reverse().slice(0, 2).join('/')}: ${Math.round(d.daily.temperature_2m_min[i])}° a ${Math.round(d.daily.temperature_2m_max[i])}° · chuva ${d.daily.precipitation_probability_max[i] ?? 0}%`).join('\n')
+    const rainNow = Number(d.current.precipitation || 0)
+    const updated = typeof d.current.time === 'string' ? d.current.time.slice(11, 16) : ''
+    setPlace(label)
+    setResult(`${weatherCodeLabel(Number(d.current.weather_code))}\n🌡️ Agora: ${Math.round(d.current.temperature_2m)}°C\n🥵 Sensação térmica: ${Math.round(d.current.apparent_temperature)}°C\n💧 Umidade: ${Math.round(d.current.relative_humidity_2m)}%\n🌧️ Chuva agora: ${rainNow > 0 ? `${rainNow.toLocaleString('pt-BR')} mm` : 'sem chuva neste momento'} · chance hoje ${d.daily.precipitation_probability_max[0] ?? 0}%${updated ? `\n🕐 Atualizado às ${updated}` : ''}\n🌅 Nascer do sol ${d.daily.sunrise[0].slice(11, 16)} · 🌇 pôr do sol ${d.daily.sunset[0].slice(11, 16)}\n${days}`)
+  }
+
+  const updateLocation = async () => {
+    setBusy(true); setError('')
+    try {
+      const here = await captureCurrentPlace()
+      if (!here?.lat || !here.lng) {
+        setError('📍 Não consegui pegar sua localização. Permita a localização do FINANCEKR PRO no iPhone ou busque pela cidade abaixo.')
+        return
+      }
+      await loadWeather(here.lat, here.lng, here.label)
+    } catch {
+      setError('⚠️ Não consegui atualizar o clima agora. Confira a internet e toque em atualizar de novo.')
+    } finally { setBusy(false) }
+  }
+
+  useEffect(() => {
+    if (!sunMoon) void updateLocation()
+    // Só ao abrir a tela do Clima; sem rastreamento contínuo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sunMoon])
+
+  const searchCity = async () => {
+    setBusy(true); setError('')
+    try {
+      const g = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?name=${enc(city || 'São Paulo')}&count=1&language=pt`)
+      if (!g.results?.length) { setError('Cidade não encontrada.'); return }
+      const c = g.results[0]
+      await loadWeather(c.latitude, c.longitude, [c.name, c.admin1].filter(Boolean).join(' · '))
+    } catch {
+      setError('⚠️ Não consegui buscar essa cidade agora.')
+    } finally { setBusy(false) }
+  }
+
   return (<div>
     {sunMoon && <p>{moon.emoji} <b>{moon.name}</b> · {moon.illum}% iluminada · {moon.age} dias</p>}
-    <label>Cidade<input value={a} onChange={(e: any) => setA(e.target.value)} placeholder="São Paulo" /></label>
-    <button className="primary big" disabled={busy} onClick={() => run(async () => {
-      const g = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?name=${enc(a || 'São Paulo')}&count=1&language=pt`)
-      if (!g.results?.length) return 'Cidade não encontrada.'
-      const c = g.results[0]
-      const d = await fetchJson(`https://api.open-meteo.com/v1/forecast?latitude=${c.latitude}&longitude=${c.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=auto&forecast_days=4`)
-      const days = d.daily.time.map((t: string, i: number) =>
-        `${t.split('-').reverse().slice(0, 2).join('/')}: ${Math.round(d.daily.temperature_2m_min[i])}° a ${Math.round(d.daily.temperature_2m_max[i])}° · chuva ${d.daily.precipitation_probability_max[i] ?? 0}%`).join('\n')
-      return `🌦️ ${c.name}: agora ${Math.round(d.current.temperature_2m)}° (sensação ${Math.round(d.current.apparent_temperature)}°, umidade ${d.current.relative_humidity_2m}%)\n🌅 Nascer do sol ${d.daily.sunrise[0].slice(11, 16)} · 🌇 pôr do sol ${d.daily.sunset[0].slice(11, 16)}\n${days}`
-    })}>{sunMoon ? '🌅 Ver sol de hoje' : '🌦️ Ver clima'}</button>
-    {out && <p style={{ whiteSpace: 'pre-line' }}>{out}</p>}
+    {!sunMoon && <>
+      <p className="hint">📍 Ao abrir, ele pega sua localização uma vez e mostra o bairro/cidade onde você está. Sem rastreamento contínuo.</p>
+      <button className="primary big" disabled={busy} onClick={() => void updateLocation()}>
+        {busy ? '📍 Atualizando localização e clima…' : '🔄 Atualizar minha localização e clima'}
+      </button>
+    </>}
+    {place && <p style={{ fontSize: 20 }}><b>📍 {place}</b></p>}
+    {error && <p>{error}</p>}
+    {result && <p style={{ whiteSpace: 'pre-line', fontSize: 18, lineHeight: 1.55 }}>{result}</p>}
+    <label>{sunMoon ? 'Cidade' : 'Ou buscar outra cidade'}<input value={city} onChange={(e) => setCity(e.target.value)} placeholder="São Paulo" /></label>
+    <button className="primary big" disabled={busy} onClick={() => void searchCity()}>{sunMoon ? '🌅 Ver sol de hoje' : '🌦️ Ver clima dessa cidade'}</button>
   </div>)
 }
 

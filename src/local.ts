@@ -74,6 +74,31 @@ async function fetchJson(url: string, timeoutMs = 7000): Promise<Record<string, 
   } catch { return null }
 }
 
+export function neighborhoodLabelFromNominatim(j: Record<string, unknown> | null | undefined): string {
+  if (!j) return ''
+  const a = (j.address && typeof j.address === 'object' ? j.address : {}) as Record<string, unknown>
+  const s = (k: string) => (typeof a[k] === 'string' ? (a[k] as string).trim() : '')
+  const bairro = s('neighbourhood') || s('quarter')
+  const distrito = s('suburb') || s('city_district')
+  const cidade = s('city') || s('town') || s('municipality') || s('village')
+  const ufRaw = s('state_code') || s('state')
+  const uf = /^BR-[A-Z]{2}$/.test(ufRaw) ? ufRaw.replace(/^BR-/, '') : ufRaw
+  const partes = [bairro, distrito !== bairro ? distrito : '', cidade, uf].filter(Boolean)
+  return [...new Set(partes)].join(' · ')
+}
+
+async function reverseNeighborhood(lat: number, lng: number): Promise<string> {
+  const osm = await fetchJson(
+    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1&accept-language=pt-BR`,
+  )
+  const fromOsm = neighborhoodLabelFromNominatim(osm)
+  if (fromOsm) return fromOsm
+  const bdc = await fetchJson(
+    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=pt`,
+  )
+  return placeLabelFromGeocode(bdc)
+}
+
 async function reverseAddress(lat: number, lng: number): Promise<string> {
   const osm = await fetchJson(
     `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=pt-BR`,
@@ -91,6 +116,28 @@ async function reverseAddress(lat: number, lng: number): Promise<string> {
  * (posição nova, sem cache de minutos atrás). Retorna null se não houver
  * permissão/suporte — o lançamento salva igual, com endereço na mão.
  */
+export function captureCurrentPlace(): Promise<TxPlace | null> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = round4(pos.coords.latitude)
+        const lng = round4(pos.coords.longitude)
+        const name = await reverseNeighborhood(lat, lng)
+        resolve({
+          label: name || 'Sua localização atual',
+          lat, lng,
+          accuracyM: Math.round(pos.coords.accuracy || 0) || undefined,
+          source: 'gps',
+          capturedAt: new Date().toISOString(),
+        })
+      },
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
+    )
+  })
+}
+
 export function capturePlace(): Promise<TxPlace | null> {
   if (!placeAutoEnabled()) return Promise.resolve(null)
   if (typeof navigator === 'undefined' || !navigator.geolocation) return Promise.resolve(null)

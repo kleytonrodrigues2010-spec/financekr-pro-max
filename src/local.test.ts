@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expenseDetailLines, freshTxsForPlace, placeLabelFromGeocode, placeLabelFromNominatim, placeLine } from './local'
+import { expenseDetailLines, freshTxsForPlace, neighborhoodLabelFromNominatim, placeLabelFromGeocode, placeLabelFromNominatim, placeLine } from './local'
 
 describe('local automático do lançamento', () => {
   it('monta nome do lugar bairro · cidade · UF', () => {
@@ -7,6 +7,16 @@ describe('local automático do lançamento', () => {
       .toBe('Sapopemba · São Paulo · SP')
     expect(placeLabelFromGeocode({ city: 'São Paulo', principalSubdivision: 'São Paulo' })).toBe('São Paulo · São Paulo')
     expect(placeLabelFromGeocode(null)).toBe('')
+  })
+
+  it('clima mostra bairro · cidade · UF sem rua', () => {
+    expect(neighborhoodLabelFromNominatim({ address: {
+      road: 'Rua Exemplo', neighbourhood: 'Fazenda da Juta', suburb: 'Sapopemba',
+      city: 'São Paulo', state_code: 'BR-SP',
+    } })).toBe('Fazenda da Juta · Sapopemba · São Paulo · SP')
+    expect(neighborhoodLabelFromNominatim({ address: {
+      neighbourhood: 'Fazenda da Juta', city: 'São Paulo', state_code: 'BR-SP',
+    } })).toBe('Fazenda da Juta · São Paulo · SP')
   })
 
   it('linha mostra lugar, dia e hora', () => {
