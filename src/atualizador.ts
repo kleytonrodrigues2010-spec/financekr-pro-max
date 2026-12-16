@@ -4,10 +4,11 @@
 import type { AppData, Tx } from './lib'
 import { monthKey, monthTotals, todayISO, totalBalance, reserveTotal } from './lib'
 
-export const APP_VERSION = 'v35-20261216-clima-localizacao'
-export const APP_VERSION_LABEL = '16/12/2026 · Clima da sua localização'
+export const APP_VERSION = 'v36-20261216-categorias-treino-office-monetizacao'
+export const APP_VERSION_LABEL = '16/12/2026 · 20 ideias, treino, Office e monetização'
 
 export const CHANGELOG: { version: string; items: string[] }[] = [
+  { version: 'v36 · 16/12/2026', items: ['💡 20 ideias categorias + vários pets editáveis','🏋️ Treino Seg–Sex animado com vídeo e joelho','💻 Curso Office completo gratuito com áudio/ebook','💰 Monetização de vendas e conteúdo','♿ Botões maiores, contraste e busca no menu'] },
   { version: 'v35 · 16/12/2026', items: ['🌦️ Clima em tempo real do bairro/cidade onde você está, com sensação térmica e botão atualizar'] },
   { version: 'v34 · 16/12/2026', items: ['🏗️ Obra, evolução de janeiro editável e saldos na importação privada, sem duplicar'] },
   { version: 'v33 · 15/12/2026', items: ['💳 Dívidas parceladas na importação privada, sem duplicar'] },
