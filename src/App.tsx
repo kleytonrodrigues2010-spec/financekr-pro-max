@@ -32,6 +32,7 @@ import Categorias20 from './Categorias20'
 import TreinoSemana from './TreinoSemana'
 import CursoOffice from './CursoOffice'
 import Monetizacao from './Monetizacao'
+import UiLab from './UiLab'
 import { LimiteFiscalResumo } from './LimiteFiscal'
 import { MEU_DIA_KEY, emptyMeuDia, normalizeMeuDia, type MeuDiaState } from './meudia'
 import { HERO_IMG } from './images'
@@ -73,7 +74,7 @@ export async function passkeyUnlock(): Promise<boolean> {
 const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 const PLANNING_KEY = 'financekr-max-planning2027-v1'
-type Tab = 'adm' | 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'diarista' | 'freelancer' | 'taskline' | 'ideiasnovas' | 'ferramentas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes' | 'categorias20' | 'treinosemana' | 'office' | 'monetizacao'
+type Tab = 'adm' | 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'diarista' | 'freelancer' | 'taskline' | 'ideiasnovas' | 'ferramentas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes' | 'categorias20' | 'treinosemana' | 'office' | 'monetizacao' | 'uilab'
 
 export const GENERAL_THEMES: [string, string][] = [
   ['classico','👑 Clássico Galaxy Premium'],['galaxy-os2','🌌 Galaxy OS'],
@@ -294,6 +295,7 @@ export default function App() {
         {tab === 'treinosemana' && <TreinoSemana notify={notify} />}
         {tab === 'office' && <CursoOffice notify={notify} />}
         {tab === 'monetizacao' && <Monetizacao notify={notify} />}
+        {tab === 'uilab' && <UiLab data={data} setData={setData} meuDia={meuDia} go={go as never} notify={notify} />}
         {tab === 'ideiasnovas' && <IdeiasNovas data={data} master={master} setMaster={setMaster} notify={notify} />}
         {tab === 'taskline' && <TaskLine data={data} setData={setData} master={master} setMaster={setMaster} meuDia={meuDia} notify={notify} />}
         {tab === 'contas' && <Accounts data={data} setData={setData} notify={notify} />}
@@ -319,7 +321,7 @@ export default function App() {
             {master.adm.adminPhoto ? <div className="drawer-head"><img className="adm-avatar" src={master.adm.adminPhoto} alt="Foto do Adm" /><div><strong>{master.adm.adminName}</strong><small>👑 Adm · FINANCEKR PRO</small></div></div> : <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO</strong><small>Galaxy OS 2027–2030</small></div></div>}
             <input aria-label="Buscar no menu" placeholder="🔎 Buscar: treino, Office, pet, monetização..." value={menuSearch} onChange={(e)=>setMenuSearch(e.target.value)} style={{width:'100%',minHeight:48,fontSize:16,margin:'10px 0'}} />
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
-            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['diarista','🧹','Trabalho Autônomo — Diarista KR'],['freelancer','🆓','Freelancer — serviços, valores, datas e horários'],['taskline','📆','Feriados + TaskLine KR — revisar e onde foi'],['ideiasnovas','💡','10 Ideias Novas + QR Pix'],['ferramentas','🧰','Ferramentas KR — clima, xadrez, CEP e mais'],['categorias20','💡','20 Ideias Categorias + Pets'],['treinosemana','🏋️','Treino Seg–Sex animado + vídeo'],['office','💻','Curso Office completo gratuito'],['monetizacao','💰','Monetização vendas e conteúdo'],['adm','👑','Área Adm — atualizador, gráficos e sons'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).filter(([, ,label])=>label.toLowerCase().includes(menuSearch.toLowerCase())).map(([t,icon,label]) => (
+            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['diarista','🧹','Trabalho Autônomo — Diarista KR'],['freelancer','🆓','Freelancer — serviços, valores, datas e horários'],['taskline','📆','Feriados + TaskLine KR — revisar e onde foi'],['ideiasnovas','💡','10 Ideias Novas + QR Pix'],['ferramentas','🧰','Ferramentas KR — clima, xadrez, CEP e mais'],['categorias20','💡','20 Ideias Categorias + Pets'],['treinosemana','🏋️','Treino Seg–Sex animado + vídeo'],['office','💻','Curso Office completo gratuito'],['monetizacao','💰','Monetização vendas e conteúdo'],['uilab','🎨','UI Lab KR — busca global, swipe, anel do dia'],['adm','👑','Área Adm — atualizador, gráficos e sons'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).filter(([, ,label])=>label.toLowerCase().includes(menuSearch.toLowerCase())).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
             ))}
             <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>
