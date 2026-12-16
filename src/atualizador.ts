@@ -4,10 +4,11 @@
 import type { AppData, Tx } from './lib'
 import { monthKey, monthTotals, todayISO, totalBalance, reserveTotal } from './lib'
 
-export const APP_VERSION = 'v37-20261216-ui-lab-10-ideias'
-export const APP_VERSION_LABEL = '16/12/2026 · UI Lab: 10 ideias novas funcionando'
+export const APP_VERSION = 'v38-20261216-treinos-calendario-desafios'
+export const APP_VERSION_LABEL = '16/12/2026 · Treinos com calendário, fotos e desafios'
 
 export const CHANGELOG: { version: string; items: string[] }[] = [
+  { version: 'v38 · 16/12/2026', items: ['📅 Treinos: calendário mensal com foto do dia e retrospectiva','🏋️ Exercício com séries, reps e kg editáveis + gráfico de progresso','🔥 Desafios/clubes locais, troféus e compartilhar'] },
   { version: 'v37 · 16/12/2026', items: ['🎨 UI Lab KR no menu: busca global, swipe de contas, saldo animado, slider de simulação, botões que avisam, anel do dia, checklist animada, quem participa, gráficos vivos e lab de temas'] },
   { version: 'v36 · 16/12/2026', items: ['💡 20 ideias categorias + vários pets editáveis','🏋️ Treino Seg–Sex animado com vídeo e joelho','💻 Curso Office completo gratuito com áudio/ebook','💰 Monetização de vendas e conteúdo','♿ Botões maiores, contraste e busca no menu'] },
   { version: 'v35 · 16/12/2026', items: ['🌦️ Clima em tempo real do bairro/cidade onde você está, com sensação térmica e botão atualizar'] },

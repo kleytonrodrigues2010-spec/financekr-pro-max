@@ -3,6 +3,7 @@ import {
   AVISO_SEMANA_JOELHO, GUIA_SEMANA_INICIANTE, TREINO_SEMANA, ajustarDiaPorDor, clampDor,
   diaDeHoje, diaPorId, totalSeries, type DiaTreino, type ExercicioAjustado, type Movimento,
 } from './treinoSemana'
+import TreinoSocial from './TreinoSocial'
 import { formatDuration, searchCacheKey, searchYoutube, youtubeEmbedUrl, youtubeSearchUrl, type YoutubeResult } from './videolite'
 
 // 🏋️ Treino da semana Seg–Sex (peito+tríceps, costas+bíceps, pernas,
@@ -742,6 +743,8 @@ export default function TreinoSemana({ notify }: { notify?: (m: string) => void 
         Cada exercício tem figurinha animada do movimento, vídeo e séries para marcar. 🌱 Feito para iniciante: peso leve e técnica primeiro.
       </p>
       {!hoje && <p className="hint">😴 Hoje é fim de semana: descanso também é treino. Mostrando a segunda para você se preparar.</p>}
+
+      <TreinoSocial notify={notify} />
 
       <details>
         <summary><b>🌱 Guia rápido de iniciante</b></summary>
