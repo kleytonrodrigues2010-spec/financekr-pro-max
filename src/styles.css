@@ -20,7 +20,7 @@ button.primary { background: linear-gradient(135deg, var(--accent), var(--accent
 button.big { width:100%; padding:15px; font-size:17px; margin-top:8px; }
 .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
 .row.small button { padding:6px 10px; font-size:13px; }
-.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .grid2 .card strong { display:block; font-size:22px; margin-top:4px; }
 .green { color:#22c55e; } .red { color:#f87171; } .orange { color:#fb923c; }
 .bar { height:14px; border-radius:99px; background: color-mix(in srgb, var(--bg) 70%, var(--surface)); overflow:hidden; margin:10px 0; }
@@ -58,7 +58,7 @@ button.big { width:100%; padding:15px; font-size:17px; margin-top:8px; }
 .lockcard h1 { font-size:24px; margin:8px 0 2px; letter-spacing:.03em; }
 .lockcard label { text-align:left; }
 .lockcard .primary { width:100%; padding:15px; margin-top:8px; font-size:17px; }
-@media (max-width:480px) { .grid2 { grid-template-columns:1fr 1fr; } .hero h2 { font-size:32px; } }
+@media (max-width:480px) { .grid2 { grid-template-columns:repeat(2,minmax(0,1fr)); } .hero h2 { font-size:32px; } }
 
 /* Galaxy OS premium + 20 Melhorias */
 .card { border-color: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent), 0 8px 24px rgba(0,0,0,.25); }
@@ -528,15 +528,20 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
   .bottomnav button small{font-size:10px}
 }
 
-/* Ícones bem pequenos no topo, junto do botão de temas 🎨 — fora da parte
-   inferior, sem atrapalhar fantasminha, calculadora nem barra de navegação.
-   Ordem da direita p/ esquerda: 🎨 temas · ▶️ YouTube · 📻 rádio. */
-.topbar>div{padding-right:78px;min-width:0}
-.radio-mini,.video-fab{position:fixed;top:calc(16px + var(--safe-top));bottom:auto;width:32px;height:32px;font-size:15px;z-index:40;padding:0;display:grid;place-items:center}
-.video-fab{right:calc(62px + var(--safe-right))}
-.radio-mini{left:auto;right:calc(100px + var(--safe-right))}
-.radio-mini-dot{top:3px;right:3px;width:7px;height:7px}
-.video-lite.mini{top:calc(16px + var(--safe-top));right:calc(62px + var(--safe-right));bottom:auto;transform-origin:top right}
+/* 📻 ▶️ 🎨 numa fileira só DENTRO do cabeçalho (17/12/2026, print do
+   Kleyton: os botões fixed no canto ficavam cortados pela metade e
+   sobrepostos). Rádio e YouTube entram via portal no #top-actions
+   (Media.tsx) e a paleta 🎨 é o último botão da fileira — todos .iconbtn
+   (42px), gap igual, totalmente visíveis, sem flutuar sobre o cabeçalho
+   nem sobre a faixa de cotações. */
+.topbar>div{min-width:0}
+.top-actions{display:flex;align-items:center;gap:8px;flex:none}
+.top-actions-slot{display:contents}
+.top-action-btn{position:relative;flex:none}
+.top-action-btn .radio-mini-dot{top:3px;right:3px;width:7px;height:7px}
+/* Player do YouTube minimizado é invisível (segue tocando escondido):
+   fica sob o cabeçalho, sem encostar na fileira de botões do topo. */
+.video-lite.mini{top:calc(84px + var(--safe-top));right:max(10px,var(--safe-right));bottom:auto;transform-origin:top right}
 /* Gasparzinho flutuante: tamanho pequeno/médio/grande (salvo nas configurações) */
 .gaspar-pequeno .gaspar-fab{width:44px;height:44px;font-size:22px}
 .gaspar-pequeno .calc-fab{right:calc(70px + var(--safe-right))}
@@ -650,6 +655,7 @@ h1,h2,h3,p,strong,b,small,span,label{overflow-wrap:break-word}
 .ultra-month input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:10px;font-size:15px}
 .ultra-month input[type="date"]{font-size:14px;padding:10px 6px;-webkit-appearance:none;appearance:none;text-align:center}
 input[type="date"],input[type="month"]{min-width:0;max-width:100%}
+input[type="date"],input[type="time"],input[type="month"]{-webkit-appearance:none;appearance:none}
 .grid2 label{min-width:0}
 @media(max-width:430px){
   .ultra-month{padding:8px}
@@ -673,6 +679,40 @@ input[type="date"],input[type="month"]{min-width:0;max-width:100%}
 .meudia-hero{background:linear-gradient(150deg,#1b1038,#2a1650 60%,#3b1d63);color:#f5efff;border:1.5px solid #c9a22788;text-align:center}
 .meudia-hero small{letter-spacing:.18em;color:#e8cf8a}
 .meudia-hero h2{margin:6px 0;font-size:32px}
+/* Meu Dia: Dia × Hora do lembrete lado a lado SEM passar da borda — os
+   inputs date/time do iOS têm largura mínima própria e estouravam a grade
+   (print do Kleyton, 17/12/2026). Colunas que encolhem + min-width:0. */
+.meudia-when{grid-template-columns:repeat(2,minmax(0,1fr))}
+.meudia-when label{min-width:0}
+.meudia-when input{min-width:0;width:100%;max-width:100%}
+/* 📝 Lançar: Data × Vencimento lado a lado SEM encostar um no outro nem
+   na borda da tela — mesma disciplina do meudia-when (print do Kleyton,
+   18/12/2026). Os campos de data do iOS têm largura mínima própria e,
+   sem min-width:0 no input, a dupla se encostava no meio e o da direita
+   vazava até a borda do cartão. Dois campos do mesmo tamanho, gap limpo
+   e labels alinhados sobre cada campo. */
+.lancar-when{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lancar-when label{min-width:0}
+.lancar-when input{min-width:0;width:100%;max-width:100%}
+/* 🍎 v47 — CAUSA RAIZ da sobreposição Data × Vencimento no iPhone (zoom
+   do Kleyton, 18/12/2026, já com a v46 no ar): a grade da v46 estava
+   certa, mas no iOS o input[type=date] com a aparência NATIVA tem
+   largura intrínseca própria — a data localizada "18 de dez. de 2026"
+   mais os respiros internos pedem ≈200px — e NÃO encolhe com
+   width:100%/min-width:0. Cada campo estourava sua coluna de ~159px
+   (390px de tela − margens), a dupla se cruzava no meio e o campo da
+   direita passava da borda do cartão. Faltou o ingrediente que já
+   tinha resolvido o MESMO problema nos campos da Empresa
+   (.ultra-month): -webkit-appearance:none (regra global logo acima,
+   junto da regra de min/max-width). Sem a aparência nativa o campo
+   vira uma caixa comum e obedece 100% da coluna. Aqui o par do Lançar
+   ganha ainda texto centrado e a mesma altura dos demais campos. */
+.lancar-when input[type="date"]{display:block;text-align:center;min-height:48px}
+/* Varredura geral (18/12/2026): NENHUM campo dentro de .grid2 — qualquer
+   formulário do app (Financiamento, Condomínio, Caixinhas, Diarista,
+   Entregas etc.) — pode forçar a coluna nem encostar na borda: todo
+   input/select/textarea encolhe junto com a coluna. */
+.grid2 input,.grid2 select,.grid2 textarea{min-width:0;width:100%;max-width:100%}
 .meudia-habits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .meudia-habit{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 8px;border-radius:18px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text)}
 .meudia-habit span{font-size:26px}.meudia-habit small{font-size:15px;font-weight:700}.meudia-habit b{font-size:11px;color:var(--muted)}
@@ -806,7 +846,7 @@ button.simrow .txmain{min-width:0}
 .adm-avatar.big{width:84px;height:84px}
 .adm-avatar.fallback{display:inline-flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(140deg,#ff2e9a,#8b5cf6)}
 .adm-avatar-btn{background:none;border:0;color:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
-.miami-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.miami-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .miami-grid .miami-saldo{grid-column:span 2}
 .miami-saldo h2{font-size:2rem;margin:4px 0;color:#fff;text-shadow:0 0 16px rgba(0,229,255,.8)}
 .miami-ring-card{display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -819,7 +859,7 @@ button.simrow .txmain{min-width:0}
 .adm-profile{display:flex;gap:16px;align-items:center;margin-top:12px;flex-wrap:wrap}
 .adm .check{display:flex;gap:8px;align-items:center;margin:8px 0}
 .adm-status{border:1px solid rgba(0,229,255,.5);border-radius:12px;padding:10px}
-.sound-packs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sound-packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sound-pack{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px;border-radius:16px;cursor:pointer}
 .sound-pack.active{outline:2px solid var(--accent);box-shadow:0 0 16px rgba(255,46,154,.45)}
 .tree-node{border:1px solid rgba(139,92,246,.4);border-radius:14px;padding:10px 12px;margin:8px 0}
@@ -827,10 +867,137 @@ button.simrow .txmain{min-width:0}
 .badge.ok{background:rgba(34,197,94,.2)} .badge.warn{background:rgba(249,115,22,.25)}
 .file-btn{display:inline-flex;align-items:center;padding:10px 14px;border-radius:12px;border:1px solid var(--accent2);cursor:pointer}
 .ghost-btn{width:100%;margin-top:8px}
-@media (max-width:430px){.miami-tiles{grid-template-columns:repeat(3,1fr)}.sound-packs{grid-template-columns:1fr 1fr}.miami-hero-top h2{font-size:1.05rem}}
+@media (max-width:430px){.miami-tiles{grid-template-columns:repeat(3,1fr)}.sound-packs{grid-template-columns:repeat(2,minmax(0,1fr))}.miami-hero-top h2{font-size:1.05rem}}
 
 /* Acessibilidade iPhone 16/12/2026 */
 button,input,select,textarea{min-height:44px} button{font-size:1rem} input,select,textarea{font-size:16px}
 :focus-visible{outline:3px solid #00e5ff;outline-offset:2px}
 .card p,.hint{line-height:1.5}.drawer-item{min-height:52px;text-align:left;width:100%}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* 🎨 Gráficos premium 17/12/2026 — rosca com total no centro, barras com valor e linha com brilho */
+.chart-box{min-width:0;max-width:100%}
+.chart-big-value{font-size:20px;color:var(--accent2)}
+.donut-flex{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.donut-wrap{position:relative;width:min(168px,44vw);height:min(168px,44vw);flex:none}
+.donut-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:0 18%}
+.donut-center small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.donut-center strong{font-size:clamp(17px,5.2vw,23px);line-height:1.15;color:var(--text)}
+.donut-legend{flex:1;min-width:150px;display:flex;flex-direction:column;gap:7px}
+.donut-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--surface) 70%,transparent);border:1px solid color-mix(in srgb,var(--muted) 22%,transparent);border-radius:12px;padding:7px 10px}
+.donut-name{display:flex;align-items:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.donut-nums{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.donut-nums b{font-size:15px}
+.donut-nums small{color:var(--muted);font-size:11px}
+.flowbars.premium{height:170px;border-bottom:2px solid color-mix(in srgb,var(--muted) 30%,transparent);padding:6px 2px 0}
+.flowcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;flex:1}
+.flowvals{display:flex;flex-direction:column;align-items:center;gap:0;margin-bottom:4px}
+.flowvals small{font-size:9px;font-weight:700;line-height:1.25;white-space:nowrap}
+.flowpair{display:flex;gap:4px;align-items:flex-end;height:104px}
+.premium-bar{border-radius:7px 7px 3px 3px;transition:height .8s ease;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.flowbar.green-bg.premium-bar{background:linear-gradient(180deg,#4ade80,#16a34a)}
+.flowbar.red-bg.premium-bar{background:linear-gradient(180deg,#fda4af,#e11d48)}
+.flowmonth{margin-top:5px;font-size:11px;color:var(--muted);text-transform:capitalize}
+
+/* 🌸 Tema Padrão Limpo (17/12/2026) — visual das artes aprovadas: fundo limpo,
+   cartões arredondados com sombra leve, números grandes sem corte no iPhone e
+   fantasminha pequeno e discreto. Vale só com o tema padrao-limpo ativo. */
+.theme-padrao-limpo .card{border-radius:22px;border-color:color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:0 10px 24px rgba(74,16,48,.10)}
+.theme-padrao-limpo .gos-deptos button{background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--text)}
+.clean-home{display:flex;flex-direction:column}
+.clean-balance{padding:10px 4px 2px}
+.clean-balance-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.clean-balance-top small{font-size:14px;text-transform:capitalize}
+.clean-ghost{font-size:22px;line-height:1;opacity:.85}
+.clean-balance h2{font-size:clamp(36px,10.5vw,48px);line-height:1.05;margin:4px 0 2px;overflow-wrap:break-word}
+.clean-balance p{color:var(--muted);margin:2px 0 6px}
+.clean-duo .card{margin:6px 0}
+.clean-stat small{font-size:14px}
+.clean-stat strong{display:block;font-size:clamp(22px,6.4vw,28px);margin:3px 0;overflow-wrap:break-word}
+.clean-stat span{color:var(--muted);font-size:13px}
+.clean-stat-accent{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none}
+.clean-stat-accent small,.clean-stat-accent span{color:rgba(255,255,255,.85)}
+.clean-perday{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.clean-perday-main{flex:1 1 190px;min-width:0}
+.clean-perday-q{display:block}
+.clean-perday-value{display:block;font-size:clamp(23px,7vw,32px);line-height:1.12;white-space:nowrap;margin:2px 0}
+.clean-perday-value small{font-size:.55em;color:var(--muted);white-space:nowrap}
+.clean-perday-note{margin:0}
+.clean-banner{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:12px 0 0;padding:13px 16px;border:none;border-radius:18px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 78%,#2b0a1e),var(--accent));color:#fff;box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 35%,transparent)}
+.clean-banner-brand{font-size:17px;white-space:nowrap}
+.clean-banner small{flex:1;color:rgba(255,255,255,.85);font-size:12.5px;line-height:1.3}
+.clean-banner-arrow{font-size:24px;opacity:.8}
+.clean-list-head{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 0}
+.clean-list-head h3{margin:0}
+.linklike{background:none;border:none;color:var(--accent);font-weight:700;padding:6px 2px}
+.clean-list{padding:6px 16px}
+.clean-tx{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--accent) 14%,transparent)}
+.clean-tx:last-child{border-bottom:none}
+.clean-tx-icon{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;font-size:21px;border-radius:50%;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.clean-tx-main{flex:1;min-width:0}
+.clean-tx-main strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clean-tx-main small{font-size:13px}
+.clean-tx-side{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.clean-tx-side b{font-size:16px;white-space:nowrap}
+.selo{font-size:11.5px;font-weight:700;padding:2.5px 9px;border-radius:99px}
+.selo-pago{background:#dcfce7;color:#15803d}
+.selo-pendente{background:#ffedd5;color:#c2410c}
+/* 🎨 Amostras de cor do tema padrão (Ajustes) */
+.accent-swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin:10px 0 14px}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:16px}
+.swatch-dot{width:36px;height:36px;border-radius:50%;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.swatch.active{outline:3px solid var(--accent)}
+
+/* 🎨 Painel de cores v44 (17/12/2026) — a cor do Tema Padrão Limpo vale em
+   TODAS as telas: estes ajustes trocam os poucos blocos que tinham cor fixa
+   (resumo roxo, capa, barra inferior etc.) pelo esquema da cor escolhida
+   (--accent/--accent2 e a paleta --bg/--surface/--text/--muted resolvida
+   dela). A ESTRUTURA dos painéis não muda — só a cor. Vale só com o tema
+   padrao-limpo ativo; os outros temas seguem com o visual próprio. */
+.theme-padrao-limpo .topbar{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid color-mix(in srgb,var(--accent) 14%,transparent)}
+.theme-padrao-limpo .iconbtn{background:var(--surface);border-color:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:0 4px 12px rgba(74,16,48,.08)}
+.theme-padrao-limpo input,.theme-padrao-limpo select{background:var(--surface);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+.theme-padrao-limpo button{background:color-mix(in srgb,var(--accent) 7%,var(--surface));border-color:color-mix(in srgb,var(--accent) 32%,transparent)}
+.theme-padrao-limpo input[type='checkbox'],.theme-padrao-limpo input[type='radio'],.theme-padrao-limpo input[type='range']{accent-color:var(--accent)}
+.theme-padrao-limpo .bar{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.theme-padrao-limpo .resumo{background:linear-gradient(160deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#2b0a1e));box-shadow:0 14px 34px color-mix(in srgb,var(--accent) 38%,transparent)}
+.theme-padrao-limpo .resumo small,.theme-padrao-limpo .resumo-limit{color:rgba(255,255,255,.85)}
+.theme-padrao-limpo .cover{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 74%,#2b0a1e) 30%,var(--accent)),radial-gradient(600px 220px at 85% 20%,var(--accent2),transparent 60%);box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 32%,transparent)}
+.theme-padrao-limpo .cover-kr{color:#fff}
+.theme-padrao-limpo .cover small{color:rgba(255,255,255,.85)}
+.theme-padrao-limpo .drawer{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 10%,var(--bg)),var(--bg));border-right-color:color-mix(in srgb,var(--accent) 35%,transparent);box-shadow:0 0 34px color-mix(in srgb,var(--accent) 22%,transparent)}
+.theme-padrao-limpo .bottomnav{background:color-mix(in srgb,var(--surface) 94%,transparent);border-top-color:color-mix(in srgb,var(--accent) 22%,transparent)}
+.theme-padrao-limpo .bottomnav button.active{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.theme-padrao-limpo .gaspar-card{background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+/* 🩹 Correções v45 dos prints do Kleyton (17/12/2026, noite):
+   1) CONTRASTE — a regra genérica `.theme-padrao-limpo button` (fundo rosa
+   clarinho) vencia o `button.primary` no desempate de especificidade e o
+   texto BRANCO ficava invisível: "+ Lançar", "+ Anotar tarefa", banco
+   selecionado do QR Pix ("Mercado Pago — sem chave") etc. Aqui o gradiente
+   e o texto branco dos botões de destaque são restaurados com
+   especificidade maior, e o mesmo vale pro banner da capa, pro botão de
+   vídeo dos treinos e pro fantasminha flutuante. */
+.theme-padrao-limpo button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none}
+.theme-padrao-limpo button.clean-banner{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 78%,#2b0a1e),var(--accent));color:#fff;border:none}
+.theme-padrao-limpo .treino-video-btn{background:linear-gradient(90deg,#ff0033,#ff7a00);color:#fff}
+/* 2) FANTASMINHA 👻 — menor e totalmente dentro da tela no tema padrão:
+   margem segura da direita, acima da barra inferior, sem vazar da borda. */
+.theme-padrao-limpo .gaspar-fab{background:linear-gradient(135deg,var(--accent),var(--accent2));width:52px;height:52px;font-size:26px;right:max(12px,var(--safe-right));bottom:calc(106px + var(--safe-bottom))}
+/* 3) VARREDURA ANTI-OVERFLOW do tema padrão — nenhum elemento passa da
+   largura do iPhone: grades com colunas que encolhem, campos sem largura
+   mínima estourando e linhas flex sempre quebrando pra dentro. */
+.theme-padrao-limpo{overflow-x:clip}
+.theme-padrao-limpo .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.theme-padrao-limpo .grid2>*{min-width:0}
+.theme-padrao-limpo input,.theme-padrao-limpo select,.theme-padrao-limpo textarea{min-width:0;max-width:100%}
+.theme-padrao-limpo .row{flex-wrap:wrap}
+.theme-padrao-limpo .row>*{min-width:0;max-width:100%}
+.theme-padrao-limpo img,.theme-padrao-limpo svg,.theme-padrao-limpo video,.theme-padrao-limpo iframe,.theme-padrao-limpo canvas{max-width:100%}
+/* 🌈 Seletor da cor personalizada no painel de cores (Ajustes) */
+.swatch-custom{cursor:pointer}
+.swatch-color-input{width:36px;height:36px;border-radius:50%;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.25);display:block}
+.swatch-color-input input[type='color']{width:100%;height:100%;border:none;padding:0;background:none;cursor:pointer}
+.swatch-color-input input[type='color']::-webkit-color-swatch-wrapper{padding:0}
+.swatch-color-input input[type='color']::-webkit-color-swatch{border:none;border-radius:50%}
+.swatch-color-input input[type='color']::-moz-color-swatch{border:none;border-radius:50%}

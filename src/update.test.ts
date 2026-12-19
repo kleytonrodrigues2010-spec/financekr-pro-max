@@ -9,7 +9,7 @@ const css: string = readFileSync(new URL('./styles.css', import.meta.url), 'utf8
 
 describe('atualização forçada — não segurar versão antiga no iPhone', () => {
   it('service worker: cache novo e navegação network-first', () => {
-    expect(sw).toContain("financekr-max-v41-20261216-kr-clean-tutorial-humano")
+    expect(sw).toContain("financekr-max-v48-20261219-academia-ia")
     expect(sw).not.toContain("financekr-max-v2'")
     expect(sw).toContain("event.request.mode === 'navigate'")
     // network-first: fetch vem antes de responder com cache na navegação
@@ -24,9 +24,12 @@ describe('atualização forçada — não segurar versão antiga no iPhone', () 
     expect(main).toContain('controllerchange')
     expect(main).toContain('visibilitychange')
   })
-  it('ícones pequenos no topo e calculadora no Gasparzinho continuam no app', () => {
-    expect(css).toContain('.radio-mini,.video-fab{position:fixed;top:calc(16px + var(--safe-top))')
-    expect(css).toContain('width:32px;height:32px')
+  it('rádio/YouTube/temas numa fileira só no cabeçalho e calculadora no Gasparzinho continuam no app', () => {
+    // v45: nada de botão flutuante fixed no canto (ficava cortado no iPhone);
+    // a fileira é flex dentro do .topbar e os minis entram via portal.
+    expect(css).toContain('.top-actions{display:flex;align-items:center;gap:8px;flex:none}')
+    expect(css).not.toContain('.radio-mini,.video-fab{position:fixed;top:calc(16px + var(--safe-top))')
+    expect(app).toContain('id="top-actions"')
     expect(app).toContain('Calculadora do Gasparzinho')
     expect(app).toContain('Atualizar agora')
     expect(app).toContain('ícones 📻 ▶️ no topo')

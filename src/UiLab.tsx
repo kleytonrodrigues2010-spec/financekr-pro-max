@@ -53,7 +53,7 @@ export default function UiLab({ data, setData, meuDia, go, notify }: {
       ['carteira', 'Carteira KR'], ['contas', 'Contas e Bancos'], ['caixinhas', 'Caixinhas / Metas'], ['melhorias', 'Melhorias'],
       ['master', 'Departamentos MASTER'], ['planejamento2027', 'Planejamento 2027'], ['ferramentas', 'Ferramentas KR — clima'],
       ['categorias20', '20 Ideias Categorias + Pets'], ['treinosemana', 'Treino Seg–Sex'], ['office', 'Curso Office'],
-      ['monetizacao', 'Monetização'], ['diarista', 'Diarista KR'], ['freelancer', 'Freelancer'], ['taskline', 'Feriados + TaskLine'],
+      ['monetizacao', 'Monetização'], ['krclean', 'KR Clean + Diárias'], ['freelancer', 'Freelancer'], ['taskline', 'Feriados + TaskLine'],
       ['ideiasnovas', '10 Ideias Novas + QR Pix'], ['adm', 'Área Adm'], ['ajustes', 'Ajustes e Temas'], ['uilab', 'UI Lab KR']]
       .map(([tab, titulo]) => ({ id: `f-${tab}`, titulo, detalhe: 'função do app', tipo: 'funcao' as const, tab }))),
     ...data.accounts.map((a) => ({ id: `c-${a.id}`, titulo: a.name, detalhe: `conta · ${brl(a.balanceCents)}`, tipo: 'conta' as const, tab: 'contas' })),

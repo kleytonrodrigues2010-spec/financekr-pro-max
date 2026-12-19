@@ -51,6 +51,11 @@ export default function Ideias40({ data, extras, setExtras, master, planning, no
   const sem = semaforoDia(data, month, today, extras.monthlyLimitCents)
   const calor = mapaCalor(data.txs, month)
   const amor = amortizarApe(master, money('amorExtra', 100000))
+  // 🏠 Valor do apê exibido na simulação: o que ele digitar no card manda;
+  // senão o valor do imóvel do contrato; senão a aquisição Caixa declarada
+  // (R$ 350.000,00 no contrato dele). A simulação em si usa o saldo de
+  // sempre — nenhum saldo novo é inventado aqui.
+  const valorApe = money('amorValorApe') || master.financing.valorImovelCents || master.financing.aquisicaoContratoCents || 35000000
   const he = horaExtra(master.ultragaz.salarioContratualCents, num('heHorasMes', 220), num('hePct', 50), num('heQtd', 10))
   const fer = ferias(money('ferMeta', 300000), money('ferGuardado'), today, v('ferData', '2027-12-20'))
   const bol = boletosEsquecidos(data, planning, today)
@@ -96,7 +101,10 @@ export default function Ideias40({ data, extras, setExtras, master, planning, no
         style={{ textAlign: 'center', borderRadius: 6, padding: 4, background: ['transparent', '#14532d', '#a16207', '#c2410c', '#dc2626'][d.nivel] }}>{d.dia}</span>)}</div>
         <p className="hint">Verde leve, vermelho pesado. Toque/segure no dia para ver o valor.</p></Card>
 
-      <Card n={3}><In k="amorExtra" label="Amortizar extra (R$)" def="1000,00" />
+      <Card n={3}><small>🏠 Valor do apartamento</small>
+        <p className="big-num">{brl(valorApe)}</p>
+        <In k="amorValorApe" label="Valor do apartamento (R$)" def={(valorApe / 100).toFixed(2).replace('.', ',')} />
+        <In k="amorExtra" label="Amortizar extra (R$)" def="1000,00" />
         <p className="hint">Saldo Caixa: {brl(amor.saldoCents)} · taxa {amor.taxaPct}%/ano. Economiza <b>{brl(amor.interestSavedCents)}</b> de juros e <b>{amor.monthsSaved} mês(es)</b>. Estimativa, confira no contrato.</p></Card>
 
       <Card n={4}><div className="grid2"><In k="heHorasMes" label="Horas/mês" def="220" /><In k="hePct" label="Adicional %" def="50" /><In k="heQtd" label="Horas extras" def="10" /></div>

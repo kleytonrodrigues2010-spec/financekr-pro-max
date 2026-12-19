@@ -1,5 +1,9 @@
 export interface Theme { id: string; name: string; emoji: string; bg: string; surface: string; text: string; muted: string; accent: string; accent2: string; cover?: 'mapa-master-galaxy'; group?: 'principal' | 'sazonal' | 'referencias'; description?: string }
 export const THEMES: Theme[] = [
+  // 🌸 Tema PADRÃO / PRIMÁRIO (aprovado pelo Kleyton em 17/12/2026 a partir das
+  // artes de referência limpas): visual claro e espaçoso, rosa como cor padrão.
+  // A cor principal pode ser trocada em Ajustes (ACCENT_COLORS) sem sair dele.
+  { id: 'padrao-limpo', name: 'Padrão Limpo KR', emoji: '👻', bg: '#fdf2f7', surface: '#ffffff', text: '#4a1030', muted: '#a05a7d', accent: '#e91e63', accent2: '#f9a8d4', group: 'principal', description: 'Tema principal do app: tela inicial limpa, saldo grande, Pago × A pagar, quanto posso gastar por dia, banner fino e últimas despesas. Rosa padrão, cor trocável nos Ajustes.' },
   { id: 'galaxy', name: 'Galaxy OS', emoji: '🌌', bg: '#0b1026', surface: '#161d42', text: '#f2f4ff', muted: '#9aa6d8', accent: '#7c5cff', accent2: '#22d3ee' },
   { id: 'rosa', name: 'Rosa Fantasminha', emoji: '👻', bg: '#fff0f6', surface: '#ffffff', text: '#4a1030', muted: '#a05a7d', accent: '#ec4899', accent2: '#f9a8d4' },
   { id: 'patinhas', name: 'Tio Patinhas Gold', emoji: '💰', bg: '#1a1405', surface: '#2b2108', text: '#fff7dd', muted: '#d8c58a', accent: '#f5c518', accent2: '#b8860b' },
@@ -118,3 +122,63 @@ THEMES.push(
   { id: 'cadillac', name: 'Cadillac Luxo', emoji: '🚗', bg: '#0b0b10', surface: '#1c1c26', text: '#fffbeb', muted: '#b8b09a', accent: '#d4af37', accent2: '#93c5fd', group: 'referencias' },
   { id: 'hitman', name: 'Hitman', emoji: '🎯', bg: '#0a0a0a', surface: '#1c1c1c', text: '#fafafa', muted: '#a3a3a3', accent: '#dc2626', accent2: '#e5e7eb', group: 'referencias' },
 )
+
+// 🎨 Cores principais do Tema Padrão Limpo (17/12/2026): o rosa é o padrão e o
+// Kleyton pode trocar em Ajustes → "Cor do tema padrão". A escolha fica salva
+// nas configurações (settings.accentColor) e vale ao fechar e abrir o app.
+// 'preto-dourado' traz também a paleta escura (fundo/superfície/texto) para o
+// dourado continuar legível; as demais cores trazem a paleta CLARA tingida da
+// própria cor (fundo/superfície/texto/apagado), para a cor valer no app todo —
+// fundo, cartões, botões, gráficos e barra inferior — e não só no destaque.
+// 🖌️ Painel de cores (v44, 17/12/2026): além da paleta pronta, ele pode montar
+// a PRÓPRIA cor no seletor dos Ajustes; ela fica salva como 'custom:#rrggbb'
+// em settings.accentColor e é resolvida por resolveAccentColor().
+export interface AccentPalette { bg: string; surface: string; text: string; muted: string }
+export interface AccentColor { id: string; name: string; emoji: string; accent: string; accent2: string; dark?: AccentPalette; light?: AccentPalette }
+export const ACCENT_COLORS: AccentColor[] = [
+  { id: 'rosa', name: 'Rosa', emoji: '🌸', accent: '#e91e63', accent2: '#f9a8d4', light: { bg: '#fdf2f7', surface: '#ffffff', text: '#4a1030', muted: '#a05a7d' } },
+  { id: 'azul', name: 'Azul', emoji: '💙', accent: '#2563eb', accent2: '#38bdf8', light: { bg: '#eef4ff', surface: '#ffffff', text: '#12264d', muted: '#5b74a3' } },
+  { id: 'roxo', name: 'Roxo', emoji: '💜', accent: '#7c3aed', accent2: '#c4b5fd', light: { bg: '#f3efff', surface: '#ffffff', text: '#2a1060', muted: '#7d68b0' } },
+  { id: 'verde', name: 'Verde', emoji: '💚', accent: '#16a34a', accent2: '#4ade80', light: { bg: '#edf9f0', surface: '#ffffff', text: '#0e3319', muted: '#5f8a6a' } },
+  { id: 'preto-dourado', name: 'Preto e Dourado', emoji: '🖤', accent: '#d4af37', accent2: '#f5c518', dark: { bg: '#0d0b06', surface: '#1d1810', text: '#fff7dd', muted: '#c9b98a' } },
+  { id: 'laranja', name: 'Laranja', emoji: '🧡', accent: '#ea580c', accent2: '#fbbf24', light: { bg: '#fff5eb', surface: '#ffffff', text: '#431407', muted: '#a06a4a' } },
+  { id: 'vermelho', name: 'Vermelho', emoji: '❤️', accent: '#dc2626', accent2: '#fb7185', light: { bg: '#fdf0f1', surface: '#ffffff', text: '#450a0f', muted: '#a05a5e' } },
+  { id: 'ciano', name: 'Ciano', emoji: '🩵', accent: '#0891b2', accent2: '#22d3ee', light: { bg: '#ecfafe', surface: '#ffffff', text: '#083344', muted: '#54808f' } },
+  { id: 'turquesa', name: 'Turquesa', emoji: '🪼', accent: '#0d9488', accent2: '#2dd4bf', light: { bg: '#ecfdf9', surface: '#ffffff', text: '#06302a', muted: '#4f857c' } },
+  { id: 'magenta', name: 'Magenta', emoji: '🩷', accent: '#c026d3', accent2: '#e879f9', light: { bg: '#fdf0fb', surface: '#ffffff', text: '#42083a', muted: '#a05a98' } },
+  { id: 'indigo', name: 'Índigo', emoji: '🔷', accent: '#4f46e5', accent2: '#818cf8', light: { bg: '#eef0fe', surface: '#ffffff', text: '#1a1450', muted: '#6668a8' } },
+  { id: 'chocolate', name: 'Chocolate', emoji: '🤎', accent: '#92400e', accent2: '#d97706', light: { bg: '#faf3ec', surface: '#ffffff', text: '#33190a', muted: '#96755a' } },
+  { id: 'grafite', name: 'Grafite', emoji: '🩶', accent: '#475569', accent2: '#94a3b8', light: { bg: '#f1f5f9', surface: '#ffffff', text: '#1e293b', muted: '#64748b' } },
+]
+export const DEFAULT_THEME_ID = 'padrao-limpo'
+export const DEFAULT_ACCENT_ID = 'rosa'
+
+// 🖌️ Cor personalizada: settings.accentColor pode ser o id de ACCENT_COLORS
+// ou 'custom:#rrggbb' (a cor que ele montou no seletor dos Ajustes).
+export const CUSTOM_ACCENT_PREFIX = 'custom:'
+export const isCustomAccent = (value?: string) => Boolean(value && value.startsWith(CUSTOM_ACCENT_PREFIX) && /^#[0-9a-fA-F]{6}$/.test(value.slice(CUSTOM_ACCENT_PREFIX.length)))
+export const customAccentHex = (value?: string) => isCustomAccent(value) ? value!.slice(CUSTOM_ACCENT_PREFIX.length).toLowerCase() : null
+
+/** Mistura duas cores hex (#rrggbb): t=0 devolve a, t=1 devolve b. */
+export function mixHex(a: string, b: string, t: number): string {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16))
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16))
+  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('')
+}
+
+export interface ResolvedAccent { id: string; name: string; emoji: string; accent: string; accent2: string; dark?: AccentPalette; light?: AccentPalette; custom?: boolean }
+
+/** Resolve a escolha salva (id da paleta ou 'custom:#hex') na cor aplicada:
+ *  destaque, destaque claro e a paleta clara tingida da cor. */
+export function resolveAccentColor(value?: string): ResolvedAccent {
+  const hex = customAccentHex(value)
+  if (hex) {
+    return {
+      id: CUSTOM_ACCENT_PREFIX + hex, name: 'Minha cor', emoji: '🖌️', custom: true,
+      accent: hex, accent2: mixHex(hex, '#ffffff', 0.45),
+      light: { bg: mixHex(hex, '#ffffff', 0.94), surface: '#ffffff', text: mixHex(hex, '#160409', 0.78), muted: mixHex(hex, '#64748b', 0.35) },
+    }
+  }
+  const found = ACCENT_COLORS.find((a) => a.id === (value || DEFAULT_ACCENT_ID)) || ACCENT_COLORS[0]
+  return { ...found }
+}

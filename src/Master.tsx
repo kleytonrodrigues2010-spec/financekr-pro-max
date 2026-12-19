@@ -18,6 +18,7 @@ import Treinos from './Treinos'
 import SaudeCategorias from './Saude'
 import Scanner from './Scanner'
 import { CURSOS_COMPLETOS, ebookCurso, roteiroAudio, totalAulas, type CursoCompleto } from './cursos'
+import AcademiaIa from './AcademiaIa'
 
 type Section = 'hub' | 'apartamento' | 'mercado' | 'investimentos' | 'empresa' | 'saude' | 'academy' | 'fiscal' | 'agenda' | 'ideias' | 'graficos' | 'familia' | 'evolution' | 'mei' | 'exportacao' | 'enxoval' | 'ofertas' | 'educacao' | 'scanner' | 'notas'
 const SECTIONS: [Section, string, string][] = [
@@ -638,6 +639,7 @@ function CursosCompletos({ master, notify, toggle }: { master: MasterData; set: 
 
 function Academy({ master, set, notify, sound }: { master: MasterData; set: (p: Partial<MasterData>) => void; notify: (m: string) => void; sound: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
+  const [iaOpen, setIaOpen] = useState(false)
   const [cat, setCat] = useState('Todas')
   const [q, setQ] = useState('')
   const toggle = (courseId: string, idx: number) => {
@@ -659,6 +661,12 @@ function Academy({ master, set, notify, sound }: { master: MasterData; set: (p: 
         <div className="row">{COURSE_CATEGORIES.map((c) => (
           <button key={c} className={cat === c ? 'primary' : ''} onClick={() => setCat(c)}>{c}</button>))}</div>
       </div>
+      <div className="card"><h3>🤖 Academia IA & Negócios</h3>
+        <p className="hint">Trilha 100% gratuita: tipos de IA, plano de 30 dias com checklist salvo, prompts de vendas pro KR Achadinhos PRO, livros em áudio e cursos grátis.</p>
+        <div className="row"><button className="primary" onClick={() => setIaOpen(true)}>🤖 Abrir Academia IA & Negócios</button></div>
+      </div>
+      {iaOpen && <AcademiaIa notify={notify} onBack={() => setIaOpen(false)} />}
+      {!iaOpen && <>
       <CursosCompletos master={master} set={set} notify={notify} toggle={toggle} />
       {visible.length === 0 && <p className="empty card">Nenhum curso nessa busca/categoria.</p>}
       {visible.map((c) => {
@@ -684,6 +692,7 @@ function Academy({ master, set, notify, sound }: { master: MasterData; set: (p: 
       <div className="card"><h3>📚 Biblioteca gratuita oficial</h3>
         <p className="hint">Links oficiais gratuitos — confira sempre no site.</p>
         <div className="row">{LIBRARY_LINKS.map(([name, url]) => <a key={name} className="linkbtn" href={url} target="_blank" rel="noreferrer">{name}</a>)}</div></div>
+      </>}
     </>
   )
 }

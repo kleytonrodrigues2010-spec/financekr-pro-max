@@ -101,11 +101,12 @@ describe('YouTube Video Lite direto no app', () => {
     expect(mini).toContain('pointer-events:none')
     expect(mini).toContain('transform:scale(.01)')
     expect(mini).not.toContain('display:none')
-    // Play bem pequeno no topo, junto do painel de temas, fora da parte inferior
-    const fab = css.match(/\.video-fab\.top-icon|\.radio-mini,\.video-fab\{[^}]+\}/)?.[0] ?? ''
-    expect(css).toContain('.radio-mini,.video-fab{position:fixed;top:calc(16px + var(--safe-top));bottom:auto;width:32px;height:32px')
-    expect(css).toContain('.video-fab{right:calc(62px + var(--safe-right))}')
-    expect(css).toContain('.radio-mini{left:auto;right:calc(100px + var(--safe-right))}')
+    // Play na fileira do cabeçalho, junto do rádio e do painel de temas
+    // (v45: via portal pro #top-actions — sem fixed cortado no canto)
+    expect(css).toContain('.top-actions{display:flex;align-items:center;gap:8px;flex:none}')
+    expect(css).not.toContain('.radio-mini,.video-fab{position:fixed;top:calc(16px + var(--safe-top))')
+    expect(media).toContain('createPortal')
+    expect(media).toContain('iconbtn top-action-btn')
     // Iframe segue montado no mini (mesma key) e o play reabre
     expect(media).toContain("view === 'mini' && (")
     expect(media).toContain('video-fab playing')

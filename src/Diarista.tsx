@@ -14,10 +14,12 @@ const moneyInput = (cents: number) => (cents ? (cents / 100).toFixed(2).replace(
  *  Se um dia chamarem o Kleyton para uma diária de limpeza: nome da
  *  pessoa, valor mais ou menos, dia marcado, conclusão e recebido.
  *  Separado do salário/diária da empresa; recebido vira receita 1 vez. */
-export default function Diarista({ data, setData, master, setMaster, notify }: {
+export default function Diarista({ data, setData, master, setMaster, notify, embedded }: {
   data: AppData; setData: (d: AppData) => void
   master: MasterData; setMaster: (m: MasterData) => void
   notify: (m: string) => void
+  /** Dentro do KR Clean (unificado em 17/12/2026): sem o hero próprio. */
+  embedded?: boolean
 }) {
   const jobs = master.diarista
   const month = monthKey(todayISO())
@@ -118,6 +120,7 @@ export default function Diarista({ data, setData, master, setMaster, notify }: {
 
   return (
     <section>
+      {!embedded && (
       <div className="card hero">
         <small>🧹 TRABALHO AUTÔNOMO</small>
         <h2>KR Limpeza &amp; Organização</h2>
@@ -127,6 +130,16 @@ export default function Diarista({ data, setData, master, setMaster, notify }: {
           <button className="primary" onClick={() => void shareCard()}>📣 Compartilhar meu cartão</button>
         </div>
       </div>
+      )}
+      {embedded && (
+        <div className="card">
+          <h3>🧹 Diárias de limpeza — KR Limpeza &amp; Organização</h3>
+          <p className="hint">Tudo das diárias mora aqui no KR Clean: cliente, serviço, dia marcado, conclusão e recebido. Recebido vira receita de Trabalho Autônomo uma única vez e soma na barra do limite anual.</p>
+          <div className="row">
+            <button className="primary" onClick={() => void shareCard()}>📣 Compartilhar meu cartão</button>
+          </div>
+        </div>
+      )}
 
       <div className="grid2">
         <div className="card"><small>💰 Recebido neste mês</small><strong className="green">{brl(totals.receivedMonthCents)}</strong>

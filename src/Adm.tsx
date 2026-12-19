@@ -77,7 +77,7 @@ export function MiamiHome({ data, master, go, notify }: { data: AppData; master:
     ['🏍️', 'Delivery', 'entregas e moto', 'master'], ['📈', 'Investimentos', brl(portfolioTotal(master.assets)), 'master'],
     ['🎯', 'Metas', `${brl(meta)} / R$ 10 mil`, 'caixinhas'], ['🏋️', 'Academia', 'treinos e saúde', 'master'],
     ['📍', 'GPS Online', 'trajeto e KM', 'master'], ['👻', 'Gasparzinho IA', 'assistente inteligente', 'master'],
-    ['🧹', 'Diarista KR', 'limpeza e organização', 'diarista'], ['🆓', 'Freelancer', 'serviços e valores', 'freelancer'],
+    ['🧹', 'KR Clean + Diárias', 'limpeza e organização', 'krclean'], ['🆓', 'Freelancer', 'serviços e valores', 'freelancer'],
     ['🧰', 'Ferramentas KR', '59 ferramentas', 'ferramentas'], ['👑', 'Área Adm', 'atualizador e gráficos', 'adm'],
   ]
   return (

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { applyTxToAccounts, brl, monthKey, parseMoney, todayISO, uid, type AppData, type Tx } from './lib'
 import type { MasterData } from './master'
+import Diarista from './Diarista'
 import {
   KR_CATALOG, KR_CLEAN_SITE, KR_CLEAN_TUTORIAL, KR_STATUS, krMinutes, krOrdersFromAdminState,
   krQuoteLines, krQuoteText, krQuoteTotalCents, krStatusLabel, krToken, krTotals,
@@ -32,7 +33,7 @@ export default function KrClean({ data, setData, master, setMaster, notify }: {
   notify: (m: string) => void
 }) {
   const state: KrCleanState = master.krclean
-  const [tab, setTab] = useState<'pedidos' | 'agenda' | 'orcamento' | 'avaliacoes' | 'tutorial' | 'conexao'>('pedidos')
+  const [tab, setTab] = useState<'pedidos' | 'diarias' | 'agenda' | 'orcamento' | 'avaliacoes' | 'tutorial' | 'conexao'>('pedidos')
   const [tutorialVideo, setTutorialVideo] = useState('')
   const [selectedId, setSelectedId] = useState('')
   const [busy, setBusy] = useState(false)
@@ -131,7 +132,7 @@ export default function KrClean({ data, setData, master, setMaster, notify }: {
     a.download = `KR-Clean-Orcamento-${order.client || 'cliente'}.pdf`; a.click(); URL.revokeObjectURL(a.href)
   }
 
-  /** Recebi: receita Trabalho Autônomo uma vez + registro na Diarista KR. */
+  /** Recebi: receita Trabalho Autônomo uma vez + registro na lista de Diárias do próprio KR Clean. */
   const receive = (order: KrOrder) => {
     const suggested = ((order.quoteTotalCents || krQuoteTotalCents(order)) / 100).toFixed(2).replace('.', ',')
     const v = prompt(`Quanto você recebeu de ${order.client}? (R$)`, suggested)
@@ -173,7 +174,7 @@ export default function KrClean({ data, setData, master, setMaster, notify }: {
       <div className="card hero">
         <small>🧹 KR CLEAN EXPRESS</small>
         <h2>Pedidos, agenda e orçamento</h2>
-        <p>Painel privado do site de limpeza, dentro do FINANCEKR. O segredo do site nunca fica aqui — a conexão passa por proxy privado.</p>
+        <p>Painel privado do site de limpeza, dentro do FINANCEKR — agora com as diárias de limpeza unificadas na aba 🧹 Diárias. O segredo do site nunca fica aqui — a conexão passa por proxy privado.</p>
         <div className="row">
           <button className="primary" disabled={busy} onClick={() => void sync()}>{busy ? 'Sincronizando…' : '🔄 Puxar pedidos do site'}</button>
           <a href={KR_CLEAN_SITE} target="_blank" rel="noreferrer"><button>🌐 Site do cliente</button></a>
@@ -190,7 +191,7 @@ export default function KrClean({ data, setData, master, setMaster, notify }: {
       </div>
 
       <div className="row" style={{ flexWrap: 'wrap' }}>
-        {([['pedidos', '🆕 Pedidos'], ['agenda', '📅 Agenda'], ['orcamento', '💬 Orçamento'], ['avaliacoes', '⭐ Avaliações'], ['tutorial', '🎬 Tutorial'], ['conexao', '🔐 Conexão segura']] as const).map(([id, label]) => (
+        {([['pedidos', '🆕 Pedidos'], ['diarias', '🧹 Diárias'], ['agenda', '📅 Agenda'], ['orcamento', '💬 Orçamento'], ['avaliacoes', '⭐ Avaliações'], ['tutorial', '🎬 Tutorial'], ['conexao', '🔐 Conexão segura']] as const).map(([id, label]) => (
           <button key={id} className={tab === id ? 'primary' : ''} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
@@ -236,6 +237,8 @@ export default function KrClean({ data, setData, master, setMaster, notify }: {
           </div>
         ))}
       </>)}
+
+      {tab === 'diarias' && <Diarista embedded data={data} setData={setData} master={master} setMaster={setMaster} notify={notify} />}
 
       {tab === 'agenda' && (
         <div className="card">

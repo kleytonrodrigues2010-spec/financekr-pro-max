@@ -71,7 +71,7 @@ export default function MeuDia({ state, setState, notify }: { state: MeuDiaState
       <div className="card">
         <h3>📝 O que eu tenho que fazer hoje?</h3>
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: mandar 2 carros para o mecânico na empresa" onKeyDown={(e) => { if (e.key === 'Enter') add() }} />
-        <div className="grid2">
+        <div className="grid2 meudia-when">
           <label>Dia<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
           <label>Hora do lembrete<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
         </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { RADIO_CATALOG, RADIO_CATEGORIES, filterStations, parseRadioCommand, playableStations, type RadioStation } from './radio'
 import { MUSIC_GENRES, OPEN_VIDEOLITE_EVENT, VIDEO_LITE_APP_STORE_URL, fetchSuggestions, formatDuration, searchCacheKey, searchYoutube, similarQueries, youtubeEmbedUrl, youtubeId, youtubeSearchUrl, type YoutubeResult } from './videolite'
@@ -22,6 +23,16 @@ const loadJSON = <T,>(key: string, fallback: T): T => {
 const saveJSON = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* sem storage */ } }
 const SLEEP_OPTIONS = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120]
 
+/** 📻 ▶️ Os botões mini (rádio/YouTube) moram na fileira do cabeçalho
+ * (#top-actions, ao lado da paleta 🎨) via portal — antes eram fixed no
+ * canto e ficavam cortados/sobrepostos (print do Kleyton, 17/12/2026).
+ * Sem o slot (ex.: primeiro frame), cada um cai no botão flutuante antigo. */
+export function useTopActionsSlot() {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => { setSlot(document.getElementById('top-actions')) }, [])
+  return slot
+}
+
 export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   const audio = useRef<HTMLAudioElement>(null)
   const [custom, setCustom] = useState<RadioStation[]>(() => loadJSON('kr-radio-custom', []))
@@ -34,6 +45,7 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
   const [searching, setSearching] = useState(false)
   const [progress, setProgress] = useState('')
   const [view, setView] = useState<'mini' | 'bar' | 'full'>(() => localStorage.getItem('kr-radio-minimizada-v2') === '0' ? 'bar' : 'mini')
+  const topSlot = useTopActionsSlot()
   const setViewSave = (v: 'mini' | 'bar' | 'full') => {
     setView(v); localStorage.setItem('kr-radio-minimizada-v2', v === 'mini' ? '1' : '0')
     if (v === 'mini') notify('📻 Rádio minimizada — continua tocando')
@@ -239,11 +251,16 @@ export default function MediaBar({ notify }: { notify: (m: string) => void }) {
         onStalled={() => { const a = audio.current; if (a && started.current && a.paused) void a.play().catch(() => {}) }}
         onWaiting={() => { if (started.current) setProgress('Carregando buffer…') }}
         onPlaying={() => setProgress('')} />
-      {view === 'mini' && (
-        <button className="radio-mini" onClick={() => setViewSave('bar')} aria-label={`Abrir rádio — atual: ${current.name} ${current.freq}`} title="Abrir rádio para trocar de estação">
-          📻{playing ? <span className="radio-mini-dot" aria-hidden="true" /> : null}
-        </button>
-      )}
+      {view === 'mini' && (topSlot
+        ? createPortal(
+          <button className="iconbtn top-action-btn" onClick={() => setViewSave('bar')} aria-label={`Abrir rádio — atual: ${current.name} ${current.freq}`} title="Abrir rádio para trocar de estação">
+            📻{playing ? <span className="radio-mini-dot" aria-hidden="true" /> : null}
+          </button>, topSlot)
+        : (
+          <button className="radio-mini" onClick={() => setViewSave('bar')} aria-label={`Abrir rádio — atual: ${current.name} ${current.freq}`} title="Abrir rádio para trocar de estação">
+            📻{playing ? <span className="radio-mini-dot" aria-hidden="true" /> : null}
+          </button>
+        ))}
       {view === 'bar' && (
         <div className="radio-controls" aria-label={`KR Rádio FM — atual: ${current.name} ${current.freq}`}>
           <div className="radio-head">
@@ -397,6 +414,7 @@ export function openVideoLite() { window.dispatchEvent(new Event(OPEN_VIDEOLITE_
  */
 export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
   const [view, setView] = useState<'closed' | 'open' | 'mini'>('closed')
+  const topSlot = useTopActionsSlot()
   const [busca, setBusca] = useState(() => localStorage.getItem('kr-yt-busca') || '')
   const [results, setResults] = useState<YoutubeResult[]>([])
   const [suggestions, setSuggestions] = useState<string[]>([])
@@ -500,7 +518,10 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
   const dragEnd = () => { dragRef.current = null; setDragY(0) }
 
   if (view === 'closed') {
-    return <button className="video-fab" onClick={() => { setView('open'); setTimeout(() => inputRef.current?.focus(), 60) }} aria-label="Abrir YouTube Video Lite: buscar música">▶️</button>
+    const fabBtn = (cls: string) => (
+      <button className={cls} onClick={() => { setView('open'); setTimeout(() => inputRef.current?.focus(), 60) }} aria-label="Abrir YouTube Video Lite: buscar música">▶️</button>
+    )
+    return topSlot ? createPortal(fabBtn('iconbtn top-action-btn'), topSlot) : fabBtn('video-fab')
   }
   return (
     <>
@@ -576,11 +597,16 @@ export function VideoLitePlayer({ notify }: { notify: (m: string) => void }) {
         </div>
       )}
     </div>
-    {view === 'mini' && (
-      <button className="video-fab playing" onClick={() => setView('open')}
-        aria-label={current ? `Reabrir YouTube — tocando escondido: ${current.title}` : 'Reabrir YouTube Video Lite'}
-        title={current ? `Tocando escondido: ${current.title} — toca para reabrir` : 'Reabrir YouTube'}>▶️</button>
-    )}
+    {view === 'mini' && (topSlot
+      ? createPortal(
+        <button className="iconbtn top-action-btn" onClick={() => setView('open')}
+          aria-label={current ? `Reabrir YouTube — tocando escondido: ${current.title}` : 'Reabrir YouTube Video Lite'}
+          title={current ? `Tocando escondido: ${current.title} — toca para reabrir` : 'Reabrir YouTube'}>▶️</button>, topSlot)
+      : (
+        <button className="video-fab playing" onClick={() => setView('open')}
+          aria-label={current ? `Reabrir YouTube — tocando escondido: ${current.title}` : 'Reabrir YouTube Video Lite'}
+          title={current ? `Tocando escondido: ${current.title} — toca para reabrir` : 'Reabrir YouTube'}>▶️</button>
+      ))}
     </>
   )
 }

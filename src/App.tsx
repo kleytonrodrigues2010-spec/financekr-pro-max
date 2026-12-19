@@ -4,7 +4,7 @@ import {
   mergeSeedData, parseMoney, parseWhatsAppMessage, cofrinho2027Totals, playMoneySound, playSound, unlockSound, potProgress, reserveTotal, todayISO, totalBalance, txStatus, uid,
   type Account, type AppData, type Pot, type Tx, type TxType,
 } from './lib'
-import { THEMES } from './themes'
+import { THEMES, ACCENT_COLORS, DEFAULT_ACCENT_ID, DEFAULT_THEME_ID, resolveAccentColor, customAccentHex } from './themes'
 import { SOUND_EVENTS, SOUND_PACKS, getSoundPrefs, setSoundPrefs, type SoundPrefs } from './sounds'
 import Melhorias from './Melhorias'
 import Master from './Master'
@@ -22,7 +22,6 @@ import { supabase, supabaseConfigured } from './supabase'
 import { pullInbox, pushStateBackup, type CloudState } from './sync'
 import { capturePlace, expenseDetailLines, freshTxsForPlace, placeAutoEnabled, placeLine, setPlaceAuto, type TxPlace } from './local'
 import MeuDia from './MeuDia'
-import Diarista from './Diarista'
 import Freelancer from './Freelancer'
 import TaskLine from './TaskLine'
 import IdeiasNovas from './IdeiasNovas'
@@ -75,7 +74,7 @@ export async function passkeyUnlock(): Promise<boolean> {
 const EXTRAS_KEY = 'financekr-max-extras-v1'
 const MASTER_KEY = 'financekr-max-master-v1'
 const PLANNING_KEY = 'financekr-max-planning2027-v1'
-type Tab = 'adm' | 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'diarista' | 'freelancer' | 'taskline' | 'ideiasnovas' | 'ferramentas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes' | 'categorias20' | 'treinosemana' | 'office' | 'monetizacao' | 'uilab' | 'krclean'
+type Tab = 'adm' | 'carteira' | 'painel' | 'meudia' | 'lancar' | 'despesas' | 'freelancer' | 'taskline' | 'ideiasnovas' | 'ferramentas' | 'contas' | 'caixinhas' | 'melhorias' | 'master' | 'planejamento2027' | 'ajustes' | 'categorias20' | 'treinosemana' | 'office' | 'monetizacao' | 'uilab' | 'krclean'
 
 export const GENERAL_THEMES: [string, string][] = [
   ['classico','👑 Clássico Galaxy Premium'],['galaxy-os2','🌌 Galaxy OS'],
@@ -89,7 +88,7 @@ export const GENERAL_THEMES: [string, string][] = [
   ['gt-90-vermelho','🥊 9.0 Vermelho / Street Fighter'],
   ['gt-gta-neon','🌴 GTA VI Neon — Vice City'],['gt-god-war','🪓 God of War'],['gt-street-fighter','🥊 Street Fighter'],['gt-super-mario','🍄 Super Mario'],['gt-hitman','🎯 Hitman'],['gt-tio-patinhas','💰 Tio Patinhas'],['gt-cadillac','🚗 Cadillac Luxo'],['gt-vida-fitness-academy','💚 Vida Fitness & Academy Plus'],['gt-galaxy-elite','💎 Galaxy Elite Health & Personal AI'],
 ]
-interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; homeToolsHidden?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro'; gasparSize?: 'pequeno' | 'medio' | 'grande'; coverTheme?: string }
+interface Settings { themeId: string; sound: boolean; generalTheme?: string; hideValues?: boolean; cleanMode?: boolean; homeToolsHidden?: boolean; fontScale?: number; colorMode?: 'tema' | 'claro' | 'escuro'; gasparSize?: 'pequeno' | 'medio' | 'grande'; coverTheme?: string; /** 🎨 Cor principal do Tema Padrão Limpo (ACCENT_COLORS); rosa é o padrão. */ accentColor?: string; /** 🎨 id de ACCENT_COLORS ou 'custom:#rrggbb' (cor montada por ele no painel de cores). */ /** Migração única v43: novo tema padrão aplicado uma vez; depois a escolha dele manda. */ temaPadraoV43?: boolean }
 const emptyData: AppData = { accounts: [], txs: [], pots: [] }
 
 function load<T>(key: string, fallback: T): T {
@@ -98,7 +97,16 @@ function load<T>(key: string, fallback: T): T {
 
 export default function App() {
   const [data, setDataRaw] = useState<AppData>(() => mergeSeedData(load(DATA_KEY, emptyData)))
-  const [settings, setSettings] = useState<Settings>(() => load(SETTINGS_KEY, { themeId: 'galaxy', sound: true }))
+  const [settings, setSettings] = useState<Settings>(() => {
+    const saved = load<Settings>(SETTINGS_KEY, { themeId: DEFAULT_THEME_ID, sound: true })
+    // 🌸 v43 (17/12/2026): o visual limpo aprovado vira o tema padrão UMA vez —
+    // inclusive em quem já tinha o app. Depois disso, a escolha dele nos
+    // Ajustes é que manda e fica salva (a migração não roda de novo).
+    if (!saved.temaPadraoV43) {
+      return { ...saved, themeId: DEFAULT_THEME_ID, coverTheme: DEFAULT_THEME_ID, generalTheme: 'classico', accentColor: saved.accentColor || DEFAULT_ACCENT_ID, temaPadraoV43: true }
+    }
+    return saved
+  })
   const [tab, setTab] = useState<Tab>('painel')
   const [history, setHistory] = useState<Tab[]>([])
   const [unlocked, setUnlocked] = useState(false)
@@ -145,17 +153,24 @@ export default function App() {
   useEffect(() => {
     const r = document.documentElement.style
     const mode = settings.colorMode || 'tema'
+    // 🎨 No Tema Padrão Limpo, a cor principal vem da escolha dele (rosa padrão);
+    // 'preto-dourado' troca também fundo/superfície/texto pela paleta escura.
+    const accentChoice = theme.id === DEFAULT_THEME_ID
+      ? resolveAccentColor(settings.accentColor)
+      : undefined
     const palette = mode === 'claro'
       ? { bg: '#f4f6fb', surface: '#ffffff', text: '#1a2333', muted: '#64748b' }
       : mode === 'escuro'
         ? { bg: '#07090f', surface: '#141a26', text: '#f1f5f9', muted: '#94a3b8' }
-        : theme
+        // 🎨 A cor escolhida vale no app TODO: a paleta escura (preto/dourado)
+        // ou a paleta clara tingida da cor; sem paleta própria, cai no tema.
+        : accentChoice?.dark || accentChoice?.light || theme
     r.setProperty('--bg', palette.bg); r.setProperty('--surface', palette.surface)
     r.setProperty('--text', palette.text); r.setProperty('--muted', palette.muted)
-    r.setProperty('--accent', theme.accent); r.setProperty('--accent2', theme.accent2)
+    r.setProperty('--accent', accentChoice ? accentChoice.accent : theme.accent); r.setProperty('--accent2', accentChoice ? accentChoice.accent2 : theme.accent2)
     r.setProperty('--font-scale', String(settings.fontScale || 1))
     document.documentElement.style.colorScheme = mode === 'claro' ? 'light' : 'dark'
-  }, [theme, settings.colorMode, settings.fontScale])
+  }, [theme, settings.colorMode, settings.fontScale, settings.accentColor])
   useEffect(() => {
     if (!supabase) return
     supabase.auth.getSession().then(({ data: s }) => {
@@ -257,15 +272,27 @@ export default function App() {
     return <LockScreen onUnlock={(email) => { setUnlocked(true); if (email) setUserEmail(email) }} themeName={theme.name} />
   }
 
+  // 🌡️ Card do limite anual: na tela inicial ele vai DEPOIS da capa FinanceKR PRO (pedido do Kleyton em 17/12/2026)
+  const limiteCard = <LimiteFiscalResumo data={data} extras={extras} master={master}
+    onOpen={() => { go('melhorias'); window.setTimeout(() => document.getElementById('limite-fiscal')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80) }} />
+
   return (
     <div className={`app gaspar-${settings.gasparSize || 'medio'} layout-${extras.layout} theme-${theme.id}${theme.group === 'sazonal' ? ' theme-sazonal' : ''}${settings.generalTheme && settings.generalTheme !== 'classico' ? ` ${settings.generalTheme}` : ''}`}>
       <header className="topbar">
         {history.length > 0 ? <button className="iconbtn" onClick={back} aria-label="Voltar">←</button> : <button className="iconbtn" onClick={() => setDrawer(true)} aria-label="Abrir menu">☰</button>}
-        <div>
+        <div className="topbar-title">
           <strong>👑 FinanceKR PRO</strong>
-          <small>{GENERAL_THEMES.find(([id]) => id === (settings.generalTheme || 'classico'))?.[1] || 'Galaxy Premium 2027–2030'} · {theme.name}</small>
+          <small>{theme.id === DEFAULT_THEME_ID ? `👑 ${theme.name}` : `${GENERAL_THEMES.find(([id]) => id === (settings.generalTheme || 'classico'))?.[1] || 'Galaxy Premium 2027–2030'} · ${theme.name}`}</small>
         </div>
-        <button className="iconbtn" onClick={() => go('ajustes')} aria-label="Ajustes e temas">🎨</button>
+        {/* 📻 ▶️ 🎨 numa fileira só, DENTRO do cabeçalho (print do Kleyton
+            17/12/2026: os botões flutuantes fixed ficavam cortados e
+            sobrepostos no canto). Rádio e YouTube entram via portal
+            (Media.tsx) e a paleta 🎨 é o último botão — mesmo tamanho
+            (.iconbtn) e espaçamento igual, nada cortado nem flutuando. */}
+        <div className="top-actions">
+          <span id="top-actions" className="top-actions-slot" />
+          <button className="iconbtn" onClick={() => go('ajustes')} aria-label="Ajustes e temas">🎨</button>
+        </div>
       </header>
       <Ticker />
       <MediaBar notify={notify} />
@@ -273,23 +300,20 @@ export default function App() {
 
       <main>
         {tab === 'painel' && <>
-          <LimiteFiscalResumo data={data} extras={extras} master={master}
-            onOpen={() => { go('melhorias'); window.setTimeout(() => document.getElementById('limite-fiscal')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80) }} />
           {settings.generalTheme === 'gt-miami-pro-max'
-            ? <MiamiHome data={data} master={master} go={go} notify={notify} />
+            ? <><MiamiHome data={data} master={master} go={go} notify={notify} />{limiteCard}</>
             : settings.generalTheme === 'gt-galaxy-elite'
-            ? <GalaxyEliteHome data={data} master={master} setMaster={setMaster} go={go} notify={notify} />
+            ? <><GalaxyEliteHome data={data} master={master} setMaster={setMaster} go={go} notify={notify} />{limiteCard}</>
             : settings.generalTheme === 'galaxy-os2'
-            ? <GalaxyOsHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
+            ? <><GalaxyOsHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />{limiteCard}</>
             : ['gt-galaxy-premium','gt-azul-neon','gt-academy-roxo','gt-master','gt-90-vermelho'].includes(settings.generalTheme || '')
-              ? <MasterHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />
-              : <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} />}
+              ? <><MasterHome data={data} master={master} go={go} settings={settings} setSettings={setSettings} />{limiteCard}</>
+              : <Dashboard data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} theme={theme} limiteCard={limiteCard} />}
         </>}
         {tab === 'meudia' && <MeuDia state={meuDia} setState={setMeuDia} notify={notify} />}
         {tab === 'carteira' && <Carteira carteira={carteira} setCarteira={setCarteira} notify={notify} />}
         {tab === 'lancar' && <Launch data={data} setData={setData} sound={settings.sound} notify={notify} master={master} setMaster={setMaster} />}
         {tab === 'despesas' && <Expenses data={data} setData={setData} sound={settings.sound} notify={notify} />}
-        {tab === 'diarista' && <Diarista data={data} setData={setData} master={master} setMaster={setMaster} notify={notify} />}
         {tab === 'freelancer' && <Freelancer data={data} setData={setData} master={master} setMaster={setMaster} notify={notify} />}
         {tab === 'ferramentas' && <Ferramentas notify={notify} />}
         {tab === 'categorias20' && <Categorias20 notify={notify} />}
@@ -323,7 +347,7 @@ export default function App() {
             {master.adm.adminPhoto ? <div className="drawer-head"><img className="adm-avatar" src={master.adm.adminPhoto} alt="Foto do Adm" /><div><strong>{master.adm.adminName}</strong><small>👑 Adm · FINANCEKR PRO</small></div></div> : <div className="drawer-head"><span className="kr-logo">👑 KR</span><div><strong>FINANCEKR PRO</strong><small>Galaxy OS 2027–2030</small></div></div>}
             <input aria-label="Buscar no menu" placeholder="🔎 Buscar: treino, Office, pet, monetização..." value={menuSearch} onChange={(e)=>setMenuSearch(e.target.value)} style={{width:'100%',minHeight:48,fontSize:16,margin:'10px 0'}} />
             <div className="gaspar-card"><span className="ghost-sm">👻</span><div><strong>Gasparzinho IA</strong><small>Assistente pessoal</small></div></div>
-            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['diarista','🧹','Trabalho Autônomo — Diarista KR'],['krclean','🧹','KR Clean Express — pedidos, agenda, orçamento'],['freelancer','🆓','Freelancer — serviços, valores, datas e horários'],['taskline','📆','Feriados + TaskLine KR — revisar e onde foi'],['ideiasnovas','💡','10 Ideias Novas + QR Pix'],['ferramentas','🧰','Ferramentas KR — clima, xadrez, CEP e mais'],['categorias20','💡','20 Ideias Categorias + Pets'],['treinosemana','🏋️','Treinos — calendário, fotos, séries/kg, desafios'],['office','💻','Curso Office completo gratuito'],['monetizacao','💰','Monetização vendas e conteúdo'],['uilab','🎨','UI Lab KR — busca global, swipe, anel do dia'],['adm','👑','Área Adm — atualizador, gráficos e sons'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).filter(([, ,label])=>label.toLowerCase().includes(menuSearch.toLowerCase())).map(([t,icon,label]) => (
+            {([['painel','🏠','Início'],['meudia','☀️','Meu Dia — tarefas e metas diárias'],['lancar','➕','Lançar'],['despesas','🧾','Minhas Despesas'],['krclean','🧹','KR Clean Express + Diárias — pedidos, agenda, orçamento e serviços de limpeza'],['freelancer','🆓','Freelancer — serviços, valores, datas e horários'],['taskline','📆','Feriados + TaskLine KR — revisar e onde foi'],['ideiasnovas','💡','10 Ideias Novas + QR Pix'],['ferramentas','🧰','Ferramentas KR — clima, xadrez, CEP e mais'],['categorias20','💡','20 Ideias Categorias + Pets'],['treinosemana','🏋️','Treinos — calendário, fotos, séries/kg, desafios'],['office','💻','Curso Office completo gratuito'],['monetizacao','💰','Monetização vendas e conteúdo'],['uilab','🎨','UI Lab KR — busca global, swipe, anel do dia'],['adm','👑','Área Adm — atualizador, gráficos e sons'],['carteira','💼','Carteira KR'],['contas','🏦','Contas e Bancos'],['caixinhas','😎','Caixinhas do Kreito'],['melhorias','✨','20 Melhorias + 10 Gestão + 20 Ideias'],['master','💎','Departamentos MASTER'],['planejamento2027','📅','Planejamento 2027'],['ajustes','⚙️','Ajustes e Temas']] as [Tab,string,string][]).filter(([, ,label])=>label.toLowerCase().includes(menuSearch.toLowerCase())).map(([t,icon,label]) => (
               <button key={t} className={tab === t ? 'drawer-item active' : 'drawer-item'} onClick={() => { go(t); setDrawer(false) }}>{icon} {label}</button>
             ))}
             <p className="hint">De moeda em moeda, construindo patrimônio. 👻💎</p>
@@ -528,7 +552,7 @@ function GalaxyOsHome({ data, master, go, settings, setSettings }: { data: AppDa
   const deptos: [string, string, Tab][] = [
     ['💰','Financeiro','despesas'],['🏦','Bancos','contas'],['🏢','Apartamento','master'],['🎯','Caixinhas','caixinhas'],
     ['📈','Investimentos','master'],['🔵','Empresa Ultragaz','master'],['🏍️','Delivery','master'],['🛍️','Achadinhos','master'],
-    ['💪','Saúde e Academia','master'],['🎓','KR Academy','master'],['📚','Biblioteca','master'],['🧾','Fiscal','master'],['🧹','Diarista KR','diarista'],
+    ['💪','Saúde e Academia','master'],['🎓','KR Academy','master'],['📚','Biblioteca','master'],['🧾','Fiscal','master'],['🧹','KR Clean + Diárias','krclean'],
     ['👻','Gasparzinho IA','master'],['🗓️','Organização','master'],['🎨','Design Studio','ajustes'],['💾','Backup','ajustes'],
   ]
   return (
@@ -593,7 +617,7 @@ function MasterHome({ data, master, go, settings, setSettings }: { data: AppData
   const deptos: [string, string, Tab][] = [
     ['💰','Financeiro','despesas'],['🏦','Bancos','contas'],['🏢','Apartamento','master'],['🎯','Caixinhas','caixinhas'],
     ['📈','Investimentos','master'],['🔵','Empresa','master'],['🏍️','Delivery','master'],['🛍️','Achadinhos','master'],
-    ['💪','Saúde','master'],['🎓','Academy','master'],['📚','Biblioteca','master'],['🧾','Fiscal','master'],['🧹','Diarista KR','diarista'],
+    ['💪','Saúde','master'],['🎓','Academy','master'],['📚','Biblioteca','master'],['🧾','Fiscal','master'],['🧹','KR Clean + Diárias','krclean'],
     ['👻','Gasparzinho','master'],['🗓️','Organização','planejamento2027'],['🎨','Temas','ajustes'],['💾','Backup','ajustes'],
   ]
   return (
@@ -612,7 +636,7 @@ function MasterHome({ data, master, go, settings, setSettings }: { data: AppData
           <button className="primary" onClick={() => go('lancar')}>➕ Lançar</button>
           <button onClick={() => go('contas')}>🏦 Contas</button>
           <button onClick={() => go('caixinhas')}>😎 Caixinhas</button>
-          <button onClick={() => go('diarista')}>🧹 Diarista KR</button>
+          
           <button onClick={() => go('krclean')}>🧹 KR Clean Express</button>
           <button onClick={() => go('freelancer')}>🆓 Freelancer</button>
           <button onClick={() => go('taskline')}>📆 Feriados + Revisar</button>
@@ -661,7 +685,7 @@ function MasterHome({ data, master, go, settings, setSettings }: { data: AppData
   )
 }
 
-function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }: { data: AppData; extras: Extras; setExtras: (e: Extras) => void; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void; theme: (typeof THEMES)[number] }) {
+function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme, limiteCard }: { data: AppData; extras: Extras; setExtras: (e: Extras) => void; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void; theme: (typeof THEMES)[number]; limiteCard?: React.ReactNode }) {
   const [search, setSearch] = useState('')
   const hide = Boolean(settings.hideValues)
   const money = (c: number) => hide ? 'R$ ••••' : brl(c)
@@ -686,6 +710,12 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
   const limitPct = extras.monthlyLimitCents > 0 ? Math.min(100, Math.round((totals.despesas / extras.monthlyLimitCents) * 100)) : 0
   const [buyCheck, setBuyCheck] = useState('')
   const guardian = purchaseGuardian(data, extras, parseMoney(buyCheck), month)
+  // 🌸 Tema Padrão Limpo: a tela inicial é a versão limpa aprovada (saldo
+  // grande, Pago × A pagar, por dia, banner fino, limite e últimas despesas).
+  // Os demais temas seguem com a tela inicial clássica, sem perder nada.
+  if (theme.id === DEFAULT_THEME_ID) {
+    return <CleanHome data={data} extras={extras} setExtras={setExtras} go={go} settings={settings} setSettings={setSettings} limiteCard={limiteCard} />
+  }
   return (
     <section>
       {theme.cover === 'mapa-master-galaxy' && <MapaMasterGalaxyCover />}
@@ -699,6 +729,7 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
           ? <><h2 className="cover-master">FinanceKR PRO</h2><p className="cover-master-sub">MASTER · Galaxy OS</p><small>{(GENERAL_COVER[settings.coverTheme || '']?.emoji || theme.emoji)} {(GENERAL_COVER[settings.coverTheme || '']?.name || theme.name).toUpperCase()} · 2027–2030 · seus valores reais abaixo</small></>
           : <><h2>Finance<span className="cover-kr">KR PRO</span> 👑</h2><p>Suas finanças, saúde e metas em um só lugar.</p><small>{(GENERAL_COVER[settings.coverTheme || '']?.emoji || theme.emoji)} {(GENERAL_COVER[settings.coverTheme || '']?.name || theme.name).toUpperCase()} · 2027–2030</small></>}
       </div>
+      {limiteCard}
       <p className="hint center">{phraseOfDay()}</p>
       {settings.homeToolsHidden ? (
         <div className="card home-tools-mini">
@@ -760,7 +791,7 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
           <button className="primary" onClick={() => go('lancar')}>➕ Lançar</button>
           <button onClick={() => go('contas')}>🏦 Contas</button>
           <button onClick={() => go('caixinhas')}>😎 Caixinhas</button>
-          <button onClick={() => go('diarista')}>🧹 Diarista KR</button>
+          
           <button onClick={() => go('krclean')}>🧹 KR Clean Express</button>
           <button onClick={() => go('freelancer')}>🆓 Freelancer</button>
           <button onClick={() => go('taskline')}>📆 Feriados + Revisar</button>
@@ -819,6 +850,118 @@ function Dashboard({ data, extras, setExtras, go, settings, setSettings, theme }
   )
 }
 
+// 🌸 Tela inicial do Tema Padrão Limpo (17/12/2026, artes aprovadas pelo
+// Kleyton): no máximo 5 blocos antes da lista — saldo total grande, Pago ×
+// A pagar lado a lado, "quanto posso gastar por dia" em destaque, capa como
+// banner fino, barra do Limite anual — e depois as Últimas despesas em lista
+// simples com ícone e selo Pago/Pendente. Abaixo da lista ficam reserva,
+// gráficos premium, limite mensal, busca e atalhos: nenhuma função some.
+const CLEAN_CAT_ICONS: [RegExp, string][] = [
+  [/aluguel|moradia|apartamento|habita/i, '🏠'], [/cart/i, '💳'], [/aliment|mercado|feira/i, '🛒'],
+  [/sa[úu]de|farm/i, '💊'], [/transporte|moto|combust|gasolina/i, '🛵'], [/lazer|assinatura|netflix|stream/i, '🎬'],
+  [/conta|energia|[áa]gua|internet|fibra/i, '💡'], [/invest|cons[óo]rcio/i, '📈'], [/sal[áa]rio|empresa/i, '💼'],
+  [/empr[ée]stimo|financ/i, '🏦'], [/estudo|curso/i, '📚'], [/pet|animal/i, '🐾'],
+]
+const cleanCatIcon = (category: string) => CLEAN_CAT_ICONS.find(([re]) => re.test(category))?.[1] || '🧾'
+
+function CleanHome({ data, extras, setExtras, go, settings, setSettings, limiteCard }: { data: AppData; extras: Extras; setExtras: (e: Extras) => void; go: (t: Tab) => void; settings: Settings; setSettings: (s: Settings) => void; limiteCard?: React.ReactNode }) {
+  const hide = Boolean(settings.hideValues)
+  const money = (c: number) => hide ? 'R$ ••••' : brl(c)
+  const month = monthKey(todayISO())
+  const totals = useMemo(() => monthTotals(data.txs, month), [data.txs, month])
+  const cats = useMemo(() => categoryTotals(data.txs, month).slice(0, 6), [data.txs, month])
+  const salary = salaryMode(data, extras)
+  const reserve = reserveTotal(data.pots)
+  const reserveGoal = 1000000
+  const limitPct = extras.monthlyLimitCents > 0 ? Math.min(100, Math.round((totals.despesas / extras.monthlyLimitCents) * 100)) : 0
+  const accent = resolveAccentColor(settings.accentColor)
+  const latest = useMemo(() => data.txs.filter((t) => t.type === 'despesa')
+    .slice().sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt)).slice(0, 6), [data.txs])
+  const monthLabel = new Date(`${month}-02T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+  return (
+    <section className="clean-home">
+      {/* 1 — Saldo total grande */}
+      <div className="clean-balance">
+        <div className="clean-balance-top">
+          <small>Saldo total nas contas · {monthLabel}</small>
+          <span className="clean-ghost" aria-hidden="true">👻</span>
+        </div>
+        <h2>{money(totalBalance(data.accounts))}</h2>
+        <p>{data.accounts.length ? `${data.accounts.length} conta(s) cadastrada(s) · saldo do mês ${totals.saldoMes >= 0 ? 'positivo' : 'negativo'}` : 'Cadastre sua primeira conta para começar 👇'}</p>
+        <div className="row">
+          <button className="primary" onClick={() => go('lancar')}>➕ Lançar</button>
+          <button onClick={() => setSettings({ ...settings, hideValues: !hide })}>{hide ? '👁️ Mostrar valores' : '🙈 Ocultar valores'}</button>
+        </div>
+      </div>
+      {/* 2 — Pago × A pagar */}
+      <div className="grid2 clean-duo">
+        <div className="card clean-stat"><small>✅ Pago</small><strong className="green">{money(totals.despesasPagas)}</strong><span>despesas pagas este mês</span></div>
+        <div className="card clean-stat clean-stat-accent"><small>🕐 A pagar</small><strong>{money(totals.aPagar)}</strong><span>{totals.aPagar > 0 ? 'pendente neste mês' : 'nada pendente 🎉'}</span></div>
+      </div>
+      {/* 3 — Quanto posso gastar por dia */}
+      <div className="card clean-perday">
+        <div className="clean-perday-main">
+          <small className="clean-perday-q">Quanto posso gastar por dia sem me endividar?</small>
+          <strong className="clean-perday-value">{money(salary.perDayCents)}<small> /dia</small></strong>
+          <p className="clean-perday-note"><small>Faltam {salary.daysLeft} dia(s) para o próximo salário · receitas do mês {money(totals.receitas)}</small></p>
+        </div>
+        <button onClick={() => go('meudia')}>☀️ Meu Dia</button>
+      </div>
+      {/* 4 — Capa do tema como banner fino (não é mais um card gigante) */}
+      <button className="clean-banner" onClick={() => go('ajustes')} aria-label="FinanceKR PRO — trocar tema e cor nos Ajustes">
+        <span className="clean-banner-brand">👑 Finance<b>KR PRO</b></span>
+        <small>Suas finanças, saúde e metas em um só lugar · Padrão Limpo {accent.emoji} {accent.name}</small>
+        <span className="clean-banner-arrow">›</span>
+      </button>
+      {/* 5 — Barra do Limite anual (pacote 17/12: logo abaixo da capa) */}
+      {limiteCard}
+      <p className="hint center">{phraseOfDay()}</p>
+      {/* Últimas despesas — lista simples com ícone e selo */}
+      <div className="clean-list-head"><h3>Últimas despesas</h3><button className="linklike" onClick={() => go('despesas')}>Ver todas ›</button></div>
+      <div className="card clean-list">
+        {latest.length === 0 ? <p className="empty">Nenhuma despesa lançada ainda. Toque em ➕ Lançar e registre a primeira.</p> : latest.map((t) => (
+          <div key={t.id} className="clean-tx">
+            <span className="clean-tx-icon" aria-hidden="true">{cleanCatIcon(t.category)}</span>
+            <div className="clean-tx-main"><strong>{t.description}</strong><small>{t.date.split('-').reverse().join('/')} · {t.category}</small></div>
+            <div className="clean-tx-side"><b>{money(t.amountCents)}</b><span className={t.paid ? 'selo selo-pago' : 'selo selo-pendente'}>{t.paid ? '✓ Pago' : 'Pendente'}</span></div>
+          </div>
+        ))}
+      </div>
+      {/* Daqui para baixo: as mesmas funções da tela clássica, sem poluir o topo */}
+      <div className="card">
+        <h3>🛡️ Reserva — meta R$ 10.000</h3>
+        <div className="bar"><span style={{ width: `${Math.min(100, (reserve / reserveGoal) * 100)}%` }} /></div>
+        <p>{money(reserve)} guardados nas Caixinhas do Kreito ({Math.min(100, Math.round((reserve / reserveGoal) * 100))}%)</p>
+      </div>
+      {!settings.cleanMode && <>
+        <div className="card"><DonutChart title="🍩 Gastos por categoria" items={cats.map((c) => ({ label: c.category, cents: c.cents }))} /></div>
+        <div className="card"><FlowBars rows={monthlyFlow(data)} /></div>
+      </>}
+      <div className="card">
+        <h3>🎯 Limite mensal</h3>
+        <label>Limite mensal (R$)
+          <input inputMode="decimal" defaultValue={extras.monthlyLimitCents ? (extras.monthlyLimitCents / 100).toFixed(2).replace('.', ',') : ''} placeholder="Defina seu limite"
+            onChange={(e) => setExtras({ ...extras, monthlyLimitCents: parseMoney(e.target.value) })} />
+        </label>
+        {extras.monthlyLimitCents > 0 && <>
+          <div className="bar"><span style={{ width: `${limitPct}%` }} /></div>
+          <p>{limitPct}% do limite · faltam {money(Math.max(0, extras.monthlyLimitCents - totals.despesas))} para atingir o limite</p>
+        </>}
+        <p>{totals.aPagar > 0 ? `🟠 Falta pagar ${money(totals.aPagar)} neste mês` : '✅ Nenhuma despesa em atraso — suas contas estão em dia'}</p>
+      </div>
+      <div className="card">
+        <h3>🚀 Atalhos</h3>
+        <div className="gos-deptos">
+          {([['🏦', 'Contas', 'contas'], ['😎', 'Caixinhas', 'caixinhas'], ['💼', 'Carteira KR', 'carteira'], ['🧹', 'KR Clean + Diárias', 'krclean'], ['🆓', 'Freelancer', 'freelancer'], ['🧰', 'Ferramentas KR', 'ferramentas'], ['📅', 'Planejamento 2027', 'planejamento2027'], ['💎', 'Departamentos', 'master'], ['👑', 'Área Adm', 'adm'], ['🎨', 'Temas e cor', 'ajustes']] as [string, string, Tab][]).map(([icon, label, t]) => (
+            <button key={label} onClick={() => go(t)}><span>{icon}</span><small>{label}</small></button>
+          ))}
+        </div>
+      </div>
+      <p className="hint center">De moeda em moeda, construindo patrimônio. 👻💎</p>
+    </section>
+  )
+}
+
 function Launch({ data, setData, sound, notify, master, setMaster }: { data: AppData; setData: (d: AppData) => void; sound: boolean; notify: (m: string) => void; master: MasterData; setMaster: (m: MasterData) => void }) {
   const [type, setType] = useState<TxType>('despesa')
   const [description, setDescription] = useState('')
@@ -851,7 +994,7 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
   }
   useEffect(() => { grabPlace() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const whatsParsed = whats.trim() ? parseWhatsAppMessage(whats) : null
-  const saveWhats = () => {
+  const saveWhats = async () => {
     if (!whatsParsed) { if (sound) playSound('erro'); notify('Não achei o valor na mensagem. Ex.: @KR gasolina 40 ou @KR vale almoço 35'); return }
     if (whatsParsed.kind === 'vale') {
       // "@KR vale almoço 35": vale da Empresa, desconta no pagamento do mês
@@ -866,13 +1009,19 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
         : `🎟️ Vale de ${brl(whatsParsed.amountCents)} salvo em Empresa → Vales, desconta no pagamento de ${nextDiscountMonth(todayISO()).split('-').reverse().join('/')}.`)
       return
     }
+    // 📍 Mesma captura única no ato de salvar, também no caminho do WhatsApp.
+    let whatsPlace: TxPlace | undefined = place || undefined
+    if (!manualPlace.trim() && !whatsPlace && placeAutoEnabled()) {
+      const found = await capturePlace().catch(() => null)
+      if (found) { whatsPlace = found; setPlace(found); setPlaceState('ok') }
+    }
     const tx: Tx = {
       id: uid(), type: whatsParsed.type, description: whatsParsed.description, category: whatsParsed.category,
       amountCents: whatsParsed.amountCents, date: todayISO(), paid: true,
       accountId: accountId || undefined, createdAt: new Date().toISOString(),
       place: manualPlace.trim()
         ? { label: manualPlace.trim(), source: 'manual', capturedAt: new Date().toISOString() }
-        : place || undefined,
+        : whatsPlace,
     }
     setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
     if (sound) playSound(whatsParsed.type === 'receita' ? 'receita' : 'conta-paga')
@@ -887,10 +1036,18 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
     } catch { /* usuário cancelou */ }
   }
 
-  const save = () => {
+  const save = async () => {
     const cents = parseMoney(amount)
     if (!description.trim() || cents <= 0) { if (sound) playSound('erro'); notify('Preencha o que foi e o valor.'); return }
     if (type === 'transferencia' && (!accountId || !toAccountId || accountId === toAccountId)) { notify('Escolha a conta de origem e a de destino.'); return }
+    // 📍 Captura ÚNICA no momento de salvar (pedido do Kleyton em 17/12/2026):
+    // se o endereço ainda não veio da abertura da tela, busca agora, uma
+    // vez só, sem rastreio contínuo — e grava junto do lançamento.
+    let placeFinal: TxPlace | undefined = place || undefined
+    if (!manualPlace.trim() && !placeFinal && placeAutoEnabled()) {
+      const found = await capturePlace().catch(() => null)
+      if (found) { placeFinal = found; setPlace(found); setPlaceState('ok') }
+    }
     const tx: Tx = {
       id: uid(), type, description: description.trim(), category: type === 'transferencia' ? 'Transferência' : category,
       amountCents: cents, date, dueDate: dueDate || undefined, paid: type === 'despesa' ? paid : true,
@@ -898,7 +1055,7 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
       createdAt: new Date().toISOString(),
       place: manualPlace.trim()
         ? { label: manualPlace.trim(), source: 'manual', capturedAt: new Date().toISOString() }
-        : place || undefined,
+        : placeFinal,
     }
     setData({ ...data, txs: [tx, ...data.txs], accounts: applyTxToAccounts(data.accounts, tx, 1) })
     if (sound) { const d = (description + ' ' + category).toLowerCase()
@@ -934,7 +1091,7 @@ function Launch({ data, setData, sound, notify, master, setMaster }: { data: App
           </select>
         </label>
       )}
-      <div className="grid2">
+      <div className="grid2 lancar-when">
         <label>Data<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         {type === 'despesa' && <label>Vencimento<input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>}
       </div>
@@ -1022,13 +1179,27 @@ function Expenses({ data, setData, sound, notify }: { data: AppData; setData: (d
     if (sound) playSound(updated.paid ? 'conta-paga' : 'a-vencer')
     if (updated.paid) notify('✅ Pagamento concluído!')
   }
+  // ✏️ Ao tocar em Editar, o formulário abre no TOPO da lista e a tela
+  // rola até ele — antes ele abria no fim da lista, fora da vista, e
+  // parecia que o botão não funcionava (relato do Kleyton em 17/12/2026).
+  useEffect(() => {
+    if (!editing) return
+    const t = window.setTimeout(() => document.getElementById('editar-lancamento')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+    return () => window.clearTimeout(t)
+  }, [editing?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const saveEdit = () => {
     if (!editing) return
+    if (!editing.description.trim()) { notify('Escreva o que foi antes de salvar.'); return }
+    if (!(editing.amountCents > 0)) { notify('Coloque um valor maior que zero antes de salvar.'); return }
     const old = data.txs.find((t) => t.id === editing.id)
     let accounts = data.accounts
     if (old) { accounts = applyTxToAccounts(accounts, old, -1); accounts = applyTxToAccounts(accounts, editing, 1) }
-    setData({ ...data, txs: data.txs.map((t) => (t.id === editing.id ? editing : t)), accounts })
-    setEditing(null); notify('Lançamento atualizado.')
+    const nextData = { ...data, txs: data.txs.map((t) => (t.id === editing.id ? editing : t)), accounts }
+    setData(nextData)
+    // Grava na hora no aparelho (além do salvamento automático), para a
+    // edição ficar mesmo se ele fechar o app em seguida.
+    try { localStorage.setItem(DATA_KEY, JSON.stringify(nextData)) } catch { /* sem storage: segue o salvamento automático */ }
+    setEditing(null); notify('✅ Lançamento atualizado e salvo.')
   }
 
   const statusLabel = { pago: ['🟢 Pago', 'green'], a_vencer: ['🟠 A vencer', 'orange'], vencido: ['🔴 Vencido', 'red'] } as const
@@ -1045,6 +1216,24 @@ function Expenses({ data, setData, sound, notify }: { data: AppData; setData: (d
           ))}
         </div>
       </div>
+      {editing && (
+        <div className="card editor" id="editar-lancamento">
+          <h3>✏️ Editar lançamento</h3>
+          <label>Descrição<input value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label>
+          <label>Valor (R$)<input key={editing.id} inputMode="decimal" defaultValue={(editing.amountCents / 100).toFixed(2).replace('.', ',')}
+            onChange={(e) => setEditing({ ...editing, amountCents: parseMoney(e.target.value) })} /></label>
+          <label>Categoria<select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
+            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label>Data<input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} /></label>
+          <label>📍 Endereço onde foi (automático do celular em tempo real, pode corrigir na mão)
+            <input value={editing.place?.label || ''} placeholder="Ex.: Rua Exemplo, 123 · Sapopemba · São Paulo"
+              onChange={(e) => setEditing({ ...editing, place: e.target.value.trim()
+                ? { label: e.target.value, source: 'manual', capturedAt: editing.place?.capturedAt || new Date().toISOString() }
+                : undefined })} /></label>
+          <small>{placeLine(editing.place, editing.createdAt)}</small>
+          <div className="row"><button className="primary" onClick={saveEdit}>Salvar</button><button onClick={() => setEditing(null)}>Cancelar</button></div>
+        </div>
+      )}
       {list.length === 0 && <p className="empty card">Nada por aqui ainda. Lance seu primeiro gasto ou receita na aba ➕ Lançar.</p>}
       {list.map((tx) => {
         const st = txStatus(tx)
@@ -1075,24 +1264,6 @@ function Expenses({ data, setData, sound, notify }: { data: AppData; setData: (d
           </div>
         )
       })}
-      {editing && (
-        <div className="card editor">
-          <h3>✏️ Editar lançamento</h3>
-          <label>Descrição<input value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label>
-          <label>Valor (R$)<input inputMode="decimal" defaultValue={(editing.amountCents / 100).toFixed(2).replace('.', ',')}
-            onChange={(e) => setEditing({ ...editing, amountCents: parseMoney(e.target.value) })} /></label>
-          <label>Categoria<select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
-            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
-          <label>Data<input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} /></label>
-          <label>📍 Endereço onde foi (automático do celular em tempo real, pode corrigir na mão)
-            <input value={editing.place?.label || ''} placeholder="Ex.: Rua Exemplo, 123 · Sapopemba · São Paulo"
-              onChange={(e) => setEditing({ ...editing, place: e.target.value.trim()
-                ? { label: e.target.value, source: 'manual', capturedAt: editing.place?.capturedAt || new Date().toISOString() }
-                : undefined })} /></label>
-          <small>{placeLine(editing.place, editing.createdAt)}</small>
-          <div className="row"><button className="primary" onClick={saveEdit}>Salvar</button><button onClick={() => setEditing(null)}>Cancelar</button></div>
-        </div>
-      )}
     </section>
   )
 }
@@ -1295,6 +1466,29 @@ function SettingsScreen({ meuDia, setMeuDia, data, setData, extras, setExtras, m
         <MapaMasterGalaxyCover />
         <p className="hint">Capa desenhada em SVG dentro do código (galáxia, Gasparzinho, departamentos e gráficos) — aparece no painel com o tema Mapa Master Galaxy e na tela de abertura, sem depender de arquivo de imagem. Ícone do app: <code>icon.svg</code>.</p>
         <button className="primary" onClick={() => setSettings({ ...settings, themeId: 'mapa-master-galaxy' })}>Usar tema Mapa Master Galaxy 💙👻</button>
+      </div>
+      <div className="card">
+        <h3>🌸 Tema Padrão Limpo — o visual principal do app</h3>
+        <p className="hint">É o tema padrão desde 17/12/2026: tela inicial limpa (saldo grande, Pago × A pagar, quanto posso gastar por dia, banner fino, Limite anual e últimas despesas). A cor principal é o <strong>rosa</strong> — se não quiser rosa, toque numa cor abaixo: fica salvo neste aparelho e continua valendo ao fechar e abrir o app. Os outros temas continuam todos disponíveis nas listas abaixo.</p>
+        <h3>🎨 Painel de cores — a cor do app inteiro</h3>
+        <p className="hint">A cor escolhida aqui vale em <strong>tudo</strong> no Tema Padrão Limpo: fundo, cartões, botões, gráficos e barra inferior, em todas as telas. Toque numa cor pronta ou monte a sua no seletor 🌈 — fica salva neste aparelho.</p>
+        <div className="accent-swatches">
+          {ACCENT_COLORS.map((c) => (
+            <button key={c.id} className={(settings.accentColor || DEFAULT_ACCENT_ID) === c.id && settings.themeId === DEFAULT_THEME_ID ? 'swatch active' : 'swatch'}
+              onClick={() => setSettings({ ...settings, themeId: DEFAULT_THEME_ID, coverTheme: DEFAULT_THEME_ID, accentColor: c.id })}>
+              <span className="swatch-dot" style={{ background: `linear-gradient(135deg, ${c.accent}, ${c.accent2})` }} />
+              <small>{c.emoji} {c.name}</small>
+            </button>
+          ))}
+          <label className={customAccentHex(settings.accentColor) && settings.themeId === DEFAULT_THEME_ID ? 'swatch swatch-custom active' : 'swatch swatch-custom'}>
+            <span className="swatch-color-input">
+              <input type="color" aria-label="Escolher minha própria cor" value={customAccentHex(settings.accentColor) || resolveAccentColor(settings.accentColor).accent}
+                onChange={(e) => setSettings({ ...settings, themeId: DEFAULT_THEME_ID, coverTheme: DEFAULT_THEME_ID, accentColor: `custom:${e.target.value}` })} />
+            </span>
+            <small>🌈 Minha cor{customAccentHex(settings.accentColor) ? ` · ${customAccentHex(settings.accentColor)}` : ''}</small>
+          </label>
+        </div>
+        <button className="primary" onClick={() => setSettings({ ...settings, themeId: DEFAULT_THEME_ID, coverTheme: DEFAULT_THEME_ID, accentColor: settings.accentColor || DEFAULT_ACCENT_ID })}>Usar o Tema Padrão Limpo 👻</button>
       </div>
       <div className="card">
         <h3>🌌 Tema geral — muda tudo</h3>
